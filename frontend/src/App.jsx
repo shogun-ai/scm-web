@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
@@ -47,6 +47,8 @@ import Backdrop from './design/Backdrop';
 import PageTransition from './design/PageTransition';
 import SectionDock from './design/SectionDock';
 import IntroJourney from './design/intro/IntroJourney';
+import { resolveSiteTheme, SITE_THEMES } from './design/themes';
+import { useGlowTracking } from './design/glow';
 
 // ✅ ШИНЭЭР НЭМСЭН КОМПОНЕНТУУД
 import BoardMembers from './components/BoardMembers';
@@ -99,25 +101,25 @@ const OrgCard = ({ title, role, variant = "glass", icon: Icon }) => {
   const isPrimary = variant === 'primary';
   const baseClasses = "flex flex-col items-center justify-center p-4 m-2 w-40 md:w-52 rounded-2xl border transition-[transform,box-shadow] duration-300 hover:-translate-y-1";
   const styleClasses = isPrimary
-    ? "bg-[#1a1612] border-[#1a1612] text-white shadow-[0_18px_40px_-18px_rgba(26,22,18,0.6)]"
-    : "bg-white/70 border-white text-[#1a1612] shadow-[0_12px_30px_-18px_rgba(40,30,20,0.35)]";
+    ? "bg-[color:var(--ink)] border-[color:var(--ink)] text-white shadow-[0_18px_40px_-18px_rgb(var(--ink-rgb)/0.6)]"
+    : "bg-white/70 border-white text-[color:var(--ink)] shadow-[0_12px_30px_-18px_rgba(40,30,20,0.35)]";
 
   return (
     <div className={`${baseClasses} ${styleClasses}`}>
       {Icon && (
-        <div className={`mb-3 p-2.5 rounded-full ${isPrimary ? "bg-white/10 text-[#ffb48a]" : "bg-[#1a1612]/5 text-[#b23e27]"}`}>
+        <div className={`mb-3 p-2.5 rounded-full ${isPrimary ? "bg-white/10 text-[color:var(--accent-soft)]" : "bg-[rgb(var(--ink-rgb)/0.05)] text-[#b23e27]"}`}>
           <Icon size={22} strokeWidth={1.6} />
         </div>
       )}
       <h3 className="text-sm font-semibold text-center leading-tight tracking-tight">
         {title}
       </h3>
-      {role && <p className={`text-[11px] text-center mt-2 ${isPrimary ? 'text-white/70' : 'text-[#6b6259]'}`}>{role}</p>}
+      {role && <p className={`text-[11px] text-center mt-2 ${isPrimary ? 'text-white/70' : 'text-[color:var(--ink-3)]'}`}>{role}</p>}
     </div>
   );
 };
 
-const Connector = () => <div className="w-px h-8 bg-[#1a1612]/25"></div>;
+const Connector = () => <div className="w-px h-8 bg-[rgb(var(--ink-rgb)/0.25)]"></div>;
 
 const OrgChart = () => {
   return (
@@ -130,24 +132,24 @@ const OrgChart = () => {
           <OrgCard title="Ерөнхий захирал" variant="primary" icon={Building2} />
           <Connector />
           <div className="relative w-full max-w-3xl flex justify-center items-center mb-8">
-            <div className="absolute top-1/2 left-0 right-0 h-px bg-[#1a1612]/20 -z-10 mx-24"></div>
+            <div className="absolute top-1/2 left-0 right-0 h-px bg-[rgb(var(--ink-rgb)/0.2)] -z-10 mx-24"></div>
             <div className="flex justify-between w-full px-10 gap-10">
-                  <div className="bg-[#1a1612] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
+                  <div className="bg-[color:var(--ink)] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
                     Удирдлагын хороо
                   </div>
-                  <div className="bg-[#1a1612] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
+                  <div className="bg-[color:var(--ink)] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
                     Зээлийн хороо
                   </div>
             </div>
           </div>
-          <div className="w-px h-8 bg-[#1a1612]/25 -mt-8"></div>
+          <div className="w-px h-8 bg-[rgb(var(--ink-rgb)/0.25)] -mt-8"></div>
           <div className="grid grid-cols-3 gap-8 w-full max-w-6xl mt-4">
             <div className="flex flex-col items-center">
-                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
+                <div className="w-full h-px bg-[rgb(var(--ink-rgb)/0.2)] mb-4"></div>
                 <OrgCard title="Зээлийн хэсэг" icon={CreditCard} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[rgb(var(--ink-rgb)/0.1)] -z-10"></div>
                     <OrgCard title="Борлуулалт" variant="glass" />
                     <OrgCard title="Салбар" variant="glass" />
                     <OrgCard title="Бүтээгдэхүүн удирдлага" variant="glass" />
@@ -155,22 +157,22 @@ const OrgChart = () => {
                 </div>
             </div>
             <div className="flex flex-col items-center">
-                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
+                <div className="w-full h-px bg-[rgb(var(--ink-rgb)/0.2)] mb-4"></div>
                 <OrgCard title="Санхүү" icon={TrendingUp} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[rgb(var(--ink-rgb)/0.1)] -z-10"></div>
                     <OrgCard title="Санхүү удирдлага" variant="glass" />
                     <OrgCard title="Тайлан бүртгэл" variant="glass" />
                     <OrgCard title="Судалгаа, шинжилгээ" variant="glass" />
                 </div>
             </div>
             <div className="flex flex-col items-center">
-                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
+                <div className="w-full h-px bg-[rgb(var(--ink-rgb)/0.2)] mb-4"></div>
                 <OrgCard title="Үйл ажиллагаа" icon={Briefcase} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[rgb(var(--ink-rgb)/0.1)] -z-10"></div>
                     <OrgCard title="Хүний нөөц" icon={Users} variant="glass" />
                     <OrgCard title="Хууль, комплианс" icon={ShieldCheck} variant="glass" />
                     <OrgCard title="Эрсдэлийн удирдлага" icon={PieChart} variant="glass" />
@@ -372,7 +374,18 @@ function App() {
   };
   // Default backdrop is fully generated (no photography); only an explicit CMS image theme adds a photo.
   const backdropImage = themeType === 'image' ? (themeImage || sectionThemeImages.home || null) : null;
-  const backdropTint = themeType === 'color' ? themeColor : null;
+  const backdropTint = themeType === 'color' && !SITE_THEMES.includes(themeColor) ? themeColor : null;
+  const siteTheme = resolveSiteTheme(cfg.theme_color);
+  const showAdmin = currentView === 'admin' && currentUser && authToken;
+  // Public styles live under html[data-surface='public']; the admin panel gets the original global base back.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.surface = showAdmin ? 'admin' : 'public';
+    root.dataset.scTheme = siteTheme;
+  }, [showAdmin, siteTheme]);
+  useGlowTracking(!showAdmin);
+  // One back control per page: only views without their own back link get the floating "Нүүр" pill.
+  const showGlobalBack = ['promotion_detail', 'privacy_policy', 'terms'].includes(currentView); // product detail uses its breadcrumb
 
   const textOrFallback = (value, fallback) => {
     const text = typeof value === 'string' ? value.trim() : '';
@@ -408,7 +421,7 @@ function App() {
       {/* P4.5 — Skip navigation link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#1a1612] focus:text-white focus:rounded-full focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[color:var(--ink)] focus:text-white focus:rounded-full focus:font-semibold"
       >
         Үндсэн агуулга руу очих
       </a>
@@ -436,13 +449,13 @@ function App() {
 
       {currentView === 'admin' && currentUser && authToken ? (
         <ErrorBoundary>
-          <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
+          <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[rgb(var(--ink-rgb)/0.7)] border-t-transparent rounded-full animate-spin"/></div>}>
             <AdminPanel user={currentUser} token={authToken} onLogout={handleLogout} />
           </React.Suspense>
         </ErrorBoundary>
       ) : (
         <>
-            <BackButton onClick={() => navigateTo('home')} currentView={currentView} />
+            <BackButton onClick={() => navigateTo('home')} currentView={showGlobalBack ? currentView : 'home'} />
             <Navbar />
             {currentView === 'home' && <SectionDock />}
             {currentView === 'home' && <IntroJourney />}
@@ -463,18 +476,20 @@ function App() {
                 <PromotionDetailPage />
             ) : currentView === 'onboarding' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[rgb(var(--ink-rgb)/0.7)] border-t-transparent rounded-full animate-spin"/></div>}>
                     <CustomerOnboarding onBack={() => navigateTo('home')} />
                   </React.Suspense>
                 </ErrorBoundary>
             ) : currentView === 'login' ? (
-                <Login
-                    onBack={() => navigateTo('home')}
-                    onLogin={handleLoginSuccess}
-                />
+                <div className="sc-login-bridge">
+                  <Login
+                      onBack={() => navigateTo('home')}
+                      onLogin={handleLoginSuccess}
+                  />
+                </div>
             ) : currentView === 'loan_request' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[rgb(var(--ink-rgb)/0.7)] border-t-transparent rounded-full animate-spin"/></div>}>
                     <LoanRequest onBack={() => navigateTo('home')} initialProduct={selectedItem} />
                   </React.Suspense>
                 </ErrorBoundary>
@@ -484,7 +499,7 @@ function App() {
                 <TrustCalculator onBack={() => navigateTo('home')} />
             ) : currentView === 'trust_request' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[rgb(var(--ink-rgb)/0.7)] border-t-transparent rounded-full animate-spin"/></div>}>
                     <TrustRequest onBack={() => navigateTo('home')} />
                   </React.Suspense>
                 </ErrorBoundary>

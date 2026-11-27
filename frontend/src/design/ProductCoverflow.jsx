@@ -5,8 +5,8 @@ import { SPRING_CAROUSEL } from './tokens';
 import { Magnetic } from './Interactive';
 import RollingNumber from './RollingNumber';
 
-// Загвар 3 card hues: ember, amber, rose, plum, clay, slate, rust.
-const HUES = ['#D9573F', '#B8743A', '#B25867', '#6E5C8F', '#8C6A4F', '#4F6F7A', '#A04B33'];
+// Card hues come from the active theme (--hue-1…7).
+const HUES = ['var(--hue-1)', 'var(--hue-2)', 'var(--hue-3)', 'var(--hue-4)', 'var(--hue-5)', 'var(--hue-6)', 'var(--hue-7)'];
 
 const circularOffset = (i, index, n) => {
   let o = ((i - index) % n + n) % n;
@@ -37,6 +37,8 @@ function CardArt({ item, hue }) {
       <>
         <img src={item.image} alt="" draggable="false" decoding="async" className="sc-cf-img" onError={() => setFailedSrc(item.image)} />
         <div className="sc-cf-img-tint" style={{ '--hue': hue }} />
+        <div className="sc-cf-img-scrim" />
+        {Icon && <Icon className="sc-cf-art-icon sc-cf-art-icon--photo" strokeWidth={0.9} aria-hidden="true" />}
       </>
     );
   }
@@ -164,7 +166,7 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
               <Motion.div
                 key={item.key}
                 className={`sc-cf-card ${isActive ? 'is-active' : ''}`}
-                style={{ width: cardW, height: cardH, marginLeft: -cardW / 2, zIndex: 50 - abs * 10, pointerEvents: visible ? 'auto' : 'none' }}
+                style={{ width: cardW, height: cardH, marginLeft: -cardW / 2, zIndex: 50 - abs * 10, pointerEvents: visible ? 'auto' : 'none', transformPerspective: 1400 }}
                 initial={false}
                 animate={{
                   x,
@@ -203,9 +205,9 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
                       </ul>
                     )}
                   </Motion.div>
-                ) : (
+                ) : abs === 1 ? (
                   <div className="sc-cf-mini"><p>{item.title}</p></div>
-                )}
+                ) : null}
               </Motion.div>
             );
           })}

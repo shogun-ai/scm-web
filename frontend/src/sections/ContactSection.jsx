@@ -7,7 +7,7 @@ import { Magnetic, Reveal, TiltCard } from '../design/Interactive';
 import { staggerChild, staggerParent } from '../design/tokens';
 
 const Tile = ({ icon }) => { const Icon = icon; return (
-  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] border border-white/15 bg-white/[0.08] text-[#ffb48a]">
+  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] border border-white/15 bg-white/[0.08] text-[color:var(--accent-soft)]">
     <Icon size={18} strokeWidth={1.25} aria-hidden="true" />
   </span>
 ); };
@@ -38,15 +38,15 @@ export default function ContactSection({ getSectionTheme }) {
                   </Motion.a>
                   <Motion.div variants={staggerChild} className={rowClass}>
                     <Tile icon={Phone} />
-                    <div><p className="mb-1.5 text-xs text-white/65">Утас</p><div className="flex flex-wrap gap-x-5 gap-y-2">{phones.map((phone) => <a key={phone} href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-lg font-medium tabular-nums hover:text-[#ffb48a]">{phone}</a>)}</div></div>
+                    <div><p className="mb-1.5 text-xs text-white/65">Утас</p><div className="flex flex-wrap gap-x-5 gap-y-2">{phones.map((phone) => <a key={phone} href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-lg font-medium tabular-nums hover:text-[color:var(--accent-soft)]">{phone}</a>)}</div></div>
                   </Motion.div>
                   <Motion.div variants={staggerChild} className={rowClass}>
                     <Tile icon={Mail} />
-                    <div className="min-w-0"><p className="mb-1.5 text-xs text-white/65">И-мэйл</p><a href={`mailto:${email}`} className="break-words text-lg font-medium hover:text-[#ffb48a]">{email}</a></div>
+                    <div className="min-w-0"><p className="mb-1.5 text-xs text-white/65">И-мэйл</p><a href={`mailto:${email}`} className="break-words text-lg font-medium hover:text-[color:var(--accent-soft)]">{email}</a></div>
                   </Motion.div>
                   <Motion.div variants={staggerChild} className={rowClass}>
                     <Tile icon={Facebook} />
-                    <div><p className="mb-1.5 text-xs text-white/65">Facebook</p><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><a href="https://www.facebook.com/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Солонго Капитал Facebook хуудас (шинэ цонхонд нээгдэнэ)" className="text-lg font-medium hover:text-[#ffb48a]">Solongo.Capital</a><a href="https://m.me/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Messenger-ээр бичих (шинэ цонхонд нээгдэнэ)" className="sc-btn sc-btn-glass-dark !min-h-11 !px-4 text-sm"><MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />Messenger-ээр бичих</a></div></div>
+                    <div><p className="mb-1.5 text-xs text-white/65">Facebook</p><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><a href="https://www.facebook.com/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Солонго Капитал Facebook хуудас (шинэ цонхонд нээгдэнэ)" className="text-lg font-medium hover:text-[color:var(--accent-soft)]">Solongo.Capital</a><a href="https://m.me/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Messenger-ээр бичих (шинэ цонхонд нээгдэнэ)" className="sc-btn sc-btn-glass-dark !min-h-11 !px-4 text-sm"><MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />Messenger-ээр бичих</a></div></div>
                   </Motion.div>
                 </Motion.div>
               </div>
@@ -72,7 +72,7 @@ export default function ContactSection({ getSectionTheme }) {
           </div>
         </Reveal>
 
-        <footer className="sc-glass mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[#6b6259] md:flex-row md:items-center md:justify-between md:px-7">
+        <footer className="sc-glass mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[color:var(--ink-3)] md:flex-row md:items-center md:justify-between md:px-7">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <img src={logoColored} alt="Solongo Capital" className="h-8 w-auto" />
             <span>&copy; {new Date().getFullYear()} Солонго Капитал ББСБ</span>
@@ -80,9 +80,9 @@ export default function ContactSection({ getSectionTheme }) {
             {cfg.founded_year && <span>{cfg.founded_year} онд байгуулагдсан</span>}
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Нууцлалын бодлого</a>
-            <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Үйлчилгээний нөхцөл</a>
-            <button type="button" onClick={() => navigateTo('shogun_studio')} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Website by ShogunAi Studio</button>
+            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Нууцлалын бодлого</a>
+            <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Үйлчилгээний нөхцөл</a>
+            <button type="button" onClick={() => navigateTo('shogun_studio')} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Website by ShogunAi Studio</button>
           </div>
         </footer>
       </div>

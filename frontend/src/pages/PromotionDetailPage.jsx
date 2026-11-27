@@ -34,7 +34,7 @@ const PromotionDetailPage = () => {
                 <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_0.8fr]">
                     <Motion.article className="sc-glass-strong rounded-[32px] p-6 md:p-10" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.15, ease: EASE_OUT }}>
                         {(promotion?.body || '').split('\n').filter(Boolean).map((para, idx) => (
-                            <p key={idx} className="mb-6 text-base leading-8 text-[#3d362e] last:mb-0">{para}</p>
+                            <p key={idx} className="mb-6 text-base leading-8 text-[color:var(--ink-2)] last:mb-0">{para}</p>
                         ))}
                     </Motion.article>
                     <Motion.aside className="space-y-3" variants={staggerParent(0.08, 0.25)} initial="hidden" animate="show">
@@ -42,8 +42,8 @@ const PromotionDetailPage = () => {
                             <Motion.div key={idx} variants={staggerChild}>
                                 <TiltCard className="sc-glass rounded-[26px] p-6" max={4}>
                                     {widget.meta && <span className="sc-kicker">{widget.meta}</span>}
-                                    <h3 className="mb-3 mt-3 text-xl font-semibold tracking-tight text-[#1a1612]">{widget.title}</h3>
-                                    <p className={`leading-relaxed ${widget.type === 'stat' ? 'text-3xl font-semibold tracking-[-0.03em] text-[#b5391f]' : 'text-[#6b6259]'}`}>{widget.content}</p>
+                                    <h3 className="mb-3 mt-3 text-xl font-semibold tracking-tight text-[color:var(--ink)]">{widget.title}</h3>
+                                    <p className={`leading-relaxed ${widget.type === 'stat' ? 'text-3xl font-semibold tracking-[-0.03em] text-[color:var(--accent-ink)]' : 'text-[color:var(--ink-3)]'}`}>{widget.content}</p>
                                 </TiltCard>
                             </Motion.div>
                         ))}

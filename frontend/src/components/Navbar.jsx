@@ -92,7 +92,8 @@ export default function Navbar() {
     else if (item.view) navigateTo(item.view);
     else scrollToSection(item.id);
   };
-  if (currentView === 'shogun_studio') return null;
+  // /login is a full-screen bridge into the admin console; it carries its own back link.
+  if (currentView === 'shogun_studio' || currentView === 'login') return null;
 
   const origin = 'at calc(100% - 34px) -40px';
   const menuReveal = reduced
@@ -105,7 +106,7 @@ export default function Navbar() {
   const item = { hidden: { opacity: 0, y: 14, filter: 'blur(6px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.45, ease: EASE_OUT }, transitionEnd: { filter: 'none' } } };
 
   return (
-    <nav ref={navRef} aria-label="Үндсэн цэс" className="sc-public-nav fixed inset-x-0 top-0 z-50 px-3 pt-3 text-[#1a1612] md:px-5 md:pt-4">
+    <nav ref={navRef} aria-label="Үндсэн цэс" className="sc-public-nav fixed inset-x-0 top-0 z-50 px-3 pt-3 text-[color:var(--ink)] md:px-5 md:pt-4">
       <Motion.div
         className={`sc-nav-pill mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 rounded-full pl-5 pr-2.5 ${scrolled || currentView !== 'home' ? 'is-scrolled' : ''}`}
         initial={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
@@ -137,9 +138,9 @@ export default function Navbar() {
                 }}
                 aria-expanded={entry.children ? openDropdown === entry.id : undefined}
                 aria-controls={entry.children ? `nav-${entry.id}` : undefined}
-                className="relative flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.88rem] font-medium text-[#3d362e] transition-colors hover:text-[#1a1612]">
+                className="relative flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.88rem] font-medium text-[color:var(--ink-2)] transition-colors hover:text-[color:var(--ink)]">
                 {(hovered === entry.id || openDropdown === entry.id) && (
-                  <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[#1a1612]/[0.06]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
+                  <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[rgb(var(--ink-rgb)/0.06)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
                 )}
                 <span className="relative">{entry.name}</span>
                 {entry.children && <ChevronDown size={14} aria-hidden="true" className={`relative transition-transform duration-300 ${openDropdown === entry.id ? 'rotate-180' : ''}`} />}
@@ -161,7 +162,7 @@ export default function Navbar() {
                         onClick={() => go(child)}
                         initial={{ opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0, transition: { delay: 0.03 * index, duration: 0.3, ease: EASE_OUT } }}
-                        className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[#3d362e] transition-colors hover:bg-white hover:text-[#1a1612]"
+                        className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[color:var(--ink-2)] transition-colors hover:bg-white hover:text-[color:var(--ink)]"
                       >
                         {child.name}
                         <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-60" />
@@ -175,13 +176,13 @@ export default function Navbar() {
         </LayoutGroup>
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
-          <button type="button" onClick={() => go({ view: 'login' })} className="min-h-11 rounded-full px-4 text-sm font-medium text-[#3d362e] transition-colors hover:text-[#1a1612]">Нэвтрэх</button>
+          <button type="button" onClick={() => go({ view: 'login' })} className="min-h-11 rounded-full px-4 text-sm font-medium text-[color:var(--ink-2)] transition-colors hover:text-[color:var(--ink)]">Нэвтрэх</button>
           <Magnetic strength={0.22}>
             <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink !min-h-11">Хүсэлт гаргах <ArrowUpRight size={16} aria-hidden="true" /></button>
           </Magnetic>
         </div>
 
-        <button type="button" ref={toggleRef} onClick={() => { setOpenDropdown(null); setMobileMenuOpen(!mobileMenuOpen); }} aria-label={mobileMenuOpen ? 'Цэс хаах' : 'Цэс нээх'} aria-expanded={mobileMenuOpen} aria-controls="mobile-menu" className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#1a1612] text-white xl:hidden">
+        <button type="button" ref={toggleRef} onClick={() => { setOpenDropdown(null); setMobileMenuOpen(!mobileMenuOpen); }} aria-label={mobileMenuOpen ? 'Цэс хаах' : 'Цэс нээх'} aria-expanded={mobileMenuOpen} aria-controls="mobile-menu" className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white xl:hidden">
           <AnimatePresence mode="wait" initial={false}>
             <Motion.span key={mobileMenuOpen ? 'x' : 'menu'} initial={{ opacity: 0, rotate: -40, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 40, scale: 0.7 }} transition={{ duration: 0.2 }} className="grid place-items-center">
               {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
@@ -195,12 +196,12 @@ export default function Navbar() {
           <Motion.div id="mobile-menu" key="mobile-menu" {...menuReveal} className="sc-glass-strong fixed inset-x-3 bottom-3 top-[84px] overflow-y-auto overscroll-contain rounded-[28px] px-4 pb-6 pt-4 xl:hidden">
             <Motion.div className="mx-auto max-w-xl" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.045, delayChildren: 0.12 } } }}>
               {items.map(entry => (
-                <Motion.div key={entry.id} className="border-b border-[#1a1612]/[0.08] py-1.5" variants={item}>
-                  <button type="button" onClick={() => go(entry)} className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-left text-[1.35rem] font-semibold tracking-tight text-[#1a1612] hover:bg-white/70">
+                <Motion.div key={entry.id} className="border-b border-[rgb(var(--ink-rgb)/0.08)] py-1.5" variants={item}>
+                  <button type="button" onClick={() => go(entry)} className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-left text-[1.35rem] font-semibold tracking-tight text-[color:var(--ink)] hover:bg-white/70">
                     {entry.name}<ArrowUpRight size={18} aria-hidden="true" className="opacity-40" />
                   </button>
-                  {entry.children && <div className="mb-2 ml-3 grid border-l border-[#1a1612]/10 pl-3">
-                    {entry.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className="min-h-11 w-full rounded-xl px-3 py-2 text-left text-[0.95rem] leading-snug text-[#6b6259] hover:bg-white/70 hover:text-[#1a1612]">{child.name}</button>)}
+                  {entry.children && <div className="mb-2 ml-3 grid border-l border-[rgb(var(--ink-rgb)/0.1)] pl-3">
+                    {entry.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className="min-h-11 w-full rounded-xl px-3 py-2 text-left text-[0.95rem] leading-snug text-[color:var(--ink-3)] hover:bg-white/70 hover:text-[color:var(--ink)]">{child.name}</button>)}
                   </div>}
                 </Motion.div>
               ))}

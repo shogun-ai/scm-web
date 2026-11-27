@@ -32,8 +32,8 @@ function HeroArt() {
       <svg className="sc-hero-art-arc" viewBox="0 0 1200 800" preserveAspectRatio="none">
         <defs>
           <linearGradient id="sc-arc" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#ffb48a" stopOpacity="0" />
-            <stop offset="0.55" stopColor="#ffb48a" stopOpacity="0.55" />
+            <stop offset="0" stopColor="var(--accent-soft)" stopOpacity="0" />
+            <stop offset="0.55" stopColor="var(--accent-soft)" stopOpacity="0.55" />
             <stop offset="1" stopColor="#fff" stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -159,7 +159,7 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
     return (
         <div
             ref={sliderRef}
-            className="sc-hero-frame outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ffb48a]"
+            className="sc-hero-frame outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--accent-soft)]"
             style={current?.kind !== 'home' ? { height: heroHeight || 'clamp(640px, 94svh, 920px)' } : undefined}
             role="region"
             aria-roledescription="слайд"
@@ -206,10 +206,10 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
 
             {slides.length > 1 && (
                 <>
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-28 bg-gradient-to-t from-[#120e0b] via-[#120e0b]/80 to-transparent md:h-24" />
-                <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 text-white md:bottom-6 md:left-auto md:right-28 md:translate-x-0">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-28 bg-gradient-to-t from-[var(--surface-dark)] via-[rgb(var(--surface-dark-rgb)/0.8)] to-transparent md:h-24" />
+                <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2 text-white md:bottom-6 md:left-auto md:right-28">
                     <div className="sc-glass-dark flex items-center gap-1.5 rounded-full p-1.5 pl-4">
-                        <span className="mr-1 text-xs font-semibold tabular-nums text-white/85" aria-live="off">{String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
+                        <span className="mr-1 whitespace-nowrap text-xs font-semibold tabular-nums text-white/85" aria-live="off">{String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
                         {autoplayOn && (
                             <span className="sc-hero-progress mr-2 hidden w-16 sm:block" aria-hidden="true">
                                 <span key={`${activeIndex}-${slides.length}`} className={`is-running ${autoplayRunning ? '' : 'is-paused'}`} style={{ animationDuration: `${duration}s` }} />
@@ -270,7 +270,7 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                     <ul className="mt-10 flex flex-wrap gap-2">
                         {HERO_POINTS.map(label => (
                             <li key={label} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-white/85">
-                                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8466]" />{label}
+                                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--accent-soft)]" />{label}
                             </li>
                         ))}
                     </ul>
@@ -281,14 +281,14 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                     <TiltCard as="aside" className="sc-glass-dark rounded-[28px] p-6 md:p-7" max={5}>
                         <div className="mb-5 flex items-center justify-between">
                             <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-white/15 bg-white/10"><TrendingUp size={20} strokeWidth={1.25} aria-hidden="true" /></span>
-                            <svg aria-hidden="true" viewBox="0 0 120 36" className="h-9 w-28 text-[#ffb48a]">
+                            <svg aria-hidden="true" viewBox="0 0 120 36" className="h-9 w-28 text-[color:var(--accent-soft)]">
                                 <path className="sc-spark" d="M2 30 C 22 28, 30 22, 44 22 S 66 10, 80 12 S 104 4, 118 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                             </svg>
                         </div>
                         <p className="sc-kicker sc-kicker-light mb-3">ТООЦООЛЛОО ХИЙНЭ ҮҮ</p>
                         <h2 className="text-2xl font-semibold leading-snug tracking-tight">Зээлийн нөхцөлөө<br className="hidden lg:block" /> урьдчилан тооцоол</h2>
                         <p className="mb-6 mt-3 text-sm leading-relaxed text-white/75">Сарын төлбөр, нийт зардал болон бодит өртгийг шалгаарай.</p>
-                        {onCalculator && <button type="button" onClick={onCalculator} className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left text-sm font-semibold text-[#1a1612] transition-colors hover:bg-[#fff1e8]"><span className="flex items-center gap-3"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Зээлийн тооцоолуур</span><MoveUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></button>}
+                        {onCalculator && <button type="button" onClick={onCalculator} className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--accent-wash)]"><span className="flex items-center gap-3"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Зээлийн тооцоолуур</span><MoveUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></button>}
                         {onTrustCalculator && <button type="button" onClick={onTrustCalculator} className="group mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/15 px-5 text-left text-sm font-medium text-white transition-colors hover:bg-white/10"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Итгэлцлийн тооцоолуур<MoveUpRight size={16} className="ml-auto transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" /></button>}
                     </TiltCard>
                 </Item>

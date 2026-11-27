@@ -51,15 +51,15 @@ const FAQItem = ({ item, index, isOpen, onToggle }) => {
         aria-controls={answerId}
         className="flex w-full items-center gap-4 px-5 py-5 text-left md:px-6"
       >
-        <span className="w-6 shrink-0 text-xs font-semibold tabular-nums text-[#6b6259]">{String(index + 1).padStart(2, '0')}</span>
-        <span className="flex-1 text-base font-semibold leading-snug tracking-tight text-[#1a1612] md:text-lg">
+        <span className="w-6 shrink-0 text-xs font-semibold tabular-nums text-[color:var(--ink-3)]">{String(index + 1).padStart(2, '0')}</span>
+        <span className="flex-1 text-base font-semibold leading-snug tracking-tight text-[color:var(--ink)] md:text-lg">
           {item.question}
         </span>
         <Motion.span
           aria-hidden="true"
           animate={{ rotate: isOpen ? 45 : 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[#1a1612] text-white' : 'bg-[#1a1612]/[0.06] text-[#1a1612]'}`}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[color:var(--ink)] text-white' : 'bg-[rgb(var(--ink-rgb)/0.06)] text-[color:var(--ink)]'}`}
         >
           <Plus size={16} strokeWidth={1.75} />
         </Motion.span>
@@ -76,7 +76,7 @@ const FAQItem = ({ item, index, isOpen, onToggle }) => {
         inert={!isOpen}
         aria-hidden={!isOpen}
       >
-        <p className="pb-6 pl-[3.75rem] pr-6 text-sm leading-relaxed text-[#6b6259] md:pr-16 md:text-base">
+        <p className="pb-6 pl-[3.75rem] pr-6 text-sm leading-relaxed text-[color:var(--ink-3)] md:pr-16 md:text-base">
           {item.answer}
         </p>
       </Motion.div>
@@ -90,7 +90,7 @@ export default function FAQSection() {
   const toggle = (idx) => setOpenIndex((prev) => (prev === idx ? null : idx));
 
   return (
-    <section id="faq" className="sc-section !pt-4 text-[#1a1612]">
+    <section id="faq" className="sc-section !pt-4 text-[color:var(--ink)]">
       <div className="sc-container grid gap-10 lg:grid-cols-[0.8fr_1.4fr] lg:gap-16">
         <Reveal className="lg:sticky lg:top-32 lg:self-start">
           <span className="sc-kicker mb-5">Түгээмэл асуулт</span>

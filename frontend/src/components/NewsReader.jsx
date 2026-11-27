@@ -36,7 +36,7 @@ export default function NewsReader({ post, onClose }) {
   // Portal: the page shell is its own stacking context, so the sheet must live on <body> to sit above the nav.
   return createPortal(
     <Motion.div
-      className="fixed inset-0 z-[300] overflow-y-auto overscroll-contain bg-[#1a1612]/40 px-3 py-6 backdrop-blur-md md:py-12"
+      className="fixed inset-0 z-[300] overflow-y-auto overscroll-contain bg-[rgb(var(--ink-rgb)/0.4)] px-3 py-6 backdrop-blur-md md:py-12"
       role="dialog" aria-modal="true" aria-labelledby="news-reader-title"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
       onPointerDown={event => { if (event.target === event.currentTarget) onClose(); }}
@@ -54,9 +54,9 @@ export default function NewsReader({ post, onClose }) {
           <p className="sc-kicker mb-4">
             <time dateTime={post.pubDate || undefined}>{post.pubDate ? new Date(post.pubDate).toLocaleDateString('mn-MN') : 'Саяхан'}</time>
           </p>
-          <h2 id="news-reader-title" className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#1a1612] md:text-4xl">{post.title}</h2>
+          <h2 id="news-reader-title" className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[color:var(--ink)] md:text-4xl">{post.title}</h2>
           <div className="mt-6 space-y-5">
-            {paragraphs.map((paragraph, index) => <p key={index} className="text-base leading-8 text-[#3d362e]">{paragraph}</p>)}
+            {paragraphs.map((paragraph, index) => <p key={index} className="text-base leading-8 text-[color:var(--ink-2)]">{paragraph}</p>)}
           </div>
         </div>
       </Motion.article>

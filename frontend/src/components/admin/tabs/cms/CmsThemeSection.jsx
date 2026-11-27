@@ -23,6 +23,8 @@ const SECTION_IMAGE_FIELDS = [
   { key: 'theme_image_contact', label: 'Холбоо барих' },
 ];
 const MODES = [{ val: 'dark', label: 'Dark', desc: 'Харанхуй', icon: Moon }, { val: 'light', label: 'Light', desc: 'Цайвар', icon: Sun }];
+// Public site colour themes (Загвар 3). Legacy theme_color values are shown as Ember.
+const SITE_THEMES = [{ val: 'ember', label: 'Ember', desc: 'Улбар' }, { val: 'sky', label: 'Sky', desc: 'Цэнхэр' }, { val: 'ocean', label: 'Ocean', desc: 'Далай' }, { val: 'emerald', label: 'Emerald', desc: 'Ногоон' }, { val: 'royal', label: 'Royal', desc: 'Ягаан хөх' }];
 const TYPES = [{ val: 'default', label: 'Анхны зураг', desc: 'Одоогийн' }, { val: 'color', label: 'Өнгө', desc: 'Хатуу өнгө' }, { val: 'image', label: 'Зураг', desc: 'Өөрийн зураг' }];
 
 // Segmented option card (aria-pressed) — keyboard reachable, replaces the old clickable divs.
@@ -86,6 +88,12 @@ export default function CmsThemeSection({ API_URL, cmsSaving, configEdits, fetch
           <p id="theme-type-label" className="adm-label mb-2">Дэвсгэрийн төрөл</p>
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {TYPES.map(t => <Choice key={t.val} center selected={themeType === t.val} onSelect={() => setConfigEdits(p => ({ ...p, theme_type: t.val }))} label={t.label} desc={t.desc} />)}
+          </div>
+        </div>
+        <div role="group" aria-labelledby="site-theme-label">
+          <p id="site-theme-label" className="adm-label mb-2">Сайтын өнгө</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
+            {SITE_THEMES.map(t => <Choice key={t.val} center selected={(SITE_THEMES.some(x => x.val === themeColor) ? themeColor : 'ember') === t.val} onSelect={() => setConfigEdits(p => ({ ...p, theme_color: t.val }))} label={t.label} desc={t.desc} />)}
           </div>
         </div>
       </Panel>

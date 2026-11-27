@@ -57,7 +57,7 @@ export function TiltCard({ children, className = '', max = 6, as = 'div', spotli
   return (
     <Tag
       ref={ref}
-      className={`sc-tilt ${spotlight ? 'sc-spot' : ''} ${className}`}
+      className={`sc-tilt ${spotlight ? 'sc-lit' : ''} ${className}`}
       style={enabled ? { rotateX, rotateY, transformPerspective: 900, ...style } : style}
       onPointerMove={onMove}
       onPointerLeave={onLeave}

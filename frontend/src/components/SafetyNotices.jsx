@@ -18,22 +18,22 @@ export default function SafetyNotices({ notices = [], posterUrl }) {
           <img src={featured.imageUrl} alt="" className="h-full w-full object-cover" />
         </div>
       )}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 min-h-full" style={{ background: 'linear-gradient(100deg, rgba(21,17,13,.78) 30%, rgba(21,17,13,.45) 72%, rgba(21,17,13,.7))' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 min-h-full" style={{ background: 'linear-gradient(100deg, rgb(var(--surface-dark-rgb)/.78) 30%, rgb(var(--surface-dark-rgb)/.45) 72%, rgb(var(--surface-dark-rgb)/.7))' }} />
       <div className="relative mx-auto flex min-h-full max-w-[1440px] items-center px-14 pb-24 pt-28 md:px-20 lg:px-24">
         <div className="grid w-full items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
           <div className="min-w-0">
-            <div className="mb-7 inline-flex items-center gap-3 text-[#ffb48a]">
+            <div className="mb-7 inline-flex items-center gap-3 text-[color:var(--accent-soft)]">
               <ShieldCheck size={20} strokeWidth={1.5} aria-hidden="true" />
               <span className="text-[10px] font-bold md:text-xs">Аюулгүй байдлын сэрэмжлүүлэг зөвлөмж #1</span>
             </div>
             <h2 className="break-words font-display text-3xl font-bold tracking-tight text-white sm:text-4xl xl:text-[3.6rem]" style={{ lineHeight: 1.16 }}>{featured.title}</h2>
-            <div className="my-7 h-px w-16 bg-[#e5583f]" />
+            <div className="my-7 h-px w-16 bg-[color:var(--accent)]" />
             <p className="max-w-xl whitespace-pre-wrap break-words text-sm leading-7 text-white/80 md:text-base md:leading-8">{featured.body.length > 500 ? `${featured.body.slice(0, 500)}…` : featured.body}</p>
-            <button type="button" onClick={() => dialogRef.current?.showModal()} className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/60 bg-white px-5 py-3 text-sm font-bold text-[#1a1612] transition hover:bg-[#fff1e8]">Бүх зөвлөмжийг унших <ArrowUpRight size={18} aria-hidden="true" /></button>
-            {safePosterUrl(posterUrl) && <a href={safePosterUrl(posterUrl)} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-11 w-fit items-center gap-2 rounded-full border border-white/60 px-5 py-3 text-sm font-semibold text-[#ffb48a] hover:bg-white/10">Постер үзэх <ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only">(шинэ цонхонд нээгдэнэ)</span></a>}
-            <div aria-hidden="true" className="mt-8 flex items-center gap-4 text-[#ffb48a] md:mt-10">
+            <button type="button" onClick={() => dialogRef.current?.showModal()} className="mt-7 inline-flex items-center gap-3 rounded-full border border-white/60 bg-white px-5 py-3 text-sm font-bold text-[color:var(--ink)] transition hover:bg-[color:var(--accent-wash)]">Бүх зөвлөмжийг унших <ArrowUpRight size={18} aria-hidden="true" /></button>
+            {safePosterUrl(posterUrl) && <a href={safePosterUrl(posterUrl)} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-11 w-fit items-center gap-2 rounded-full border border-white/60 px-5 py-3 text-sm font-semibold text-[color:var(--accent-soft)] hover:bg-white/10">Постер үзэх <ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only">(шинэ цонхонд нээгдэнэ)</span></a>}
+            <div aria-hidden="true" className="mt-8 flex items-center gap-4 text-[color:var(--accent-soft)] md:mt-10">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/5"><LockKeyhole size={20} strokeWidth={1.5} /></div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.18em] text-[#ffb48a]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs tracking-[0.18em] text-[color:var(--accent-soft)]">
                 <span>OTP</span><span className="text-white/20">/</span><span>••••••</span><span className="text-white/20">/</span><span>CVV</span>
               </div>
             </div>
@@ -41,15 +41,15 @@ export default function SafetyNotices({ notices = [], posterUrl }) {
           <div className="min-w-0">
             {featured.imageUrl ? (
               <div className="relative mx-auto mb-7 hidden h-56 w-56 lg:block">
-                <div className="absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[#e5583f]/40 via-transparent to-transparent blur-xl" />
+                <div className="absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-[rgb(var(--accent-rgb)/0.4)] via-transparent to-transparent blur-xl" />
                 <img src={featured.imageUrl} alt={featured.title} loading="lazy" className="relative h-full w-full rounded-[1.75rem] border border-white/40 object-cover shadow-[0_25px_60px_rgba(0,0,0,0.45)]" />
               </div>
             ) : (
               <div aria-hidden="true" className="relative mx-auto mb-7 hidden h-36 w-36 items-center justify-center lg:flex">
                 <div className="absolute inset-0 rounded-full border border-white/10" />
                 <div className="absolute inset-3 rounded-full border border-white/20" />
-                <div className="absolute inset-6 rounded-full bg-white/5 shadow-[0_0_65px_rgba(229,88,63,0.14)]" />
-                <ShieldCheck className="relative text-[#ffb48a]" size={60} strokeWidth={1} />
+                <div className="absolute inset-6 rounded-full bg-white/5 shadow-[0_0_65px_rgb(var(--accent-rgb)/0.14)]" />
+                <ShieldCheck className="relative text-[color:var(--accent-soft)]" size={60} strokeWidth={1} />
                 <span className="absolute right-4 top-5 h-1.5 w-1.5 rounded-full bg-white" />
               </div>
             )}
@@ -63,7 +63,7 @@ export default function SafetyNotices({ notices = [], posterUrl }) {
                       {notice.imageUrl ? (
                         <img src={notice.imageUrl} alt={notice.title} loading="lazy" className="mt-0.5 h-9 w-9 shrink-0 rounded-lg border border-white/30 object-cover" />
                       ) : (
-                        <Icon className="mt-0.5 shrink-0 text-[#ffb48a]" size={20} strokeWidth={1.5} aria-hidden="true" />
+                        <Icon className="mt-0.5 shrink-0 text-[color:var(--accent-soft)]" size={20} strokeWidth={1.5} aria-hidden="true" />
                       )}
                       <h3 className="min-w-0 break-words text-base font-semibold leading-snug text-white md:text-lg">{notice.title}</h3>
                     </div>

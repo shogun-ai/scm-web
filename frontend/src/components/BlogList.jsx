@@ -7,16 +7,16 @@ import { useNews } from '../hooks/useNews';
 import { isExternalBlog, getBlogHref } from './blogLinks';
 import NewsReader from './NewsReader';
 
-const ART_HUES = ['#D9573F', '#B8743A', '#B25867', '#6E5C8F'];
+const ART_HUES = ['var(--hue-1)', 'var(--hue-2)', 'var(--hue-3)', 'var(--hue-4)'];
 const dateOf = post => (post.pubDate ? new Date(post.pubDate).toLocaleDateString('mn-MN') : 'Саяхан');
 
 const NewsCardSkeleton = () => (
     <div className="sc-glass rounded-[26px] p-2" aria-hidden="true">
-        <div className="h-44 animate-pulse rounded-[20px] bg-[#1a1612]/[0.06]" />
+        <div className="h-44 animate-pulse rounded-[20px] bg-[rgb(var(--ink-rgb)/0.06)]" />
         <div className="space-y-3 p-4">
-            <div className="h-3 w-1/4 animate-pulse rounded bg-[#1a1612]/[0.08]" />
-            <div className="h-5 w-3/4 animate-pulse rounded bg-[#1a1612]/[0.1]" />
-            <div className="h-3 animate-pulse rounded bg-[#1a1612]/[0.06]" />
+            <div className="h-3 w-1/4 animate-pulse rounded bg-[rgb(var(--ink-rgb)/0.08)]" />
+            <div className="h-5 w-3/4 animate-pulse rounded bg-[rgb(var(--ink-rgb)/0.1)]" />
+            <div className="h-3 animate-pulse rounded bg-[rgb(var(--ink-rgb)/0.06)]" />
         </div>
     </div>
 );
@@ -31,7 +31,7 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
     const header = !embedded && (
         <div className="mb-10">
             {onBack && (
-                <button type="button" onClick={onBack} className="sc-link mb-6 text-[#6b6259]">
+                <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]">
                     <ArrowLeft size={16} aria-hidden="true" /> Буцах
                 </button>
             )}
@@ -58,9 +58,9 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
         <div className={containerClass}>
             {header}
             {status === 'error' ? (
-                <div role="status" className="sc-glass rounded-[24px] px-6 py-8 text-[#3d362e]"><p>Мэдээ ачааллах боломжгүй байна.</p><button type="button" onClick={retry} className="sc-btn sc-btn-ghost mt-4">Дахин оролдох</button></div>
+                <div role="status" className="sc-glass rounded-[24px] px-6 py-8 text-[color:var(--ink-2)]"><p>Мэдээ ачааллах боломжгүй байна.</p><button type="button" onClick={retry} className="sc-btn sc-btn-ghost mt-4">Дахин оролдох</button></div>
             ) : list.length === 0 ? (
-                <p role="status" className="sc-glass rounded-[24px] px-6 py-8 text-sm text-[#6b6259]">Одоогоор нийтлэгдсэн мэдээ байхгүй байна.</p>
+                <p role="status" className="sc-glass rounded-[24px] px-6 py-8 text-sm text-[color:var(--ink-3)]">Одоогоор нийтлэгдсэн мэдээ байхгүй байна.</p>
             ) : null}
             <Motion.div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" variants={staggerParent(0.07)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
                 {list.map((post, idx) => {
@@ -68,7 +68,7 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
                     return (
                         <Motion.div key={post._id || idx} variants={staggerChild} className="h-full">
                             <TiltCard as="article" max={4} className="sc-glass group relative flex h-full flex-col rounded-[26px] p-2">
-                                <div className="relative h-48 overflow-hidden rounded-[20px] bg-[#1a1612]">
+                                <div className="relative h-48 overflow-hidden rounded-[20px] bg-[color:var(--ink)]">
                                     {post.imageUrl ? (
                                         <img src={post.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
                                     ) : (
@@ -79,17 +79,17 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
                                     )}
                                 </div>
                                 <div className="flex flex-grow flex-col p-4">
-                                    <p className="mb-2 text-xs font-medium tabular-nums text-[#6b6259]"><time dateTime={post.pubDate || undefined}>{dateOf(post)}</time></p>
-                                    <h3 className="mb-3 line-clamp-3 text-lg font-semibold leading-snug tracking-tight text-[#1a1612]">
+                                    <p className="mb-2 text-xs font-medium tabular-nums text-[color:var(--ink-3)]"><time dateTime={post.pubDate || undefined}>{dateOf(post)}</time></p>
+                                    <h3 className="mb-3 line-clamp-3 text-lg font-semibold leading-snug tracking-tight text-[color:var(--ink)]">
                                         {/* One stretched control per card: internal reader for SCM posts, source link otherwise. */}
                                         {external ? (
-                                            <a href={getBlogHref(post)} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#b5391f]">{post.title}</a>
+                                            <a href={getBlogHref(post)} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[color:var(--accent-ink)]">{post.title}</a>
                                         ) : (
-                                            <button type="button" onClick={() => setReading(post)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#b5391f]">{post.title}</button>
+                                            <button type="button" onClick={() => setReading(post)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[color:var(--accent-ink)]">{post.title}</button>
                                         )}
                                     </h3>
-                                    {post.contentSnippet && <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-[#6b6259]">{post.contentSnippet}</p>}
-                                    <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-[#1a1612] transition-colors group-hover:text-[#b5391f]">
+                                    {post.contentSnippet && <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-[color:var(--ink-3)]">{post.contentSnippet}</p>}
+                                    <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-[color:var(--ink)] transition-colors group-hover:text-[color:var(--accent-ink)]">
                                         Дэлгэрэнгүй унших <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                                     </span>
                                 </div>

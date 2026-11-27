@@ -43,7 +43,7 @@ function DockItem({ item, mouseY, active, onSelect }) {
       className="sc-dock-item"
       style={reduced ? undefined : { width: size, height: size }}
     >
-      {active && <Motion.span layoutId="dock-active" className="absolute inset-0 rounded-[14px] bg-[#1a1612]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+      {active && <Motion.span layoutId="dock-active" className="absolute inset-0 rounded-[14px] bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
       <Icon size={18} strokeWidth={1.7} aria-hidden="true" className={`relative ${active ? 'text-white' : ''}`} />
       <AnimatePresence>
         {hint && (

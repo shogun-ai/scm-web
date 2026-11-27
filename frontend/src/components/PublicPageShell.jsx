@@ -13,7 +13,7 @@ export default function PublicPageShell({ title, description, eyebrow = 'Мэд�
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } } }}
         >
           {onBack && (
-            <Motion.button variants={rise} type="button" onClick={onBack} className="sc-link mb-6 !min-h-11 text-[#6b6259]">
+            <Motion.button variants={rise} type="button" onClick={onBack} className="sc-link mb-6 !min-h-11 text-[color:var(--ink-3)]">
               <ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас
             </Motion.button>
           )}

@@ -87,7 +87,7 @@ function sampleEmblem(image, particles) {
 }
 
 const parseRgb = (value, fallback) => {
-  const parts = String(value || '').split(',').map(part => Number(part.trim()));
+  const parts = String(value || '').trim().split(/[\s,/]+/).filter(Boolean).slice(0, 3).map(Number);
   return parts.length === 3 && parts.every(Number.isFinite) ? parts : fallback;
 };
 

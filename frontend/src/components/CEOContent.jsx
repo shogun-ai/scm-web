@@ -34,8 +34,8 @@ const CEOContent = () => {
 
           {/* ЗУРАГ */}
           <div className="w-full md:w-2/5 flex justify-center md:justify-end relative group">
-            <div className="absolute top-4 -right-4 w-full h-full border-2 border-[#b5391f]/30 rounded-2xl md:translate-x-4 md:translate-y-4 transition-transform duration-500 group-hover:translate-x-2 group-hover:translate-y-2"></div>
-            <div className="absolute -inset-4 bg-[#1a1612] opacity-10 blur-2xl rounded-full pointer-events-none"></div>
+            <div className="absolute top-4 -right-4 w-full h-full border-2 border-[rgb(var(--accent-ink-rgb)/0.3)] rounded-2xl md:translate-x-4 md:translate-y-4 transition-transform duration-500 group-hover:translate-x-2 group-hover:translate-y-2"></div>
+            <div className="absolute -inset-4 bg-[color:var(--ink)] opacity-10 blur-2xl rounded-full pointer-events-none"></div>
             <div className="relative w-72 h-96 md:w-80 md:h-[450px] overflow-hidden rounded-2xl shadow-2xl border border-slate-200">
               <img
                 src={cfg.ceo_image}
@@ -43,15 +43,15 @@ const CEOContent = () => {
                 className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 onError={(e) => { e.target.onerror = null; e.target.src = 'https://images.unsplash.com/photo-1560250097-0b93528c311a?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80'; }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1a1612] via-transparent to-transparent opacity-60"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink)] via-transparent to-transparent opacity-60"></div>
             </div>
           </div>
 
           {/* ТЕКСТ */}
           <div className="w-full md:w-3/5 text-left space-y-6">
-            <Quote size={60} className="text-[#b5391f] opacity-20" />
-            <h2 className="text-3xl md:text-5xl font-display font-bold text-[#1a1612] leading-tight">
-              <span className="text-[#1a1612]">
+            <Quote size={60} className="text-[color:var(--accent-ink)] opacity-20" />
+            <h2 className="text-3xl md:text-5xl font-display font-bold text-[color:var(--ink)] leading-tight">
+              <span className="text-[color:var(--ink)]">
                 {cfg.ceo_headline}
               </span>
             </h2>
@@ -60,8 +60,8 @@ const CEOContent = () => {
             </div>
             <div className="pt-8 border-t border-slate-200 flex items-center gap-8">
               <div>
-                <h4 className="text-xl md:text-2xl font-display font-bold text-[#1a1612]">{cfg.ceo_name}</h4>
-                <p className="text-[#b5391f] text-xs uppercase tracking-widest font-bold mt-1">{cfg.ceo_title}</p>
+                <h4 className="text-xl md:text-2xl font-display font-bold text-[color:var(--ink)]">{cfg.ceo_name}</h4>
+                <p className="text-[color:var(--accent-ink)] text-xs uppercase tracking-widest font-bold mt-1">{cfg.ceo_title}</p>
               </div>
               <div className="opacity-90  pt-2">
                 <img src={cfg.ceo_signature || '/signature.png'} alt="Гарын үсэг" loading="lazy"

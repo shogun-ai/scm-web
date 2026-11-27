@@ -114,9 +114,9 @@ const TrustRequest = ({ onBack }) => {
   if (showSuccess) return (
     <PublicPageShell title="Хүсэлт амжилттай илгээгдлээ" onBack={onBack}>
       <div role="status" className="max-w-xl bg-white border border-slate-200 rounded-2xl p-8">
-        <CheckCircle size={40} className="text-[#1a1612] mb-4" />
+        <CheckCircle size={40} className="text-[color:var(--ink)] mb-4" />
         <p className="text-slate-600 leading-7">Таны итгэлцлийн хүсэлтийг хүлээн авлаа. Бид тантай удахгүй холбогдох болно.</p>
-        <button type="button" onClick={onBack} className="mt-6 rounded-xl bg-[#1a1612] text-white px-6 py-3">Нүүр хуудас</button>
+        <button type="button" onClick={onBack} className="mt-6 rounded-xl bg-[color:var(--ink)] text-white px-6 py-3">Нүүр хуудас</button>
       </div>
     </PublicPageShell>
   );
@@ -134,10 +134,10 @@ const TrustRequest = ({ onBack }) => {
         <div className="grid gap-5 sm:grid-cols-2">
           {fields.map(field => <label key={field.name} className={field.name === 'amount' ? 'sm:col-span-2' : ''}>
             <span className="mb-2 block text-sm font-medium">{field.label}{field.name !== 'email' && ' *'}</span>
-            <input name={field.name} type={field.type || 'text'} autoComplete={field.autoComplete} inputMode={field.inputMode} pattern={field.pattern} required={field.name !== 'email'} value={formData[field.name]} onChange={handleChange} className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base text-[#1a1612] focus:outline-none focus:ring-2 focus:ring-[#1a1612]/20" />
+            <input name={field.name} type={field.type || 'text'} autoComplete={field.autoComplete} inputMode={field.inputMode} pattern={field.pattern} required={field.name !== 'email'} value={formData[field.name]} onChange={handleChange} className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--ink-rgb)/0.2)]" />
           </label>)}
         </div>
-        <button type="submit" disabled={loading} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1a1612] px-6 py-4 font-semibold text-white hover:bg-[#2b251f] disabled:opacity-60">{loading ? <><Loader size={18} className="animate-spin" /> Илгээж байна...</> : <>Хүсэлт илгээх <Send size={18} /></>}</button>
+        <button type="submit" disabled={loading} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--ink)] px-6 py-4 font-semibold text-white hover:bg-[color:var(--ink-hover)] disabled:opacity-60">{loading ? <><Loader size={18} className="animate-spin" /> Илгээж байна...</> : <>Хүсэлт илгээх <Send size={18} /></>}</button>
       </form>
     </PublicPageShell>
   );

@@ -18,7 +18,7 @@ export default function Breadcrumb({ items = [] }) {
               {isLast ? (
                 <span
                   aria-current="page"
-                  className="text-[#b5391f] font-bold truncate max-w-[200px]"
+                  className="text-[color:var(--accent-ink)] font-bold truncate max-w-[200px]"
                 >
                   {item.label}
                 </span>
@@ -27,12 +27,12 @@ export default function Breadcrumb({ items = [] }) {
                   <button
                     type="button"
                     onClick={item.onClick}
-                    className="text-white/70 hover:text-[#b5391f] transition-colors duration-200 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b5391f] rounded"
+                    className="text-white/70 hover:text-[color:var(--accent-ink)] transition-colors duration-200 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent-ink)] rounded"
                   >
                     {item.label}
                   </button>
                   {/* Gold separator */}
-                  <span aria-hidden="true" className="text-[#b5391f]/50 select-none font-bold">
+                  <span aria-hidden="true" className="text-[rgb(var(--accent-ink-rgb)/0.5)] select-none font-bold">
                     /
                   </span>
                 </>

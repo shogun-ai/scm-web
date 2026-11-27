@@ -36,7 +36,7 @@ const ProductDetailPage = () => {
         return (
             <div className="min-h-screen flex items-center justify-center px-4">
                 <div className="sc-glass rounded-[28px] p-8 text-center space-y-4">
-                    <p className="text-[#6b6259]">Бүтээгдэхүүн олдсонгүй.</p>
+                    <p className="text-[color:var(--ink-3)]">Бүтээгдэхүүн олдсонгүй.</p>
                     <button
                         type="button"
                         onClick={() => navigateTo('home')}
@@ -97,7 +97,7 @@ const ProductDetailPage = () => {
             </Helmet>
 
             <div className="relative z-10 mx-auto max-w-6xl">
-                <div className="[&_button]:text-[#6b6259] [&_span]:text-[#1a1612]"><Breadcrumb items={[
+                <div className="[&_button]:text-[color:var(--ink-3)] [&_span]:text-[color:var(--ink)]"><Breadcrumb items={[
                   { label: 'Нүүр', onClick: () => navigateTo('home') },
                   { label: 'Бүтээгдэхүүн', onClick: () => { navigateTo('home'); setTimeout(() => scrollToSection('products'), 100); } },
                   { label: selectedItem?.name || selectedItem?.title },
@@ -108,7 +108,7 @@ const ProductDetailPage = () => {
                         initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE_OUT }}>
                         <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
                         <div className="relative flex min-h-[260px] flex-col justify-end">
-                            {ProductIcon && <span className="mb-auto grid h-14 w-14 place-items-center rounded-[17px] border border-white/15 bg-white/10 text-[#ffb48a]"><ProductIcon size={24} strokeWidth={1.25} aria-hidden="true" /></span>}
+                            {ProductIcon && <span className="mb-auto grid h-14 w-14 place-items-center rounded-[17px] border border-white/15 bg-white/10 text-[color:var(--accent-soft)]"><ProductIcon size={24} strokeWidth={1.25} aria-hidden="true" /></span>}
                             <h1 className="mt-10 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">{product.title}</h1>
                             <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/80 md:text-lg">{product.description}</p>
                         </div>
@@ -126,10 +126,10 @@ const ProductDetailPage = () => {
                 <Motion.div className="sc-glass-strong mt-4 rounded-[32px] p-5 md:p-10" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2, ease: EASE_OUT }}>
                          {isTrust ? (
                              <div className="py-8 text-center">
-                                 <h3 className="mx-auto mb-5 max-w-3xl text-xl font-semibold tracking-tight text-[#1a1612] md:text-2xl">
+                                 <h3 className="mx-auto mb-5 max-w-3xl text-xl font-semibold tracking-tight text-[color:var(--ink)] md:text-2xl">
                                      Та манай итгэлцлийн үйлчилгээг сонирхож байвал доорх товчийг дарж хүсэлт илгээнэ үү.
                                  </h3>
-                                 <p className="mx-auto mb-10 max-w-2xl text-[#6b6259]">
+                                 <p className="mx-auto mb-10 max-w-2xl text-[color:var(--ink-3)]">
                                      Бид таны мөнгөн хөрөнгийг найдвартай өсгөж, зах зээлийн өндөр өгөөжийг санал болгож байна.
                                  </p>
                                  <div className="flex flex-col justify-center gap-3 md:flex-row">
@@ -154,30 +154,30 @@ const ProductDetailPage = () => {
 
                                 {currentData ? (
                                     <Motion.div key={`${activeTab}-${subTab}`} className="grid gap-4 md:grid-cols-2" initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }} transition={{ duration: 0.5, ease: EASE_OUT }}>
-                                        <div className="rounded-[24px] border border-[#1a1612]/[0.07] bg-white/60 p-6">
-                                            <h3 className="mb-5 text-lg font-semibold tracking-tight text-[#1a1612]">Нөхцөл</h3>
+                                        <div className="rounded-[24px] border border-[rgb(var(--ink-rgb)/0.07)] bg-white/60 p-6">
+                                            <h3 className="mb-5 text-lg font-semibold tracking-tight text-[color:var(--ink)]">Нөхцөл</h3>
                                             <ul className="space-y-3">
                                                 {(currentData.conditions || []).map((c, i) => (
-                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[#3d362e]"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#e5583f]" /> {c}</li>
+                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--accent)]" /> {c}</li>
                                                 ))}
                                             </ul>
                                         </div>
-                                        <div className="rounded-[24px] border border-[#1a1612]/[0.07] bg-white/60 p-6">
-                                            <h3 className="mb-5 text-lg font-semibold tracking-tight text-[#1a1612]">Тавигдах шаардлага</h3>
+                                        <div className="rounded-[24px] border border-[rgb(var(--ink-rgb)/0.07)] bg-white/60 p-6">
+                                            <h3 className="mb-5 text-lg font-semibold tracking-tight text-[color:var(--ink)]">Тавигдах шаардлага</h3>
                                             <ul className="space-y-3">
                                                 {(currentData.requirements || []).map((r, i) => (
-                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[#3d362e]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#1a1612] text-white"><Check size={12} strokeWidth={2.2} /></span> {r}</li>
+                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white"><Check size={12} strokeWidth={2.2} /></span> {r}</li>
                                                 ))}
                                             </ul>
                                         </div>
                                     </Motion.div>
                                 ) : (
-                                    <div className="py-10 text-center text-sm text-[#6b6259]">
+                                    <div className="py-10 text-center text-sm text-[color:var(--ink-3)]">
                                         Энэ бүтээгдэхүүний мэдээлэл удахгүй нэмэгдэнэ.
                                     </div>
                                 )}
 
-                                <div className="mt-10 flex flex-col gap-3 border-t border-[#1a1612]/[0.08] pt-8 md:flex-row">
+                                <div className="mt-10 flex flex-col gap-3 border-t border-[rgb(var(--ink-rgb)/0.08)] pt-8 md:flex-row">
                                     <Magnetic strength={0.15} className="flex-1"><button type="button" onClick={() => navigateTo('loan_request', product)} className="sc-btn sc-btn-ink w-full">Зээлийн хүсэлт илгээх <ArrowUpRight size={16} aria-hidden="true" /></button></Magnetic>
                                     <button type="button" onClick={() => navigateTo('calculator')} className="sc-btn sc-btn-ghost flex-1">Зээлийн тооцоолуур</button>
                                 </div>
@@ -192,11 +192,11 @@ const ProductDetailPage = () => {
 function Segmented({ options, value, onChange, layoutId, small = false }) {
     return (
         <LayoutGroup id={layoutId}>
-            <div role="tablist" className={`flex w-full max-w-full gap-1 overflow-x-auto rounded-full border border-[#1a1612]/[0.08] bg-white/55 p-1 md:w-fit ${small ? 'md:mx-auto' : ''}`}>
+            <div role="tablist" className={`flex w-full max-w-full gap-1 overflow-x-auto rounded-full border border-[rgb(var(--ink-rgb)/0.08)] bg-white/55 p-1 md:w-fit ${small ? 'md:mx-auto' : ''}`}>
                 {options.map(([key, label]) => (
                     <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => onChange(key)}
-                        className={`relative flex-1 whitespace-nowrap rounded-full px-5 font-semibold transition-colors md:flex-none ${small ? 'min-h-10 text-xs' : 'min-h-11 text-sm'} ${value === key ? 'text-white' : 'text-[#3d362e] hover:text-[#1a1612]'}`}>
-                        {value === key && <Motion.span layoutId={`${layoutId}-pill`} className="absolute inset-0 rounded-full bg-[#1a1612]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                        className={`relative flex-1 whitespace-nowrap rounded-full px-5 font-semibold transition-colors md:flex-none ${small ? 'min-h-10 text-xs' : 'min-h-11 text-sm'} ${value === key ? 'text-white' : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'}`}>
+                        {value === key && <Motion.span layoutId={`${layoutId}-pill`} className="absolute inset-0 rounded-full bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
                         <span className="relative">{label}</span>
                     </button>
                 ))}

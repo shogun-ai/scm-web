@@ -32,7 +32,7 @@ const ChatInfoDetailPage = () => {
       .filter(item => item.groups.length);
 
     return (
-        <div className="sc-public-page min-h-screen bg-transparent px-3 pb-14 pt-24 text-[#1a1612]">
+        <div className="sc-public-page min-h-screen bg-transparent px-3 pb-14 pt-24 text-[color:var(--ink)]">
             <div className="sc-on-dark relative mx-auto h-56 max-w-xl overflow-hidden rounded-[28px]">
                 <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
                 <button type="button" onClick={() => navigateTo('home')} className="absolute left-4 top-4 z-10 min-h-11 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">Буцах</button>
@@ -44,8 +44,8 @@ const ChatInfoDetailPage = () => {
             </div>
             <main className="mx-auto max-w-xl space-y-3 py-4">
                 {productIntro && (
-                    <section className="rounded-[22px] border border-[#1a1612]/10 bg-white p-4 shadow-sm">
-                        <p className="text-xs font-bold uppercase tracking-wide text-[#1a1612]">Товч танилцуулга</p>
+                    <section className="rounded-[22px] border border-[rgb(var(--ink-rgb)/0.1)] bg-white p-4 shadow-sm">
+                        <p className="text-xs font-bold uppercase tracking-wide text-[color:var(--ink)]">Товч танилцуулга</p>
                         <div className="mt-3 space-y-1 text-sm leading-relaxed text-slate-700">
                             {productIntro.split('\n').filter(Boolean).map((line, index) => (
                                 <p key={index}>{line.replace(/\*\*/g, '')}</p>
@@ -55,15 +55,15 @@ const ChatInfoDetailPage = () => {
                 )}
                 {sections.map(sectionItem => (
                     <section key={sectionItem.key} className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
-                        <div className="border-b border-slate-100 bg-[#1a1612] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
+                        <div className="border-b border-slate-100 bg-[color:var(--ink)] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
                         <div className="space-y-4 p-4">
                             {sectionItem.groups.map((group, groupIndex) => (
                                 <div key={`${sectionItem.key}-${groupIndex}`}>
-                                    {group.label && <h3 className="mb-2 text-sm font-bold text-[#1a1612]">{group.label}</h3>}
+                                    {group.label && <h3 className="mb-2 text-sm font-bold text-[color:var(--ink)]">{group.label}</h3>}
                                     <ul className="space-y-2">
                                         {group.items.map((item, index) => (
                                             <li key={index} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-700">
-                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1a1612] text-xs font-bold text-white">{index + 1}</span>
+                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--ink)] text-xs font-bold text-white">{index + 1}</span>
                                                 <span>{item}</span>
                                             </li>
                                         ))}

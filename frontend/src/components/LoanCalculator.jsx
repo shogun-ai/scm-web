@@ -173,16 +173,16 @@ const LoanCalculator = ({ onBack }) => {
     return new Intl.NumberFormat('mn-MN').format(Math.round(value)) + ' ₮';
   };
 
-  const label = 'mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-[#6b6259]';
-  const field = 'w-full rounded-[16px] border border-[#1a1612]/15 bg-white/80 px-4 py-3.5 font-semibold text-[#1a1612] transition focus:border-[#3d362e] focus:outline-none focus:ring-4 focus:ring-[#e5583f]/15';
+  const label = 'mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--ink-3)]';
+  const field = 'w-full rounded-[16px] border border-[rgb(var(--ink-rgb)/0.15)] bg-white/80 px-4 py-3.5 font-semibold text-[color:var(--ink)] transition focus:border-[color:var(--ink-2)] focus:outline-none focus:ring-4 focus:ring-[rgb(var(--accent-rgb)/0.15)]';
 
   return (
-    <div className="sc-public-page relative min-h-screen pb-24 font-sans text-[#1a1612]">
+    <div className="sc-public-page relative min-h-screen pb-24 font-sans text-[color:var(--ink)]">
       <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
-         <button type="button" onClick={onBack} className="sc-link mb-6 text-[#6b6259]"><ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас</button>
+         <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас</button>
          <span className="sc-kicker mb-5 flex">Тооцоолуур</span>
          <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
-            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[#1a1612] text-white"><Calculator size={24} strokeWidth={1.25} aria-hidden="true" /></span>
+            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><Calculator size={24} strokeWidth={1.25} aria-hidden="true" /></span>
             Зээлийн тооцоолуур
          </h1>
          <p className="sc-lead mt-4 max-w-2xl text-base">
@@ -193,8 +193,8 @@ const LoanCalculator = ({ onBack }) => {
       <div className="relative z-10 mx-auto max-w-6xl px-4 md:px-6">
         <div className="grid gap-4 lg:grid-cols-2">
             <div className="sc-glass-strong rounded-[30px] p-6 md:p-8">
-                <h3 className="mb-6 flex items-center gap-3 border-b border-[#1a1612]/[0.08] pb-4 text-lg font-semibold tracking-tight">
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#e5583f]" />Зээлийн нөхцөл оруулах
+                <h3 className="mb-6 flex items-center gap-3 border-b border-[rgb(var(--ink-rgb)/0.08)] pb-4 text-lg font-semibold tracking-tight">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[color:var(--accent)]" />Зээлийн нөхцөл оруулах
                 </h3>
 
                 <div className="space-y-6">
@@ -202,7 +202,7 @@ const LoanCalculator = ({ onBack }) => {
                         <label htmlFor="calc-amount" className={label}>Зээлийн дүн</label>
                         <div className="relative">
                             <input id="calc-amount" type="text" inputMode="numeric" value={amount} onChange={handleAmountChange} className={`${field} pr-10 text-xl`} />
-                            <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#6b6259]">₮</div>
+                            <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[color:var(--ink-3)]">₮</div>
                         </div>
                     </div>
 
@@ -229,11 +229,11 @@ const LoanCalculator = ({ onBack }) => {
                     <div>
                         <p className={label}>Төлбөрийн нөхцөл</p>
                         <LayoutGroup id="calc-method">
-                            <div className="grid grid-cols-2 gap-1 rounded-full border border-[#1a1612]/[0.08] bg-white/55 p-1" role="group" aria-label="Төлбөрийн нөхцөл">
+                            <div className="grid grid-cols-2 gap-1 rounded-full border border-[rgb(var(--ink-rgb)/0.08)] bg-white/55 p-1" role="group" aria-label="Төлбөрийн нөхцөл">
                                 {[['equal', 'Тэнцүү төлбөрт'], ['bullet', 'Хугацааны эцэст']].map(([key, text]) => (
                                     <button key={key} type="button" aria-pressed={method === key} onClick={() => setMethod(key)}
-                                        className={`relative min-h-11 rounded-full px-3 text-sm font-semibold transition-colors ${method === key ? 'text-white' : 'text-[#3d362e] hover:text-[#1a1612]'}`}>
-                                        {method === key && <Motion.span layoutId="calc-method-pill" className="absolute inset-0 rounded-full bg-[#1a1612]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                                        className={`relative min-h-11 rounded-full px-3 text-sm font-semibold transition-colors ${method === key ? 'text-white' : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'}`}>
+                                        {method === key && <Motion.span layoutId="calc-method-pill" className="absolute inset-0 rounded-full bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
                                         <span className="relative">{text}</span>
                                     </button>
                                 ))}
@@ -250,7 +250,7 @@ const LoanCalculator = ({ onBack }) => {
 
             <div className="space-y-4">
                 {configStatus !== 'ready' && (
-                  <div role="status" className="rounded-[20px] border border-[#e5583f]/25 bg-[#fff3ec]/90 p-4 text-sm text-[#7a2a17]">
+                  <div role="status" className="rounded-[20px] border border-[rgb(var(--accent-rgb)/0.25)] bg-[var(--accent-wash)]/90 p-4 text-sm text-[color:var(--accent-deep)]">
                     {configStatus === 'loading'
                       ? 'Тохиргоог ачаалж байна. Одоогоор анхны тохиргоогоор тооцож байна.'
                       : 'Тохиргоог ачаалж чадсангүй. Анхны тохиргоогоор тооцож байна; шимтгэл, даатгалын дүнгээ шалгана уу.'}
@@ -273,7 +273,7 @@ const LoanCalculator = ({ onBack }) => {
                         <div className="mt-8 grid grid-cols-2 gap-4 border-t border-white/15 pt-6">
                             <div>
                                 <p className="mb-1.5 text-xs uppercase tracking-[0.12em] text-white/70">Нийт хүү</p>
-                                <p className="text-xl font-semibold text-[#ffb48a] md:text-2xl"><RollingNumber value={formatMoney(result?.totalInterest)} stagger={0.02} /></p>
+                                <p className="text-xl font-semibold text-[color:var(--accent-soft)] md:text-2xl"><RollingNumber value={formatMoney(result?.totalInterest)} stagger={0.02} /></p>
                             </div>
                             <div>
                                 <p className="mb-1.5 text-xs uppercase tracking-[0.12em] text-white/70">Нийт төлөх</p>
@@ -288,7 +288,7 @@ const LoanCalculator = ({ onBack }) => {
                     </div>
                 </div>
 
-                {!result && <p role="alert" className="rounded-[18px] bg-[#fff3ec] p-3 text-sm text-[#9a2f17]">Зээлийн дүн, хугацаа (1–{maxTerm} бүтэн сар), сарын хүү болон эхлэх огноог зөв оруулна уу.</p>}
+                {!result && <p role="alert" className="rounded-[18px] bg-[color:var(--accent-wash)] p-3 text-sm text-[color:var(--accent-deep)]">Зээлийн дүн, хугацаа (1–{maxTerm} бүтэн сар), сарын хүү болон эхлэх огноог зөв оруулна уу.</p>}
 
                 <LoanAprResult
                   principal={Number(amount.toString().replace(/,/g, ''))}
@@ -300,17 +300,17 @@ const LoanCalculator = ({ onBack }) => {
                 />
 
                 <div className="sc-glass flex items-start gap-4 rounded-[26px] p-6">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#1a1612] text-white"><Banknote size={19} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[color:var(--ink)] text-white"><Banknote size={19} strokeWidth={1.25} aria-hidden="true" /></span>
                     <div>
                         <h4 className="mb-1 text-base font-semibold">Шаардлагатай сарын орлого</h4>
-                        <p className="mb-3 text-sm text-[#6b6259]">ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:</p>
-                        <p className="text-3xl font-semibold tracking-[-0.03em] text-[#b5391f]"><RollingNumber value={formatMoney(result?.minRequiredIncome)} stagger={0.02} /></p>
+                        <p className="mb-3 text-sm text-[color:var(--ink-3)]">ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:</p>
+                        <p className="text-3xl font-semibold tracking-[-0.03em] text-[color:var(--accent-ink)]"><RollingNumber value={formatMoney(result?.minRequiredIncome)} stagger={0.02} /></p>
                     </div>
                 </div>
 
-                <div className="flex gap-3 rounded-[20px] border border-[#1a1612]/[0.08] bg-white/45 p-4 text-xs leading-relaxed text-[#6b6259]">
-                    <Info className="mt-0.5 shrink-0 text-[#b5391f]" size={16} aria-hidden="true" />
-                    <p>Энэхүү тооцоолол нь зөвхөн <strong className="text-[#1a1612]">лавлагааны зориулалттай</strong> бөгөөд бодит зээлийн нөхцөлөөс ялгаатай байж болно.</p>
+                <div className="flex gap-3 rounded-[20px] border border-[rgb(var(--ink-rgb)/0.08)] bg-white/45 p-4 text-xs leading-relaxed text-[color:var(--ink-3)]">
+                    <Info className="mt-0.5 shrink-0 text-[color:var(--accent-ink)]" size={16} aria-hidden="true" />
+                    <p>Энэхүү тооцоолол нь зөвхөн <strong className="text-[color:var(--ink)]">лавлагааны зориулалттай</strong> бөгөөд бодит зээлийн нөхцөлөөс ялгаатай байж болно.</p>
                 </div>
             </div>
         </div>
@@ -323,31 +323,31 @@ const LoanCalculator = ({ onBack }) => {
           <Motion.div className="relative z-10 mx-auto mt-6 max-w-6xl px-4 pb-20 md:px-6"
             initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
               <div className="sc-glass-strong overflow-hidden rounded-[30px]">
-                  <div className="flex items-center justify-between border-b border-[#1a1612]/[0.08] p-6">
+                  <div className="flex items-center justify-between border-b border-[rgb(var(--ink-rgb)/0.08)] p-6">
                       <h3 className="text-base font-semibold">Зээлийн эргэн төлөлтийн хуваарь</h3>
                       <button type="button" onClick={() => setShowSchedule(false)} className="sc-btn sc-btn-ghost !min-h-10 text-xs">Хаах</button>
                   </div>
                   <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
-                          <thead className="border-b border-[#1a1612]/[0.08] text-xs uppercase tracking-[0.08em] text-[#6b6259]">
+                          <thead className="border-b border-[rgb(var(--ink-rgb)/0.08)] text-xs uppercase tracking-[0.08em] text-[color:var(--ink-3)]">
                               <tr>
                                   <th className="px-6 py-4">#</th>
                                   <th className="px-6 py-4">Огноо</th>
                                   <th className="px-6 py-4 text-right">Үндсэн зээл</th>
                                   <th className="px-6 py-4 text-right">Хүү</th>
-                                  <th className="px-6 py-4 text-right font-semibold text-[#b5391f]">Нийт төлөх</th>
+                                  <th className="px-6 py-4 text-right font-semibold text-[color:var(--accent-ink)]">Нийт төлөх</th>
                                   <th className="px-6 py-4 text-right">Үлдэгдэл</th>
                               </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#1a1612]/[0.06] tabular-nums">
+                          <tbody className="divide-y divide-[rgb(var(--ink-rgb)/0.06)] tabular-nums">
                               {schedule.map((row) => (
                                   <tr key={row.num} className="transition-colors hover:bg-white/60">
-                                      <td className="px-6 py-4 font-medium text-[#3d362e]">{row.num}</td>
-                                      <td className="px-6 py-4 text-[#6b6259]">{row.date}</td>
-                                      <td className="px-6 py-4 text-right text-[#3d362e]">{formatMoney(row.principal)}</td>
-                                      <td className="px-6 py-4 text-right text-[#3d362e]">{formatMoney(row.interest)}</td>
-                                      <td className="px-6 py-4 text-right font-semibold text-[#1a1612]">{formatMoney(row.payment)}</td>
-                                      <td className="px-6 py-4 text-right text-[#6b6259]">{formatMoney(row.balance)}</td>
+                                      <td className="px-6 py-4 font-medium text-[color:var(--ink-2)]">{row.num}</td>
+                                      <td className="px-6 py-4 text-[color:var(--ink-3)]">{row.date}</td>
+                                      <td className="px-6 py-4 text-right text-[color:var(--ink-2)]">{formatMoney(row.principal)}</td>
+                                      <td className="px-6 py-4 text-right text-[color:var(--ink-2)]">{formatMoney(row.interest)}</td>
+                                      <td className="px-6 py-4 text-right font-semibold text-[color:var(--ink)]">{formatMoney(row.payment)}</td>
+                                      <td className="px-6 py-4 text-right text-[color:var(--ink-3)]">{formatMoney(row.balance)}</td>
                                   </tr>
                               ))}
                           </tbody>
