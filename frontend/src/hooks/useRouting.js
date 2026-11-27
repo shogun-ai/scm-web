@@ -2,6 +2,18 @@ import { useState, useEffect } from 'react';
 import { VIEW_PATHS } from '../router/paths';
 import { pathToState } from '../router/pathToState';
 
+// Route changes now animate (old view fades out before the new one mounts), so a target
+// section may not exist yet after the first timeout — keep looking briefly instead of giving up.
+const scrollWhenReady = (id, delay) => {
+  let tries = 0;
+  const attempt = () => {
+    const element = document.getElementById(id);
+    if (element) element.scrollIntoView({ behavior: 'smooth' });
+    else if (tries++ < 20) setTimeout(attempt, 100);
+  };
+  setTimeout(attempt, delay);
+};
+
 /**
  * URL-based routing hook.
  * @param {{ products: Array, promotions: Array, governanceItems: Array }} deps
@@ -53,9 +65,7 @@ export function useRouting({ products, promotions, governanceItems }) {
     if (setMobileMenuOpen) setMobileMenuOpen(false);
     if (currentViewRef !== 'home') {
       setCurrentView('home');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
+      scrollWhenReady(id, 150);
     } else {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -69,9 +79,7 @@ export function useRouting({ products, promotions, governanceItems }) {
       setSelectedItem(s.item);
       if (s.governance) setSelectedGovernance(s.governance);
       if (s.scrollTo) {
-        setTimeout(() => {
-          document.getElementById(s.scrollTo)?.scrollIntoView({ behavior: 'smooth' });
-        }, 300);
+        scrollWhenReady(s.scrollTo, 300);
       }
     }
     const handlePop = () => {
@@ -81,9 +89,7 @@ export function useRouting({ products, promotions, governanceItems }) {
       setSelectedItem(s2.item ?? null);
       setSelectedGovernance(s2.governance ?? null);
       if (s2.scrollTo) {
-        setTimeout(() => {
-          document.getElementById(s2.scrollTo)?.scrollIntoView({ behavior: 'smooth' });
-        }, 300);
+        scrollWhenReady(s2.scrollTo, 300);
       } else {
         window.scrollTo(0, 0);
       }

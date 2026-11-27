@@ -18,32 +18,32 @@ const ShareholderInfo = () => {
 
   return (
     <section className="py-20 w-full flex flex-col items-center justify-center relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#D4AF37] opacity-10 blur-[100px] rounded-full pointer-events-none"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#1a1612] opacity-10 blur-[100px] rounded-full pointer-events-none"></div>
       <div className="relative w-56 h-56 md:w-64 md:h-64 mb-12 group cursor-default z-10">
-        <div className="absolute inset-0 rounded-full border-4 border-[#D4AF37]/20 scale-110"></div>
+        <div className="absolute inset-0 rounded-full border-4 border-[#b5391f]/20 scale-110"></div>
         <div className="absolute inset-0 rounded-full border-[10px] border-white/5"></div>
-        <svg className="absolute inset-0 w-full h-full -rotate-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.6)]" viewBox="0 0 100 100">
+        <svg className="absolute inset-0 w-full h-full -rotate-90 drop-shadow-[0_0_20px_rgba(229,88,63,0.6)]" viewBox="0 0 100 100">
           <circle cx="50" cy="50" r="46" fill="transparent" stroke="#D4AF37" strokeWidth="6"
             strokeDasharray="289.02" strokeDashoffset="0" strokeLinecap="round" className="transition-all duration-1000 ease-out"/>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center animate-fade-in">
-          <span className="text-5xl md:text-6xl font-display font-bold text-[#062842] drop-shadow-lg tracking-tighter">
-            {cfg.shareholder_percent}<span className="text-3xl text-[#D4AF37]">%</span>
+          <span className="text-5xl md:text-6xl font-display font-bold text-[#1a1612] drop-shadow-lg tracking-tighter">
+            {cfg.shareholder_percent}<span className="text-3xl text-[#b5391f]">%</span>
           </span>
-          <span className="text-[10px] md:text-xs text-[#D4AF37] uppercase tracking-[0.3em] mt-2 font-bold border-t border-[#D4AF37]/50 pt-2 px-4">Эзэмшил</span>
+          <span className="text-[10px] md:text-xs text-[#b5391f] uppercase tracking-[0.3em] mt-2 font-bold border-t border-[#b5391f]/50 pt-2 px-4">Эзэмшил</span>
         </div>
       </div>
       <div className="max-w-4xl text-center space-y-8 animate-fade-in-up z-10 px-4">
         <div className="space-y-2">
           <h3 className="text-slate-500 text-sm uppercase tracking-[0.2em] font-sans">Хувьцаа эзэмшигч</h3>
-          <h1 className="text-4xl md:text-6xl font-display font-bold text-[#062842] leading-tight">
-            <span className="text-[#062842]">{cfg.shareholder_name}</span>
+          <h1 className="text-4xl md:text-6xl font-display font-bold text-[#1a1612] leading-tight">
+            <span className="text-[#1a1612]">{cfg.shareholder_name}</span>
           </h1>
         </div>
         <div className="flex items-center justify-center gap-4 opacity-50">
-          <div className="w-12 h-[1px] bg-gradient-to-r from-transparent to-[#D4AF37]"></div>
-          <div className="w-2 h-2 rotate-45 border border-[#D4AF37]"></div>
-          <div className="w-12 h-[1px] bg-gradient-to-l from-transparent to-[#D4AF37]"></div>
+          <div className="w-12 h-[1px] bg-gradient-to-r from-transparent to-[#b5391f]"></div>
+          <div className="w-2 h-2 rotate-45 border border-[#b5391f]"></div>
+          <div className="w-12 h-[1px] bg-gradient-to-l from-transparent to-[#b5391f]"></div>
         </div>
         <p className="text-slate-600 font-sans leading-relaxed text-lg md:text-xl max-w-2xl mx-auto font-normal">
           {cfg.shareholder_description}

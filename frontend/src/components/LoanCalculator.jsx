@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Calculator, ArrowLeft, Banknote, Info, CheckCircle, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calculator, ArrowLeft, Banknote, Info, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
 import { DEFAULT_LOAN_APR_CONFIG, LOAN_APR_CONFIG_KEY, normalizeLoanAprConfig } from '../../../shared/loanAprConfig.js';
 import { calculateAnnuityPayment } from '../../../shared/loanApr.js';
 import { LoanAprFields, LoanAprResult, LoanAprExplanation } from './LoanAprDetails';
+import { AnimatePresence, LayoutGroup, motion as Motion } from 'motion/react';
+import RollingNumber from '../design/RollingNumber';
 
 function calculateLoanSchedule(amount, rate, months, method, startDate, dti, maxTerm) {
     const rawAmount = amount.toString().replace(/,/g, '');
@@ -171,123 +173,72 @@ const LoanCalculator = ({ onBack }) => {
     return new Intl.NumberFormat('mn-MN').format(Math.round(value)) + ' ₮';
   };
 
+  const label = 'mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-[#6b6259]';
+  const field = 'w-full rounded-[16px] border border-[#1a1612]/15 bg-white/80 px-4 py-3.5 font-semibold text-[#1a1612] transition focus:border-[#3d362e] focus:outline-none focus:ring-4 focus:ring-[#e5583f]/15';
+
   return (
-    <div className="sc-public-page min-h-screen relative font-sans text-slate-800 pb-20" style={{background:'linear-gradient(135deg,#020f1c 0%,#041e34 50%,#020f1c 100%)'}}>
-
-      {/* Decorative blobs */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full opacity-[0.07]" style={{background:'radial-gradient(circle,#D4AF37,transparent 70%)'}}/>
-        <div className="absolute top-1/2 -right-48 w-[500px] h-[500px] rounded-full opacity-[0.05]" style={{background:'radial-gradient(circle,#4f9cf9,transparent 70%)'}}/>
-        <div className="absolute inset-0 opacity-[0.03]" style={{backgroundImage:'linear-gradient(rgba(255,255,255,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.15) 1px,transparent 1px)',backgroundSize:'40px 40px'}}/>
-      </div>
-
-      {/* 2. HEADER SECTION */}
-      <div className="relative z-10 pt-32 pb-10 px-6 max-w-6xl mx-auto">
-         <button type="button" onClick={onBack} className="mb-6 inline-flex items-center gap-2 text-sm text-white/60 hover:text-white transition"><ArrowLeft size={16} /> Нүүр хуудас</button>
-         <h1 className="text-3xl md:text-5xl font-display font-bold text-white mb-4 flex items-center gap-4 flex-wrap">
-            <span className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/30"><Calculator className="text-[#D4AF37]" size={26}/></span>
+    <div className="sc-public-page relative min-h-screen pb-24 font-sans text-[#1a1612]">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
+         <button type="button" onClick={onBack} className="sc-link mb-6 text-[#6b6259]"><ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас</button>
+         <span className="sc-kicker mb-5 flex">Тооцоолуур</span>
+         <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
+            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[#1a1612] text-white"><Calculator size={24} strokeWidth={1.25} aria-hidden="true" /></span>
             Зээлийн тооцоолуур
          </h1>
-         <p className="text-white/50 max-w-2xl text-base leading-7">
+         <p className="sc-lead mt-4 max-w-2xl text-base">
              Та өөрийн санхүүгийн боломжид тулгуурлан зээлийн тооцооллыг хийгээрэй.
          </p>
       </div>
 
-      {/* 3. CALCULATOR CARD */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6">
-        <div className="flex flex-col lg:flex-row gap-8">
-            
-            {/* LEFT: INPUTS */}
-            <div className="w-full lg:w-1/2 rounded-2xl p-6 md:p-8 border border-white/10" style={{background:'rgba(255,255,255,0.04)',backdropFilter:'blur(16px)'}}>
-                <h3 className="font-display font-bold text-lg mb-6 text-white border-b border-white/10 pb-4 flex items-center gap-2">
-                    <span className="w-1.5 h-5 rounded-full bg-[#D4AF37] inline-block"/>Зээлийн нөхцөл оруулах
+      <div className="relative z-10 mx-auto max-w-6xl px-4 md:px-6">
+        <div className="grid gap-4 lg:grid-cols-2">
+            <div className="sc-glass-strong rounded-[30px] p-6 md:p-8">
+                <h3 className="mb-6 flex items-center gap-3 border-b border-[#1a1612]/[0.08] pb-4 text-lg font-semibold tracking-tight">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#e5583f]" />Зээлийн нөхцөл оруулах
                 </h3>
-                
+
                 <div className="space-y-6">
-                    {/* Зээлийн дүн */}
                     <div>
-                        <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">
-                            Зээлийн дүн
-                        </label>
+                        <label htmlFor="calc-amount" className={label}>Зээлийн дүн</label>
                         <div className="relative">
-                            <input
-                                type="text"
-                                value={amount}
-                                onChange={handleAmountChange}
-                                className="w-full p-4 bg-white/5 border border-white/15 rounded-xl focus:outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 transition font-bold text-xl text-white placeholder-white/30"
-                            />
-                            <div className="absolute right-4 top-4 text-[#D4AF37] text-sm pointer-events-none font-bold">
-                                ₮
-                            </div>
+                            <input id="calc-amount" type="text" inputMode="numeric" value={amount} onChange={handleAmountChange} className={`${field} pr-10 text-xl`} />
+                            <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-[#6b6259]">₮</div>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-6">
-                        {/* Хүү */}
+                    <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">
-                                Сарын хүү (%)
-                            </label>
-                            <select
-                                value={rate}
-                                onChange={(e) => setRate(e.target.value)}
-                                className="w-full p-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 transition font-bold text-lg"
-                                style={{background:'#0a2540',color:'#fff',border:'1px solid rgba(255,255,255,0.15)'}}
-                            >
+                            <label htmlFor="calc-rate" className={label}>Сарын хүү (%)</label>
+                            <select id="calc-rate" value={rate} onChange={(e) => setRate(e.target.value)} className={`${field} text-lg`}>
                                 {rateOptions.map(r => (
-                                    <option key={r} value={r} style={{background:'#0a2540',color:'#fff'}}>{r}%</option>
+                                    <option key={r} value={r}>{r}%</option>
                                 ))}
                             </select>
                         </div>
-
-                        {/* Хугацаа */}
                         <div>
-                            <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">
-                                Хугацаа (Сар)
-                            </label>
-                            <input
-                                type="number"
-                                min="1" max={maxTerm}
-                                value={months}
-                                onChange={(e) => setMonths(e.target.value)}
-                                className="w-full p-4 bg-white/5 border border-white/15 rounded-xl focus:outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 transition font-bold text-lg text-white"
-                            />
+                            <label htmlFor="calc-months" className={label}>Хугацаа (Сар)</label>
+                            <input id="calc-months" type="number" min="1" max={maxTerm} value={months} onChange={(e) => setMonths(e.target.value)} className={`${field} text-lg`} />
                         </div>
                     </div>
 
-                    {/* Огноо */}
                     <div>
-                        <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2 flex items-center gap-2">
-                            <Calendar size={13}/> Эхлэх огноо
-                        </label>
-                        <input 
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                            className="w-full p-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 transition font-bold text-base [color-scheme:dark]"
-                            style={{background:'#0a2540',color:'#fff',border:'1px solid rgba(255,255,255,0.15)'}}
-                        />
+                        <label htmlFor="calc-start" className={`${label} flex items-center gap-2`}><Calendar size={13} aria-hidden="true" /> Эхлэх огноо</label>
+                        <input id="calc-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={`${field} text-base`} />
                     </div>
 
-                    {/* Төлбөрийн нөхцөл */}
                     <div>
-                        <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">
-                            Төлбөрийн нөхцөл
-                        </label>
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={() => setMethod('equal')}
-                                className={`p-4 rounded-xl border text-sm font-bold transition-all ${method === 'equal' ? 'bg-[#D4AF37] text-[#020f1c] border-[#D4AF37]' : 'bg-white/5 text-white/60 border-white/15 hover:border-[#D4AF37]/50 hover:text-white'}`}
-                            >
-                                Тэнцүү төлбөрт
-                            </button>
-                            <button
-                                onClick={() => setMethod('bullet')}
-                                className={`p-4 rounded-xl border text-sm font-bold transition-all ${method === 'bullet' ? 'bg-[#D4AF37] text-[#020f1c] border-[#D4AF37]' : 'bg-white/5 text-white/60 border-white/15 hover:border-[#D4AF37]/50 hover:text-white'}`}
-                            >
-                                Хугацааны эцэст
-                            </button>
-                        </div>
+                        <p className={label}>Төлбөрийн нөхцөл</p>
+                        <LayoutGroup id="calc-method">
+                            <div className="grid grid-cols-2 gap-1 rounded-full border border-[#1a1612]/[0.08] bg-white/55 p-1" role="group" aria-label="Төлбөрийн нөхцөл">
+                                {[['equal', 'Тэнцүү төлбөрт'], ['bullet', 'Хугацааны эцэст']].map(([key, text]) => (
+                                    <button key={key} type="button" aria-pressed={method === key} onClick={() => setMethod(key)}
+                                        className={`relative min-h-11 rounded-full px-3 text-sm font-semibold transition-colors ${method === key ? 'text-white' : 'text-[#3d362e] hover:text-[#1a1612]'}`}>
+                                        {method === key && <Motion.span layoutId="calc-method-pill" className="absolute inset-0 rounded-full bg-[#1a1612]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                                        <span className="relative">{text}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </LayoutGroup>
                     </div>
                     <LoanAprFields settings={aprSettings} feeIndex={feeIndex} onFeeChange={setFeeIndex}
                       insuranceCost={insuranceCost} onInsuranceChange={value => {
@@ -297,19 +248,48 @@ const LoanCalculator = ({ onBack }) => {
                 </div>
             </div>
 
-            {/* RIGHT: RESULTS */}
-            <div className="w-full lg:w-1/2 space-y-6">
+            <div className="space-y-4">
                 {configStatus !== 'ready' && (
-                  <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                  <div role="status" className="rounded-[20px] border border-[#e5583f]/25 bg-[#fff3ec]/90 p-4 text-sm text-[#7a2a17]">
                     {configStatus === 'loading'
                       ? 'Тохиргоог ачаалж байна. Одоогоор анхны тохиргоогоор тооцож байна.'
                       : 'Тохиргоог ачаалж чадсангүй. Анхны тохиргоогоор тооцож байна; шимтгэл, даатгалын дүнгээ шалгана уу.'}
                     {configStatus === 'error' && <button type="button" onClick={() => {
                       setConfigStatus('loading');
                       setConfigRequest(previous => previous + 1);
-                    }} className="ml-2 underline font-semibold">Дахин ачаалах</button>}
+                    }} className="ml-2 font-semibold underline">Дахин ачаалах</button>}
                   </div>
                 )}
+
+                <div className="sc-on-dark relative overflow-hidden rounded-[30px] p-7 text-white md:p-8">
+                    <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
+                    <div className="relative">
+                        <h3 className="sc-kicker sc-kicker-light mb-6 flex">Үндсэн зээлийн төлбөр</h3>
+                        <p className="mb-8 text-sm leading-relaxed text-white/75">Энэ хуваарьт үйлчилгээний шимтгэл болон даатгалын зардал ороогүй. Зардал багтсан тэнцүү төлбөрийг бодит өртгийн хэсгээс харна уу.</p>
+                        <p className="mb-2 text-sm text-white/75">Сард төлөх дүн {method === 'bullet' && '(Зөвхөн хүү)'}</p>
+                        <p className="text-[2.6rem] font-semibold leading-none tracking-[-0.04em] md:text-6xl" aria-live="polite">
+                            <RollingNumber value={formatMoney(result?.monthlyPayment)} stagger={0.02} />
+                        </p>
+                        <div className="mt-8 grid grid-cols-2 gap-4 border-t border-white/15 pt-6">
+                            <div>
+                                <p className="mb-1.5 text-xs uppercase tracking-[0.12em] text-white/70">Нийт хүү</p>
+                                <p className="text-xl font-semibold text-[#ffb48a] md:text-2xl"><RollingNumber value={formatMoney(result?.totalInterest)} stagger={0.02} /></p>
+                            </div>
+                            <div>
+                                <p className="mb-1.5 text-xs uppercase tracking-[0.12em] text-white/70">Нийт төлөх</p>
+                                <p className="text-xl font-semibold md:text-2xl"><RollingNumber value={formatMoney(result?.totalPayment)} stagger={0.02} /></p>
+                            </div>
+                        </div>
+                        <button type="button" disabled={!result} onClick={() => setShowSchedule(!showSchedule)} aria-expanded={showSchedule}
+                            className="sc-btn sc-btn-glass-dark mt-8 w-full disabled:opacity-50">
+                            {showSchedule ? 'Хуваарь хаах' : 'Төлбөрийн хуваарь харах'}
+                            {showSchedule ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                        </button>
+                    </div>
+                </div>
+
+                {!result && <p role="alert" className="rounded-[18px] bg-[#fff3ec] p-3 text-sm text-[#9a2f17]">Зээлийн дүн, хугацаа (1–{maxTerm} бүтэн сар), сарын хүү болон эхлэх огноог зөв оруулна уу.</p>}
+
                 <LoanAprResult
                   principal={Number(amount.toString().replace(/,/g, ''))}
                   monthlyRate={Number(rate) / 100}
@@ -318,74 +298,19 @@ const LoanCalculator = ({ onBack }) => {
                   insuranceCost={insuranceCost} settings={aprSettings}
                   method={method}
                 />
-                {!result && <p role="alert" className="text-sm text-red-700">Зээлийн дүн, хугацаа (1–{maxTerm} бүтэн сар), сарын хүү болон эхлэх огноог зөв оруулна уу.</p>}
-                
-                {/* Үндсэн үр дүн */}
-                <div className="text-white rounded-2xl p-8 relative overflow-hidden border border-white/10" style={{background:'linear-gradient(135deg,rgba(212,175,55,0.12) 0%,rgba(4,30,52,0.95) 40%)'}}>
-                    <div className="absolute -top-16 -right-16 w-56 h-56 bg-[#D4AF37] rounded-full opacity-10 blur-3xl pointer-events-none"/>
-                    <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-[#D4AF37]/60 to-transparent"/>
 
-                    <h3 className="text-[#D4AF37] text-xs font-bold uppercase tracking-widest mb-8 flex items-center gap-2">
-                        <CheckCircle size={14} /> Үндсэн зээлийн төлбөр
-                    </h3>
-                    
-                    <div className="space-y-8 relative z-10">
-                        <p className="text-sm text-blue-100">Энэ хуваарьт үйлчилгээний шимтгэл болон даатгалын зардал ороогүй. Зардал багтсан тэнцүү төлбөрийг бодит өртгийн хэсгээс харна уу.</p>
-                        <div>
-                            <p className="text-blue-200 text-sm mb-2 uppercase tracking-wide">Сард төлөх дүн {method === 'bullet' && '(Зөвхөн хүү)'}</p>
-                            <p className="text-5xl md:text-6xl font-display font-bold text-white tracking-tight">
-                                {formatMoney(result?.monthlyPayment)}
-                            </p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-8 pt-6 border-t border-white/10">
-                            <div>
-                                <p className="text-blue-200 text-xs uppercase tracking-wider mb-1">Нийт хүү</p>
-                                <p className="text-2xl font-bold text-[#D4AF37]">{formatMoney(result?.totalInterest)}</p>
-                            </div>
-                            <div>
-                                <p className="text-blue-200 text-xs uppercase tracking-wider mb-1">Нийт төлөх</p>
-                                <p className="text-2xl font-bold text-white">{formatMoney(result?.totalPayment)}</p>
-                            </div>
-                        </div>
-
-                        {/* Хуваарь харах товч */}
-                        <button 
-                            disabled={!result}
-                            onClick={() => setShowSchedule(!showSchedule)}
-                            className="w-full mt-4 py-3 bg-white/10 hover:bg-white/20 border border-slate-200 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-2 transition-all"
-                        >
-                            {showSchedule ? 'Хуваарь хаах' : 'Төлбөрийн хуваарь харах'}
-                            {showSchedule ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
-                        </button>
+                <div className="sc-glass flex items-start gap-4 rounded-[26px] p-6">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#1a1612] text-white"><Banknote size={19} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <div>
+                        <h4 className="mb-1 text-base font-semibold">Шаардлагатай сарын орлого</h4>
+                        <p className="mb-3 text-sm text-[#6b6259]">ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:</p>
+                        <p className="text-3xl font-semibold tracking-[-0.03em] text-[#b5391f]"><RollingNumber value={formatMoney(result?.minRequiredIncome)} stagger={0.02} /></p>
                     </div>
                 </div>
 
-                {/* ШААРДЛАГАТАЙ ОРЛОГО */}
-                <div className="rounded-2xl p-6 border border-white/10 relative overflow-hidden" style={{background:'rgba(255,255,255,0.04)'}}>
-                    <div className="absolute -bottom-8 -right-8 w-32 h-32 rounded-full opacity-10 blur-2xl pointer-events-none" style={{background:'radial-gradient(circle,#4ade80,transparent)'}}/>
-                    <div className="flex items-start gap-4">
-                        <div className="p-3 rounded-xl border border-emerald-400/20" style={{background:'rgba(74,222,128,0.08)'}}>
-                            <Banknote size={22} className="text-emerald-400"/>
-                        </div>
-                        <div>
-                            <h4 className="font-bold text-base text-white mb-1">
-                                Шаардлагатай сарын орлого
-                            </h4>
-                            <p className="text-white/50 text-sm mb-3">
-                                ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:
-                            </p>
-                            <p className="text-3xl font-bold text-emerald-400 tracking-tight">
-                                {formatMoney(result?.minRequiredIncome)}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Disclaimer */}
-                <div className="p-4 rounded-xl border border-white/8 text-xs text-white/40 flex gap-3" style={{background:'rgba(255,255,255,0.02)'}}>
-                    <Info className="flex-shrink-0 text-[#D4AF37]/60 mt-0.5" size={16} />
-                    <p>Энэхүү тооцоолол нь зөвхөн <strong className="text-white/60">лавлагааны зориулалттай</strong> бөгөөд бодит зээлийн нөхцөлөөс ялгаатай байж болно.</p>
+                <div className="flex gap-3 rounded-[20px] border border-[#1a1612]/[0.08] bg-white/45 p-4 text-xs leading-relaxed text-[#6b6259]">
+                    <Info className="mt-0.5 shrink-0 text-[#b5391f]" size={16} aria-hidden="true" />
+                    <p>Энэхүү тооцоолол нь зөвхөн <strong className="text-[#1a1612]">лавлагааны зориулалттай</strong> бөгөөд бодит зээлийн нөхцөлөөс ялгаатай байж болно.</p>
                 </div>
             </div>
         </div>
@@ -393,43 +318,45 @@ const LoanCalculator = ({ onBack }) => {
 
       <LoanAprExplanation settings={aprSettings} />
 
-      {/* 4. PAYMENT SCHEDULE TABLE (TOGGLE) */}
+      <AnimatePresence>
       {showSchedule && schedule.length > 0 && (
-          <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6 mt-8 animate-fade-in-up pb-20">
-              <div className="rounded-2xl overflow-hidden border border-white/10" style={{background:'rgba(255,255,255,0.04)'}}>
-                  <div className="p-6 border-b border-white/10 flex justify-between items-center">
-                      <h3 className="font-display font-bold text-base text-white">Зээлийн эргэн төлөлтийн хуваарь</h3>
-                      <button onClick={() => setShowSchedule(false)} className="text-white/40 hover:text-red-400 font-bold text-xs uppercase transition">Хаах</button>
+          <Motion.div className="relative z-10 mx-auto mt-6 max-w-6xl px-4 pb-20 md:px-6"
+            initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }} exit={{ opacity: 0, y: 10 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+              <div className="sc-glass-strong overflow-hidden rounded-[30px]">
+                  <div className="flex items-center justify-between border-b border-[#1a1612]/[0.08] p-6">
+                      <h3 className="text-base font-semibold">Зээлийн эргэн төлөлтийн хуваарь</h3>
+                      <button type="button" onClick={() => setShowSchedule(false)} className="sc-btn sc-btn-ghost !min-h-10 text-xs">Хаах</button>
                   </div>
                   <div className="overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                          <thead className="text-xs text-white/40 uppercase border-b border-white/10">
+                      <table className="w-full text-left text-sm">
+                          <thead className="border-b border-[#1a1612]/[0.08] text-xs uppercase tracking-[0.08em] text-[#6b6259]">
                               <tr>
                                   <th className="px-6 py-4">#</th>
                                   <th className="px-6 py-4">Огноо</th>
                                   <th className="px-6 py-4 text-right">Үндсэн зээл</th>
                                   <th className="px-6 py-4 text-right">Хүү</th>
-                                  <th className="px-6 py-4 text-right text-[#D4AF37] font-bold">Нийт төлөх</th>
+                                  <th className="px-6 py-4 text-right font-semibold text-[#b5391f]">Нийт төлөх</th>
                                   <th className="px-6 py-4 text-right">Үлдэгдэл</th>
                               </tr>
                           </thead>
-                          <tbody className="divide-y divide-white/5">
+                          <tbody className="divide-y divide-[#1a1612]/[0.06] tabular-nums">
                               {schedule.map((row) => (
-                                  <tr key={row.num} className="hover:bg-white/5 transition-colors">
-                                      <td className="px-6 py-4 font-medium text-white/70">{row.num}</td>
-                                      <td className="px-6 py-4 text-white/40">{row.date}</td>
-                                      <td className="px-6 py-4 text-right text-white/70">{formatMoney(row.principal)}</td>
-                                      <td className="px-6 py-4 text-right text-white/70">{formatMoney(row.interest)}</td>
-                                      <td className="px-6 py-4 text-right font-bold text-[#D4AF37]">{formatMoney(row.payment)}</td>
-                                      <td className="px-6 py-4 text-right text-white/40">{formatMoney(row.balance)}</td>
+                                  <tr key={row.num} className="transition-colors hover:bg-white/60">
+                                      <td className="px-6 py-4 font-medium text-[#3d362e]">{row.num}</td>
+                                      <td className="px-6 py-4 text-[#6b6259]">{row.date}</td>
+                                      <td className="px-6 py-4 text-right text-[#3d362e]">{formatMoney(row.principal)}</td>
+                                      <td className="px-6 py-4 text-right text-[#3d362e]">{formatMoney(row.interest)}</td>
+                                      <td className="px-6 py-4 text-right font-semibold text-[#1a1612]">{formatMoney(row.payment)}</td>
+                                      <td className="px-6 py-4 text-right text-[#6b6259]">{formatMoney(row.balance)}</td>
                                   </tr>
                               ))}
                           </tbody>
                       </table>
                   </div>
               </div>
-          </div>
+          </Motion.div>
       )}
+      </AnimatePresence>
 
     </div>
   );

@@ -1,4 +1,8 @@
-import React, { useState, useId } from 'react';
+import { useState, useId } from 'react';
+import { motion as Motion } from 'motion/react';
+import { Plus } from 'lucide-react';
+import { Reveal } from '../design/Interactive';
+import { EASE_OUT, staggerChild, staggerParent } from '../design/tokens';
 
 const FAQ_ITEMS = [
   {
@@ -33,43 +37,49 @@ const FAQ_ITEMS = [
   },
 ];
 
-const FAQItem = ({ item, isOpen, onToggle }) => {
+const FAQItem = ({ item, index, isOpen, onToggle }) => {
   const answerId = useId();
   const headingId = useId();
 
   return (
-    <div className="border-b border-[#102D43]/15 overflow-hidden">
+    <div className={`overflow-hidden rounded-[22px] border transition-colors duration-300 ${isOpen ? 'border-white bg-white/85 shadow-[0_18px_40px_-24px_rgba(40,30,20,0.35)]' : 'border-white/60 bg-white/45 hover:bg-white/65'}`}>
       <button
         id={headingId}
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={answerId}
-        className="w-full flex items-center justify-between gap-4 px-1 py-6 text-left hover:bg-[#102D43]/[0.025] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-inset"
+        className="flex w-full items-center gap-4 px-5 py-5 text-left md:px-6"
       >
-        <span className="font-display font-bold text-base md:text-lg text-[#102D43] leading-snug">
+        <span className="w-6 shrink-0 text-xs font-semibold tabular-nums text-[#6b6259]">{String(index + 1).padStart(2, '0')}</span>
+        <span className="flex-1 text-base font-semibold leading-snug tracking-tight text-[#1a1612] md:text-lg">
           {item.question}
         </span>
-        <span
+        <Motion.span
           aria-hidden="true"
-          className={`flex-shrink-0 w-7 h-7 rounded-full border border-[#102D43]/25 flex items-center justify-center text-[#102D43] font-bold text-lg transition-transform duration-300 ${
-            isOpen ? 'rotate-45 bg-[#102D43]/5' : ''
-          }`}
+          animate={{ rotate: isOpen ? 45 : 0 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[#1a1612] text-white' : 'bg-[#1a1612]/[0.06] text-[#1a1612]'}`}
         >
-          +
-        </span>
+          <Plus size={16} strokeWidth={1.75} />
+        </Motion.span>
       </button>
 
-      <div
+      <Motion.div
         id={answerId}
         role="region"
         aria-labelledby={headingId}
-        hidden={!isOpen}
+        initial={false}
+        animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
+        style={{ overflow: 'hidden' }}
+        inert={!isOpen}
+        aria-hidden={!isOpen}
       >
-        <p className="pl-1 pr-10 pb-6 text-sm md:text-base text-[#596975] leading-relaxed font-sans">
+        <p className="pb-6 pl-[3.75rem] pr-6 text-sm leading-relaxed text-[#6b6259] md:pr-16 md:text-base">
           {item.answer}
         </p>
-      </div>
+      </Motion.div>
     </div>
   );
 };
@@ -80,32 +90,25 @@ export default function FAQSection() {
   const toggle = (idx) => setOpenIndex((prev) => (prev === idx ? null : idx));
 
   return (
-    <section
-      id="faq"
-      className="bg-[#F8F7F3] text-[#102D43]"
+    <section id="faq" className="sc-section !pt-4 text-[#1a1612]">
+      <div className="sc-container grid gap-10 lg:grid-cols-[0.8fr_1.4fr] lg:gap-16">
+        <Reveal className="lg:sticky lg:top-32 lg:self-start">
+          <span className="sc-kicker mb-5">Түгээмэл асуулт</span>
+          <h2 className="sc-h2 sc-ink-gradient pb-1">Танд ямар асуулт байна вэ?</h2>
+        </Reveal>
 
-    >
-
-      <div className="relative z-10 max-w-4xl mx-auto px-5 md:px-8 py-20 md:py-24">
-        <div className="mb-8 md:mb-12">
-          <span className="text-xs font-semibold tracking-[0.18em] text-[#706044] mb-4 block">Түгээмэл асуулт</span>
-          <h2 className="font-display font-bold text-3xl md:text-4xl text-[#102D43] tracking-tight">
-            Танд ямар асуулт байна вэ?
-          </h2>
-
-        </div>
-
-        <div className="border-t border-[#102D43]/15" role="list">
+        <Motion.div className="grid gap-2.5" role="list" variants={staggerParent(0.06)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }}>
           {FAQ_ITEMS.map((item, idx) => (
-            <div key={idx} role="listitem">
+            <Motion.div key={idx} role="listitem" variants={staggerChild}>
               <FAQItem
                 item={item}
+                index={idx}
                 isOpen={openIndex === idx}
                 onToggle={() => toggle(idx)}
               />
-            </div>
+            </Motion.div>
           ))}
-        </div>
+        </Motion.div>
       </div>
     </section>
   );

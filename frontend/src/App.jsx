@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { MotionConfig } from 'motion/react';
+import '@fontsource-variable/inter';
 // 1. ICON-уудыг import хийх
 import {
   Users, TrendingUp, ShieldCheck, PieChart, Briefcase, CreditCard,
@@ -40,6 +42,11 @@ import ProductsSection from './sections/ProductsSection';
 import BlogSection from './sections/BlogSection';
 import FAQSection from './sections/FAQSection';
 import ContactSection from './sections/ContactSection';
+import HowToApplySection from './sections/HowToApplySection';
+import Backdrop from './design/Backdrop';
+import PageTransition from './design/PageTransition';
+import SectionDock from './design/SectionDock';
+import IntroJourney from './design/intro/IntroJourney';
 
 // ✅ ШИНЭЭР НЭМСЭН КОМПОНЕНТУУД
 import BoardMembers from './components/BoardMembers';
@@ -90,27 +97,27 @@ const hasBrokenEncoding = (value = '') => /[ÐÑÒÓ]|â|�/.test(String(value)
 
 const OrgCard = ({ title, role, variant = "glass", icon: Icon }) => {
   const isPrimary = variant === 'primary';
-  const baseClasses = "flex flex-col items-center justify-center p-4 m-2 w-40 md:w-52 rounded-2xl border transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl backdrop-blur-md";
+  const baseClasses = "flex flex-col items-center justify-center p-4 m-2 w-40 md:w-52 rounded-2xl border transition-[transform,box-shadow] duration-300 hover:-translate-y-1";
   const styleClasses = isPrimary
-    ? "bg-[#003B5C] border-[#D4AF37] shadow-lg shadow-black/50"
-    : "bg-white/10 border-white/20 hover:bg-white/20 shadow-lg";
+    ? "bg-[#1a1612] border-[#1a1612] text-white shadow-[0_18px_40px_-18px_rgba(26,22,18,0.6)]"
+    : "bg-white/70 border-white text-[#1a1612] shadow-[0_12px_30px_-18px_rgba(40,30,20,0.35)]";
 
   return (
     <div className={`${baseClasses} ${styleClasses}`}>
       {Icon && (
-        <div className={`mb-3 p-2.5 rounded-full border shadow-inner ${isPrimary ? "bg-[#002a42] border-[#D4AF37]/50 text-[#D4AF37]" : "bg-white/10 border-white/10 text-white"}`}>
-          <Icon size={24} />
+        <div className={`mb-3 p-2.5 rounded-full ${isPrimary ? "bg-white/10 text-[#ffb48a]" : "bg-[#1a1612]/5 text-[#b23e27]"}`}>
+          <Icon size={22} strokeWidth={1.6} />
         </div>
       )}
-      <h3 className="text-sm font-bold text-white text-center uppercase leading-tight tracking-wide drop-shadow-md">
+      <h3 className="text-sm font-semibold text-center leading-tight tracking-tight">
         {title}
       </h3>
-      {role && <p className="text-[10px] text-blue-200/80 text-center mt-2 font-light">{role}</p>}
+      {role && <p className={`text-[11px] text-center mt-2 ${isPrimary ? 'text-white/70' : 'text-[#6b6259]'}`}>{role}</p>}
     </div>
   );
 };
 
-const Connector = () => <div className="w-0.5 h-8 bg-[#D4AF37]/60"></div>;
+const Connector = () => <div className="w-px h-8 bg-[#1a1612]/25"></div>;
 
 const OrgChart = () => {
   return (
@@ -123,24 +130,24 @@ const OrgChart = () => {
           <OrgCard title="Ерөнхий захирал" variant="primary" icon={Building2} />
           <Connector />
           <div className="relative w-full max-w-3xl flex justify-center items-center mb-8">
-            <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-[#D4AF37]/40 -z-10 mx-24"></div>
+            <div className="absolute top-1/2 left-0 right-0 h-px bg-[#1a1612]/20 -z-10 mx-24"></div>
             <div className="flex justify-between w-full px-10 gap-10">
-                  <div className="bg-[#003B5C]/80 backdrop-blur-md px-6 py-3 rounded-full border border-[#D4AF37]/50 text-xs md:text-sm font-bold text-white uppercase tracking-wider shadow-lg">
+                  <div className="bg-[#1a1612] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
                     Удирдлагын хороо
                   </div>
-                  <div className="bg-[#003B5C]/80 backdrop-blur-md px-6 py-3 rounded-full border border-[#D4AF37]/50 text-xs md:text-sm font-bold text-white uppercase tracking-wider shadow-lg">
+                  <div className="bg-[#1a1612] px-6 py-3 rounded-full text-xs md:text-sm font-semibold text-white tracking-wide shadow-lg">
                     Зээлийн хороо
                   </div>
             </div>
           </div>
-          <div className="w-0.5 h-8 bg-[#D4AF37]/60 -mt-8"></div>
+          <div className="w-px h-8 bg-[#1a1612]/25 -mt-8"></div>
           <div className="grid grid-cols-3 gap-8 w-full max-w-6xl mt-4">
             <div className="flex flex-col items-center">
-                <div className="w-full h-0.5 bg-[#D4AF37]/40 mb-4"></div>
+                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
                 <OrgCard title="Зээлийн хэсэг" icon={CreditCard} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-white/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
                     <OrgCard title="Борлуулалт" variant="glass" />
                     <OrgCard title="Салбар" variant="glass" />
                     <OrgCard title="Бүтээгдэхүүн удирдлага" variant="glass" />
@@ -148,22 +155,22 @@ const OrgChart = () => {
                 </div>
             </div>
             <div className="flex flex-col items-center">
-                <div className="w-full h-0.5 bg-[#D4AF37]/40 mb-4"></div>
+                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
                 <OrgCard title="Санхүү" icon={TrendingUp} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-white/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
                     <OrgCard title="Санхүү удирдлага" variant="glass" />
                     <OrgCard title="Тайлан бүртгэл" variant="glass" />
                     <OrgCard title="Судалгаа, шинжилгээ" variant="glass" />
                 </div>
             </div>
             <div className="flex flex-col items-center">
-                <div className="w-full h-0.5 bg-[#D4AF37]/40 mb-4"></div>
+                <div className="w-full h-px bg-[#1a1612]/20 mb-4"></div>
                 <OrgCard title="Үйл ажиллагаа" icon={Briefcase} variant="glass" />
                 <Connector />
                 <div className="flex flex-col items-center space-y-4 relative w-full">
-                    <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-white/10 -z-10"></div>
+                    <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#1a1612]/10 -z-10"></div>
                     <OrgCard title="Хүний нөөц" icon={Users} variant="glass" />
                     <OrgCard title="Хууль, комплианс" icon={ShieldCheck} variant="glass" />
                     <OrgCard title="Эрсдэлийн удирдлага" icon={PieChart} variant="glass" />
@@ -353,60 +360,19 @@ function App() {
   const isLight = themeMode === 'light';
   const oMul = themeType === 'color' ? 0 : (isLight ? 0.15 : 1);
 
-  const themeStyle = themeType === 'color'
-    ? {}
-    : themeType === 'image' && themeImage
-      ? { backgroundSize: 'cover', backgroundAttachment: 'fixed' }
-      : {};
-
-  const getSectionBackgroundStyle = (sectionKey, defaultImage, options = {}) => {
-    const {
-      fixed = true,
-      position = 'center',
-      size = 'cover',
-      surface,
-    } = options;
-
-    if (surface) {
-      const tint = surface.match(/[a-f\d]{2}/gi)?.map(value => parseInt(value, 16)).join(', ');
-      const image = themeType === 'image' ? sectionThemeImages[sectionKey] || themeImage : null;
-      if (image) return {
-        backgroundImage: `linear-gradient(rgba(${tint}, 0.94), rgba(${tint}, 0.94)), url(${image})`,
-        backgroundPosition: position,
-        backgroundSize: size,
-      };
-      if (themeType === 'color') return {
-        backgroundColor: SECTION_RAINBOW_COLORS[sectionKey] || themeColor,
-        backgroundImage: `linear-gradient(rgba(${tint}, 0.9), rgba(${tint}, 0.9))`,
-      };
-      return {};
+  // Загвар 3: sections are glass over one shared backdrop. The CMS theme still decides what sits
+  // underneath — "image" shows the (per-section) photo softly, "color" a faint section colour wash.
+  const getSectionTheme = (sectionKey) => {
+    if (themeType === 'image') {
+      const image = sectionThemeImages[sectionKey] || themeImage;
+      return image ? { image } : null;
     }
-
-    if (themeType === 'color') {
-      return {
-        backgroundColor: SECTION_RAINBOW_COLORS[sectionKey] || themeColor,
-        backgroundPosition: position,
-        backgroundSize: size,
-        ...(fixed ? { backgroundAttachment: 'fixed' } : {}),
-      };
-    }
-
-    if (themeType === 'image' && sectionThemeImages[sectionKey]) {
-      return {
-        backgroundImage: `url(${sectionThemeImages[sectionKey]})`,
-        backgroundPosition: position,
-        backgroundSize: size,
-        ...(fixed ? { backgroundAttachment: 'fixed' } : {}),
-      };
-    }
-
-    return {
-      backgroundImage: `url(${defaultImage})`,
-      backgroundPosition: position,
-      backgroundSize: size,
-      ...(fixed ? { backgroundAttachment: 'fixed' } : {}),
-    };
+    if (themeType === 'color') return { color: SECTION_RAINBOW_COLORS[sectionKey] || themeColor };
+    return null;
   };
+  // Default backdrop is fully generated (no photography); only an explicit CMS image theme adds a photo.
+  const backdropImage = themeType === 'image' ? (themeImage || sectionThemeImages.home || null) : null;
+  const backdropTint = themeType === 'color' ? themeColor : null;
 
   const textOrFallback = (value, fallback) => {
     const text = typeof value === 'string' ? value.trim() : '';
@@ -437,12 +403,12 @@ function App() {
 
   return (
     <AppContext.Provider value={contextValue}>
-    <div className={`font-sans antialiased selection:bg-[#00A651] selection:text-white${isLight ? ' sc-light' : ''}`}
-      style={themeStyle}>
+    <MotionConfig reducedMotion="user">
+    <div className={`${currentView === 'admin' && currentUser && authToken ? 'font-sans' : 'sc-site'} antialiased${isLight ? ' sc-light' : ''}`}>
       {/* P4.5 — Skip navigation link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#D4AF37] focus:text-[#041621] focus:rounded focus:font-bold"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[200] focus:px-4 focus:py-2 focus:bg-[#1a1612] focus:text-white focus:rounded-full focus:font-semibold"
       >
         Үндсэн агуулга руу очих
       </a>
@@ -463,16 +429,14 @@ function App() {
         .sc-light .text-blue-100:not(.sc-home *, .sc-public-page *), .sc-light .text-blue-50:not(.sc-home *, .sc-public-page *) { color: #475569 !important; }
         ` : ''}
       `}</style>
-      {themeType === 'image' && themeImage && (
-        <div className="fixed inset-0 bg-black/40 pointer-events-none z-0"></div>
-      )}
+      {!(currentView === 'admin' && currentUser && authToken) && currentView !== 'shogun_studio' && <Backdrop image={backdropImage} tint={backdropTint} />}
 
       {/* ✅ ЧАТБОТ ҮҮРД ХАРАГДАНА (z-index: 10000) */}
       <ChatBot />
 
       {currentView === 'admin' && currentUser && authToken ? (
         <ErrorBoundary>
-          <React.Suspense fallback={<div className="min-h-screen bg-[#041621] flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin"/></div>}>
+          <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
             <AdminPanel user={currentUser} token={authToken} onLogout={handleLogout} />
           </React.Suspense>
         </ErrorBoundary>
@@ -480,8 +444,11 @@ function App() {
         <>
             <BackButton onClick={() => navigateTo('home')} currentView={currentView} />
             <Navbar />
+            {currentView === 'home' && <SectionDock />}
+            {currentView === 'home' && <IntroJourney />}
 
-            <div id="main-content" tabIndex={-1}>
+            <div id="main-content" tabIndex={-1} className="sc-shell outline-none">
+            <PageTransition viewKey={`${currentView}:${selectedItem?._id || selectedItem?.slug || selectedItem?.productKey || selectedItem?.id || ''}:${selectedGovernance?.slug || ''}`}>
             {currentView === 'chat_info' && selectedItem?.product ? (
                 <ChatInfoDetailPage />
             ) : currentView === 'product_detail' && selectedItem ? (
@@ -496,7 +463,7 @@ function App() {
                 <PromotionDetailPage />
             ) : currentView === 'onboarding' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div className="min-h-screen bg-[#041621] flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
                     <CustomerOnboarding onBack={() => navigateTo('home')} />
                   </React.Suspense>
                 </ErrorBoundary>
@@ -507,7 +474,7 @@ function App() {
                 />
             ) : currentView === 'loan_request' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div className="min-h-screen bg-[#041621] flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
                     <LoanRequest onBack={() => navigateTo('home')} initialProduct={selectedItem} />
                   </React.Suspense>
                 </ErrorBoundary>
@@ -517,7 +484,7 @@ function App() {
                 <TrustCalculator onBack={() => navigateTo('home')} />
             ) : currentView === 'trust_request' ? (
                 <ErrorBoundary>
-                  <React.Suspense fallback={<div className="min-h-screen bg-[#041621] flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin"/></div>}>
+                  <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[#1a1612]/70 border-t-transparent rounded-full animate-spin"/></div>}>
                     <TrustRequest onBack={() => navigateTo('home')} />
                   </React.Suspense>
                 </ErrorBoundary>
@@ -540,21 +507,24 @@ function App() {
                       <meta property="og:locale" content="mn_MN" />
                     </Helmet>
                     <HeroSection heroText={heroText} />
-                    <ProductsSection getSectionBackgroundStyle={getSectionBackgroundStyle} />
+                    <ProductsSection getSectionTheme={getSectionTheme} />
+                    <HowToApplySection />
                     <AboutSection
                       governanceItems={governanceItems}
-                      getSectionBackgroundStyle={getSectionBackgroundStyle}
+                      getSectionTheme={getSectionTheme}
                       handleGovernanceClick={handleGovernanceClick}
                     />
-                    <BlogSection getSectionBackgroundStyle={getSectionBackgroundStyle} />
+                    <BlogSection getSectionTheme={getSectionTheme} />
                     <FAQSection />
-                    <ContactSection getSectionBackgroundStyle={getSectionBackgroundStyle} />
+                    <ContactSection getSectionTheme={getSectionTheme} />
                   </div>
             )}
+            </PageTransition>
             </div>
         </>
       )}
     </div>
+    </MotionConfig>
     </AppContext.Provider>
   );
 }

@@ -1,11 +1,80 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Calculator, MoveUpRight } from 'lucide-react';
+import { AnimatePresence, motion as Motion } from 'motion/react';
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Calculator, MoveUpRight, TrendingUp } from 'lucide-react';
 import { requestSafetyNotices } from '../safetyNoticesApi';
 import { normalizeHeroSliderInterval } from '../../../shared/heroSliderConfig.js';
 import SafetyNotices from './SafetyNotices';
 import GamblingWarning from './GamblingWarning';
+import { Magnetic, TiltCard } from '../design/Interactive';
+import { EASE_OUT } from '../design/tokens';
+import { INTRO_EVENT, introWillPlay, isIntroHolding, isIntroOpen } from '../design/intro/introState';
 
-export default function PromotionSlider({ promotions, fallbackBg, homeSlide, intervalSeconds = 15, onOpen, onProducts, onRequest, onCalculator, onTrustCalculator, onContact, initialSlideKind = 'home' }) {
+const HERO_VIDEO = '/media/hero.mp4';
+
+const word = {
+  hidden: { opacity: 0, y: '0.35em', filter: 'blur(12px)' },
+  show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.9, ease: EASE_OUT }, transitionEnd: { filter: 'none' } },
+};
+const rise = {
+  hidden: { opacity: 0, y: 18, filter: 'blur(10px)' },
+  show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.8, ease: EASE_OUT }, transitionEnd: { filter: 'none' } },
+};
+const words = text => String(text || '').split(/\s+/).filter(Boolean);
+
+/** Generated hero art: graphite field, two ember light pools, a slow light sweep and a masked dot grid. */
+function HeroArt() {
+  return (
+    <div aria-hidden="true" className="sc-hero-art">
+      <div className="sc-hero-art-pool sc-hero-art-pool-a" />
+      <div className="sc-hero-art-pool sc-hero-art-pool-b" />
+      <div className="sc-hero-art-sweep" />
+      <div className="sc-hero-art-grid" />
+      <svg className="sc-hero-art-arc" viewBox="0 0 1200 800" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sc-arc" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#ffb48a" stopOpacity="0" />
+            <stop offset="0.55" stopColor="#ffb48a" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M-40 690 C 260 640, 520 560, 760 380 S 1120 120, 1260 60" fill="none" stroke="url(#sc-arc)" strokeWidth="1.2" />
+        <path d="M-40 740 C 300 700, 560 640, 800 470 S 1140 230, 1260 170" fill="none" stroke="url(#sc-arc)" strokeWidth="0.8" opacity="0.6" />
+      </svg>
+    </div>
+  );
+}
+
+function HeroVideo({ reducedMotion }) {
+  const ref = useRef(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (reducedMotion) video.pause();
+    else video.play?.().catch(() => {});
+  }, [reducedMotion, ready]);
+  if (failed) return null;
+  return (
+    <video
+      ref={ref}
+      className="sc-hero-media transition-opacity duration-1000"
+      style={{ opacity: ready ? 1 : 0 }}
+      src={HERO_VIDEO}
+      muted
+      loop
+      playsInline
+      autoPlay={!reducedMotion}
+      preload="metadata"
+      aria-hidden="true"
+      tabIndex={-1}
+      onLoadedData={() => setReady(true)}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export default function PromotionSlider({ promotions, homeSlide, intervalSeconds = 15, onOpen, onProducts, onRequest, onCalculator, onTrustCalculator, onContact, initialSlideKind = 'home' }) {
     const [notices, setNotices] = useState([]);
     const [posterLinks, setPosterLinks] = useState({ safety: '', gambling: '' });
     const [active, setActive] = useState(0);
@@ -16,11 +85,16 @@ export default function PromotionSlider({ promotions, fallbackBg, homeSlide, int
     const sliderRef = useRef(null);
     const [hidden, setHidden] = useState(() => document.hidden);
     const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    // While the opening intro plays, hold the hero copy under the curtain and do not autoplay.
+    const [introHold, setIntroHold] = useState(introWillPlay);
+    const [introOpen, setIntroOpen] = useState(introWillPlay);
     const safePromotions = Array.isArray(promotions) ? promotions.filter(item => item && typeof item === 'object') : [];
     const slides = [homeSlide, ...(notices.length ? [{ kind: 'safety' }] : []), { kind: 'gambling-warning' }, ...safePromotions];
     const activeIndex = active < slides.length ? active : 0;
     const current = slides[activeIndex];
     const duration = normalizeHeroSliderInterval(intervalSeconds);
+    const autoplayOn = slides.length > 1 && duration > 0 && !reducedMotion;
+    const autoplayRunning = autoplayOn && !paused && !hovered && !focused && !hidden && !introOpen;
 
     useEffect(() => {
         if (current?.kind !== 'home' || !sliderRef.current) return;
@@ -55,27 +129,38 @@ export default function PromotionSlider({ promotions, fallbackBg, homeSlide, int
         const media = window.matchMedia('(prefers-reduced-motion: reduce)');
         const onMotionChange = event => setReducedMotion(event.matches);
         const onVisibilityChange = () => setHidden(document.hidden);
+        const onIntro = () => { setIntroHold(isIntroHolding()); setIntroOpen(isIntroOpen()); };
+        window.addEventListener(INTRO_EVENT, onIntro);
         media.addEventListener('change', onMotionChange);
         document.addEventListener('visibilitychange', onVisibilityChange);
         return () => {
+            window.removeEventListener(INTRO_EVENT, onIntro);
             media.removeEventListener('change', onMotionChange);
             document.removeEventListener('visibilitychange', onVisibilityChange);
         };
     }, []);
 
     useEffect(() => {
-        if (slides.length <= 1 || duration === 0 || paused || hovered || focused || hidden || reducedMotion) return undefined;
+        if (slides.length <= 1 || duration === 0 || paused || hovered || focused || hidden || reducedMotion || introOpen) return undefined;
         const timer = window.setTimeout(() => setActive((activeIndex + 1) % slides.length), duration * 1000);
         return () => window.clearTimeout(timer);
-    }, [activeIndex, slides.length, duration, paused, hovered, focused, hidden, reducedMotion]);
+    }, [activeIndex, slides.length, duration, paused, hovered, focused, hidden, reducedMotion, introOpen]);
 
     const go = direction => setActive((activeIndex + direction + slides.length) % slides.length);
+    const slideKey = current?._id || current?.slug || current?.kind || activeIndex;
+    const fade = reducedMotion
+        ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+        : {
+            initial: { opacity: 0, filter: 'blur(14px)', scale: 1.015 },
+            animate: { opacity: 1, filter: 'blur(0px)', scale: 1, transition: { duration: 0.75, ease: EASE_OUT }, transitionEnd: { filter: 'none' } },
+            exit: { opacity: 0, filter: 'blur(10px)', scale: 0.99, transition: { duration: 0.35, ease: [0.55, 0, 1, 0.45] } },
+        };
 
     return (
         <div
             ref={sliderRef}
-            className="relative overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4AF37]"
-            style={current?.kind !== 'home' ? { height: heroHeight || 'clamp(760px, 90svh, 960px)' } : undefined}
+            className="sc-hero-frame outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ffb48a]"
+            style={current?.kind !== 'home' ? { height: heroHeight || 'clamp(640px, 94svh, 920px)' } : undefined}
             role="region"
             aria-roledescription="слайд"
             aria-label="Нүүр хуудасны мэдээлэл"
@@ -95,89 +180,146 @@ export default function PromotionSlider({ promotions, fallbackBg, homeSlide, int
             }}
             data-active-slide={current?.kind || 'promotion'}
         >
-            <div className="absolute inset-0 flex transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none" style={{ transform: `translateX(-${activeIndex * 100}%)` }}>
-                {slides.map((slide, idx) => (
-                    <div
-                        key={slide._id || slide.slug || slide.kind || idx}
-                        className="min-w-full h-full bg-cover bg-center"
-                        style={{ backgroundImage: `url(${slide.backgroundImageUrl || fallbackBg})` }}
-                    />
-                ))}
-            </div>
-            <div className={`absolute inset-0 transition-colors duration-700 ${current?.kind === 'home' ? 'sc-hero-vignette' : ['safety', 'gambling-warning'].includes(current?.kind) ? 'bg-[#041b2b]/95' : 'sc-overlay-70'}`}></div>
-            {current?.kind === 'gambling-warning' ? (
-                <div className="absolute inset-0 z-10">
-                    <GamblingWarning posterUrl={posterLinks.gambling} />
-                </div>
-            ) : current?.kind === 'safety' ? (
-                <div className="absolute inset-0 z-10">
-                    <SafetyNotices notices={notices} posterUrl={posterLinks.safety} />
-                </div>
-            ) : current?.kind === 'home' ? (
-                <div className="relative z-10">
-                    <div className="sc-hero-layout mx-auto grid max-w-7xl items-center gap-12 px-6 pb-28 pt-32 text-white lg:grid-cols-[1.45fr_0.8fr] lg:gap-16 lg:px-10 lg:pt-36">
-                      <div className="motion-safe:animate-fade-in-up">
-                        <p className="mb-7 flex items-center gap-3 text-xs font-semibold tracking-[0.16em] text-[#e6cf87]"><span className="h-px w-9 bg-[#d4af37]" aria-hidden="true" />ТАНЫ САНХҮҮГИЙН ТҮНШ</p>
-                        <h1 className="sc-hero-title font-display font-semibold leading-[1.12] tracking-tight">
-                            {current.line1}<br />
-                            <span className="text-[#72d1b0]">{current.highlight}</span> {current.line2}
-                        </h1>
-                        <p className="mt-7 max-w-xl text-base leading-[1.8] text-slate-200 md:text-lg">
-                            {current.description}
-                        </p>
-                        <div className="mt-9 flex flex-wrap items-center gap-4">
-                            <button type="button" onClick={onProducts} className="sc-primary-button inline-flex min-h-12 items-center justify-center gap-4 rounded-xl px-6 py-4 text-sm font-semibold transition">
-                                {current.button}<ArrowRight size={18} aria-hidden="true" />
-                            </button>
-                            <button type="button" onClick={onContact || (() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }))} className="inline-flex min-h-12 items-center gap-3 px-2 py-3 text-sm font-medium text-white transition hover:text-[#e6cf87]">
-                                Холбоо барих<MoveUpRight size={16} aria-hidden="true" />
-                            </button>
-                        </div>
-                        <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/15 pt-6">
-                            {['Хурдан шийдэл', 'Ил тод нөхцөл', 'Найдвартай түнш'].map((label) => (
-                                <li key={label} className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                                    <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-[#D4AF37]"></span>
-                                    {label}
-                                </li>
-                            ))}
-                        </ul>
-                      </div>
-                      {(onCalculator || onTrustCalculator) && <aside className="sc-hero-actions rounded-2xl border border-white/20 p-6 md:p-8">
-                        <p className="mb-3 text-xs font-medium text-[#e6cf87]">ТООЦООЛЛОО ХИЙНЭ ҮҮ</p>
-                        <h2 className="text-2xl font-semibold leading-snug">Зээлийн нөхцөлөө<br className="hidden lg:block" /> урьдчилан тооцоол</h2>
-                        <p className="mb-6 mt-3 text-sm leading-relaxed text-slate-300">Сарын төлбөр, нийт зардал болон бодит өртгийг шалгаарай.</p>
-                        {onCalculator && <button type="button" onClick={onCalculator} className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl bg-white px-5 py-4 text-left text-sm font-semibold text-[#062842] transition hover:bg-[#f2e3b4]"><span className="flex items-center gap-3"><Calculator size={18} aria-hidden="true" />Зээлийн тооцоолуур</span><MoveUpRight size={16} aria-hidden="true" /></button>}
-                        {onTrustCalculator && <button type="button" onClick={onTrustCalculator} className="mt-2 flex min-h-14 w-full items-center gap-3 border-t border-white/15 px-1 py-4 text-left text-sm text-white transition hover:text-[#e6cf87]"><Calculator size={18} aria-hidden="true" />Итгэлцлийн тооцоолуур<MoveUpRight size={16} className="ml-auto" aria-hidden="true" /></button>}
-                      </aside>}
-                    </div>
-                </div>
-            ) : (
-                <div className="relative z-10 h-full overflow-y-auto">
-                    <div className="mx-auto flex min-h-full w-full max-w-7xl items-center px-14 pb-24 pt-24 md:px-24">
-                        <div className="max-w-3xl text-white motion-safe:animate-fade-in-up">
-                            <span className="text-[#D4AF37] font-sans font-bold uppercase tracking-[0.25em] text-xs mb-5 block">{current.subtitle || 'Шинэ мэдээ'}</span>
-                            <h1 className="font-display font-bold text-4xl md:text-7xl leading-tight mb-6 drop-shadow-xl">{current.title}</h1>
-                            <p className="font-sans text-lg md:text-2xl text-white/85 leading-relaxed max-w-2xl mb-10 font-light">{current.excerpt}</p>
-                            <button
-                                onClick={() => onOpen(current)}
-                                className="sc-primary-button inline-flex items-center gap-3 rounded-full px-7 py-3.5 font-display text-xs font-bold uppercase tracking-wider transition shadow-xl"
-                            >
-                                {current.ctaLabel || 'Дэлгэрэнгүй'} <ArrowRight size={16}/>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <HeroArt />
+            <AnimatePresence initial={false}>
+                {current?.kind === 'home' && (
+                    <Motion.div key="hero-video" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
+                        <HeroVideo reducedMotion={reducedMotion} />
+                    </Motion.div>
+                )}
+            </AnimatePresence>
+            <div className="sc-hero-wash" />
+
+            <AnimatePresence mode="wait" initial={false}>
+                <Motion.div key={slideKey} className={current?.kind === 'home' ? 'relative z-10' : 'absolute inset-0 z-10'} {...fade}>
+                    {current?.kind === 'gambling-warning' ? (
+                        <GamblingWarning posterUrl={posterLinks.gambling} />
+                    ) : current?.kind === 'safety' ? (
+                        <SafetyNotices notices={notices} posterUrl={posterLinks.safety} />
+                    ) : current?.kind === 'home' ? (
+                        <HomeSlide slide={current} hold={introHold} reducedMotion={reducedMotion} onProducts={onProducts} onRequest={onRequest} onContact={onContact} onCalculator={onCalculator} onTrustCalculator={onTrustCalculator} />
+                    ) : (
+                        <PromoSlide slide={current} onOpen={onOpen} />
+                    )}
+                </Motion.div>
+            </AnimatePresence>
+
             {slides.length > 1 && (
                 <>
-                    <div className="absolute bottom-6 right-6 z-20 flex items-center gap-2 text-white lg:right-10">
-                      <span className="mr-3 text-xs tabular-nums text-slate-300" aria-live="off">{String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
-                      <button type="button" onClick={() => go(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-[#062842]/80 transition hover:bg-white hover:text-[#062842]" aria-label="Өмнөх слайд"><ChevronLeft size={20} aria-hidden="true" /></button>
-                      <button type="button" onClick={() => go(1)} className="grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-[#062842]/80 transition hover:bg-white hover:text-[#062842]" aria-label="Дараах слайд"><ChevronRight size={20} aria-hidden="true" /></button>
-                      {duration > 0 && !reducedMotion && <button type="button" onClick={() => setPaused(value => !value)} className="grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-[#062842]/80 transition hover:bg-white hover:text-[#062842]" aria-label={paused ? 'Слайдын автомат шилжилтийг үргэлжлүүлэх' : 'Слайдын автомат шилжилтийг түр зогсоох'} aria-pressed={paused}>{paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}</button>}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-28 bg-gradient-to-t from-[#120e0b] via-[#120e0b]/80 to-transparent md:h-24" />
+                <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 text-white md:bottom-6 md:left-auto md:right-28 md:translate-x-0">
+                    <div className="sc-glass-dark flex items-center gap-1.5 rounded-full p-1.5 pl-4">
+                        <span className="mr-1 text-xs font-semibold tabular-nums text-white/85" aria-live="off">{String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
+                        {autoplayOn && (
+                            <span className="sc-hero-progress mr-2 hidden w-16 sm:block" aria-hidden="true">
+                                <span key={`${activeIndex}-${slides.length}`} className={`is-running ${autoplayRunning ? '' : 'is-paused'}`} style={{ animationDuration: `${duration}s` }} />
+                            </span>
+                        )}
+                        <button type="button" onClick={() => go(-1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Өмнөх слайд"><ChevronLeft size={18} aria-hidden="true" /></button>
+                        <button type="button" onClick={() => go(1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Дараах слайд"><ChevronRight size={18} aria-hidden="true" /></button>
+                        {duration > 0 && !reducedMotion && <button type="button" onClick={() => setPaused(value => !value)} className="sc-icon-btn sc-icon-btn-dark" aria-label={paused ? 'Слайдын автомат шилжилтийг үргэлжлүүлэх' : 'Слайдын автомат шилжилтийг түр зогсоох'} aria-pressed={paused}>{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
                     </div>
+                </div>
                 </>
             )}
+        </div>
+    );
+}
+
+const HERO_POINTS = ['Хурдан шийдэл', 'Ил тод нөхцөл', 'Найдвартай түнш'];
+
+function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, onTrustCalculator, animated, hold = false }) {
+    const Wrap = animated ? Motion.div : 'div';
+    const Word = animated ? Motion.span : 'span';
+    const Item = animated ? Motion.div : 'div';
+    const v = variants => (animated ? { variants } : {});
+    return (
+        <div className={`sc-hero-layout mx-auto grid max-w-[1200px] items-center gap-10 px-5 pb-28 pt-32 text-white sm:px-8 lg:gap-14 lg:px-12 lg:pt-36 ${onCalculator || onTrustCalculator ? 'lg:grid-cols-[1.35fr_0.85fr]' : ''}`}>
+            <Wrap {...(animated ? { initial: 'hidden', animate: hold ? 'hidden' : 'show', variants: { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.25 } } } } : {})} className="min-w-0">
+                <Item {...v(rise)} className="mb-7"><span className="sc-glass-dark sc-kicker sc-kicker-light rounded-full px-4 py-2">ТАНЫ САНХҮҮГИЙН ТҮНШ</span></Item>
+                <h1 className={`sc-hero-title font-semibold ${onCalculator || onTrustCalculator ? '' : 'max-w-4xl lg:text-[6rem]'}`}>
+                    <span className="block">{words(slide.line1).map((part, index) => <Word key={`a${index}`} {...v(word)} className="mr-[0.22em] inline-block">{part}</Word>)}</span>
+                    <span className="block">
+                        {words(slide.highlight).map((part, index) => <Word key={`b${index}`} {...v(word)} className="sc-ember-text mr-[0.22em] inline-block pb-[0.08em]">{part}</Word>)}
+                        {words(slide.line2).map((part, index) => <Word key={`c${index}`} {...v(word)} className="mr-[0.22em] inline-block">{part}</Word>)}
+                    </span>
+                </h1>
+                <Item {...v(rise)}><p className="mt-7 max-w-xl text-base leading-[1.75] text-white/80 md:text-lg">{slide.description}</p></Item>
+                <Item {...v(rise)} className="mt-9 flex flex-wrap items-center gap-3">
+                    {onRequest ? (
+                        <>
+                            <Magnetic strength={0.25}>
+                                <button type="button" onClick={onRequest} className="sc-btn sc-btn-light !min-h-[54px] !px-7 text-[0.95rem]">Зээл хүсэх<ArrowRight size={18} aria-hidden="true" /></button>
+                            </Magnetic>
+                            <Magnetic strength={0.2}>
+                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-glass-dark !min-h-[54px]">{slide.button}<MoveUpRight size={16} aria-hidden="true" /></button>
+                            </Magnetic>
+                        </>
+                    ) : (
+                        <>
+                            <Magnetic strength={0.25}>
+                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-light">{slide.button}<ArrowRight size={18} aria-hidden="true" /></button>
+                            </Magnetic>
+                            <Magnetic strength={0.2}>
+                                <button type="button" onClick={onContact || (() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }))} className="sc-btn sc-btn-glass-dark">Холбоо барих<MoveUpRight size={16} aria-hidden="true" /></button>
+                            </Magnetic>
+                        </>
+                    )}
+                </Item>
+                <Item {...v(rise)}>
+                    <ul className="mt-10 flex flex-wrap gap-2">
+                        {HERO_POINTS.map(label => (
+                            <li key={label} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-2 text-xs font-medium text-white/85">
+                                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff8466]" />{label}
+                            </li>
+                        ))}
+                    </ul>
+                </Item>
+            </Wrap>
+            {(onCalculator || onTrustCalculator) && (
+                <Item {...(animated ? { initial: { opacity: 0, y: 30, filter: 'blur(14px)' }, animate: hold ? { opacity: 0, y: 30, filter: 'blur(14px)' } : { opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }, transition: { duration: 1, delay: 0.55, ease: EASE_OUT } } : {})}>
+                    <TiltCard as="aside" className="sc-glass-dark rounded-[28px] p-6 md:p-7" max={5}>
+                        <div className="mb-5 flex items-center justify-between">
+                            <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-white/15 bg-white/10"><TrendingUp size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                            <svg aria-hidden="true" viewBox="0 0 120 36" className="h-9 w-28 text-[#ffb48a]">
+                                <path className="sc-spark" d="M2 30 C 22 28, 30 22, 44 22 S 66 10, 80 12 S 104 4, 118 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                            </svg>
+                        </div>
+                        <p className="sc-kicker sc-kicker-light mb-3">ТООЦООЛЛОО ХИЙНЭ ҮҮ</p>
+                        <h2 className="text-2xl font-semibold leading-snug tracking-tight">Зээлийн нөхцөлөө<br className="hidden lg:block" /> урьдчилан тооцоол</h2>
+                        <p className="mb-6 mt-3 text-sm leading-relaxed text-white/75">Сарын төлбөр, нийт зардал болон бодит өртгийг шалгаарай.</p>
+                        {onCalculator && <button type="button" onClick={onCalculator} className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left text-sm font-semibold text-[#1a1612] transition-colors hover:bg-[#fff1e8]"><span className="flex items-center gap-3"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Зээлийн тооцоолуур</span><MoveUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></button>}
+                        {onTrustCalculator && <button type="button" onClick={onTrustCalculator} className="group mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/15 px-5 text-left text-sm font-medium text-white transition-colors hover:bg-white/10"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Итгэлцлийн тооцоолуур<MoveUpRight size={16} className="ml-auto transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" /></button>}
+                    </TiltCard>
+                </Item>
+            )}
+        </div>
+    );
+}
+
+function HomeSlide({ reducedMotion, ...props }) {
+    return <HomeSlideBody {...props} animated={!reducedMotion} />;
+}
+
+function PromoSlide({ slide, onOpen }) {
+    return (
+        <div className="h-full overflow-y-auto">
+            <div className="mx-auto grid min-h-full w-full max-w-[1200px] items-center gap-10 px-6 pb-28 pt-28 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:px-12">
+                <div className="max-w-3xl text-white">
+                    <span className="sc-kicker sc-kicker-light mb-6">{slide.subtitle || 'Шинэ мэдээ'}</span>
+                    <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">{slide.title}</h1>
+                    {slide.excerpt && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80 md:text-xl">{slide.excerpt}</p>}
+                    <Magnetic strength={0.22} className="mt-9">
+                        <button type="button" onClick={() => onOpen(slide)} className="sc-btn sc-btn-light">{slide.ctaLabel || 'Дэлгэрэнгүй'} <ArrowRight size={16} aria-hidden="true" /></button>
+                    </Magnetic>
+                </div>
+                {slide.backgroundImageUrl && (
+                    <TiltCard className="relative hidden aspect-[4/5] w-full max-w-sm justify-self-end overflow-hidden rounded-[32px] border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)] lg:block" max={7}>
+                        <img src={slide.backgroundImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                    </TiltCard>
+                )}
+            </div>
         </div>
     );
 }

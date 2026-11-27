@@ -157,26 +157,25 @@ const CustomerOnboarding = ({ onBack }) => {
     }
   };
 
-  const control = (field) => `w-full rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-[#003B5C] outline-none transition focus:border-[#003B5C] focus:ring-4 focus:ring-[#003B5C]/10 ${errors[field] ? 'border-red-300 bg-red-50' : 'border-slate-200'}`;
+  const control = (field) => `w-full rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-[#1a1612] outline-none transition focus:border-[#1a1612] focus:ring-4 focus:ring-[#1a1612]/10 ${errors[field] ? 'border-red-300 bg-red-50' : 'border-slate-200'}`;
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-800">
-      <div className="relative bg-[#003B5C] px-4 pb-16 pt-28 text-white md:px-6">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1800&q=80')] bg-cover bg-center opacity-20" />
-        <div className="absolute inset-0 bg-[#003B5C]/80" />
+    <div className="sc-public-page min-h-screen px-3 pt-24 font-sans text-[#1a1612]">
+      <div className="sc-on-dark relative mx-auto max-w-[1200px] overflow-hidden rounded-[32px] px-4 pb-16 pt-12 text-white md:px-8">
+        <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
         <div className="relative z-10 mx-auto max-w-6xl">
           <button
             type="button"
             onClick={onBack}
-            className="mb-10 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white/80 transition hover:border-[#D4AF37] hover:text-[#D4AF37]"
+            className="mb-10 inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white/80 transition hover:border-white/50 hover:text-white"
           >
             <ArrowLeft size={14} /> Буцах
           </button>
           <div className="grid gap-8 lg:grid-cols-[1fr_0.75fr] lg:items-end">
             <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#D4AF37]">Customer onboarding</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#ffb48a]">Customer onboarding</p>
               <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">Харилцагчаар бүртгүүлэх</h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-blue-100 md:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 md:text-lg">
                 Бид таны мэдээллийг хүлээн авч, тохирох бүтээгдэхүүн үйлчилгээний зөвлөгөөг хариуцсан ажилтнаар хүргүүлнэ.
               </p>
             </div>
@@ -187,7 +186,7 @@ const CustomerOnboarding = ({ onBack }) => {
                 ['3', 'Холбоо'],
               ].map(([number, label]) => (
                 <div key={number} className="text-center">
-                  <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[#D4AF37] text-sm font-black text-[#003B5C]">{number}</div>
+                  <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[#1a1612] text-sm font-black text-white">{number}</div>
                   <p className="text-[11px] font-bold uppercase text-white/70">{label}</p>
                 </div>
               ))}
@@ -198,9 +197,9 @@ const CustomerOnboarding = ({ onBack }) => {
 
       <main className="relative z-10 mx-auto -mt-10 max-w-6xl px-4 pb-20 md:px-6">
         {result && (
-          <div className={`mb-5 rounded-2xl border p-5 shadow-sm ${result.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+          <div className={`mb-5 rounded-2xl border p-5 shadow-sm ${result.ok ? 'border-[#ecd9cb] bg-[#f6ece4] text-[#1a1612]' : 'border-red-200 bg-red-50 text-red-700'}`}>
             <div className="flex items-start gap-3">
-              <CheckCircle className={result.ok ? 'text-emerald-600' : 'text-red-500'} size={20} />
+              <CheckCircle className={result.ok ? 'text-[#1a1612]' : 'text-red-500'} size={20} />
               <div>
                 <p className="font-bold">{result.ok ? 'Хүсэлт амжилттай илгээгдлээ' : 'Хүсэлт илгээгдсэнгүй'}</p>
                 <p className="mt-1 text-sm">{result.ok ? `Бүртгэлийн дугаар: ${result.requestId || '-'}` : result.message}</p>
@@ -212,11 +211,11 @@ const CustomerOnboarding = ({ onBack }) => {
         <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
           <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#003B5C] text-white">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#1a1612] text-white">
                 <ShieldCheck size={20} />
               </div>
               <div>
-                <h2 className="text-lg font-black text-[#003B5C]">Харилцагчийн төрөл</h2>
+                <h2 className="text-lg font-black text-[#1a1612]">Харилцагчийн төрөл</h2>
                 <p className="text-sm text-slate-500">Бүртгэлийн үндсэн ангилал</p>
               </div>
             </div>
@@ -229,10 +228,10 @@ const CustomerOnboarding = ({ onBack }) => {
                   key={value}
                   type="button"
                   onClick={() => update('customerType', value)}
-                  className={`rounded-2xl border p-5 text-center transition ${form.customerType === value ? 'border-[#003B5C] bg-blue-50 ring-4 ring-[#003B5C]/10' : 'border-slate-200 hover:border-[#003B5C]/40'}`}
+                  className={`rounded-2xl border p-5 text-center transition ${form.customerType === value ? 'border-[#1a1612] bg-[#fff1e8] ring-4 ring-[#e5583f]/15' : 'border-slate-200 hover:border-[#1a1612]/40'}`}
                 >
-                  {React.createElement(Icon, { className: 'mx-auto mb-3 text-[#003B5C]', size: 30 })}
-                  <span className="text-sm font-black text-[#003B5C]">{label}</span>
+                  {React.createElement(Icon, { className: 'mx-auto mb-3 text-[#1a1612]', size: 30 })}
+                  <span className="text-sm font-black text-[#1a1612]">{label}</span>
                 </button>
               ))}
             </div>
@@ -244,7 +243,7 @@ const CustomerOnboarding = ({ onBack }) => {
                     type="button"
                     key={option}
                     onClick={() => toggleInterest(option)}
-                    className={`rounded-full border px-3 py-2 text-xs font-bold transition ${form.productInterests.includes(option) ? 'border-[#00A651] bg-[#00A651] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[#00A651]'}`}
+                    className={`rounded-full border px-3 py-2 text-xs font-bold transition ${form.productInterests.includes(option) ? 'border-[#1a1612] bg-[#1a1612] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[#1a1612]'}`}
                   >
                     {option}
                   </button>
@@ -321,7 +320,7 @@ const CustomerOnboarding = ({ onBack }) => {
                   type="checkbox"
                   checked={form.privacyAccepted}
                   onChange={e => update('privacyAccepted', e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[#003B5C]"
+                  className="mt-1 h-4 w-4 accent-[#1a1612]"
                 />
                 <span>Миний мэдээллийг харилцагчийн бүртгэл, үйлчилгээний зөвлөгөөний зорилгоор боловсруулахыг зөвшөөрч байна.</span>
               </label>
@@ -331,7 +330,7 @@ const CustomerOnboarding = ({ onBack }) => {
                   type="checkbox"
                   checked={form.marketingAccepted}
                   onChange={e => update('marketingAccepted', e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[#00A651]"
+                  className="mt-1 h-4 w-4 accent-[#1a1612]"
                 />
                 <span>Шинэ бүтээгдэхүүн, үйлчилгээний мэдээлэл авахыг зөвшөөрч байна.</span>
               </label>
@@ -348,7 +347,7 @@ const CustomerOnboarding = ({ onBack }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#00A651] px-7 py-3 text-sm font-black text-white shadow-lg shadow-emerald-900/10 transition hover:bg-[#008f45] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a1612] px-7 py-3 text-sm font-black text-white shadow-lg shadow-black/10 transition hover:bg-[#2b251f] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />}
                 Илгээх

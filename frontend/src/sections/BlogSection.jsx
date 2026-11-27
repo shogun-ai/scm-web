@@ -1,18 +1,30 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import BlogList from '../components/BlogList';
+import SectionTheme from '../design/SectionTheme';
+import { Magnetic, Reveal } from '../design/Interactive';
+import { useNews } from '../hooks/useNews';
 
-export default function BlogSection({ getSectionBackgroundStyle }) {
+// Company news on home: only SCM's own posts; the whole section stays out of the page when there are none.
+export default function BlogSection({ getSectionTheme }) {
   const { navigateTo } = useAppContext();
+  const { status, posts } = useNews();
+  if (status !== 'done' || posts.length === 0) return null;
   return (
-    <section id="blog" style={getSectionBackgroundStyle?.('blog', null, { fixed: false, surface: '#102D43' })} className="bg-[#102D43] py-20 md:py-24 text-white">
-      <div className="max-w-7xl mx-auto px-5 md:px-8">
-        <div className="flex flex-col md:flex-row justify-between md:items-end mb-10 gap-6">
-          <div><span className="text-xs font-semibold tracking-[0.18em] text-[#D8C6A5] mb-4 block">МЭДЭЭ, МЭДЭЭЛЭЛ</span><h2 className="font-display font-bold text-3xl md:text-5xl tracking-tight">Блог & Мэдээ</h2></div>
-          <button type="button" onClick={() => navigateTo('blog_list')} className="flex items-center gap-3 text-sm font-semibold rounded-full border border-white/25 px-5 py-3 hover:bg-white/10 transition">Бүх мэдээг харах <ArrowRight size={17} /></button>
+    <section id="blog" className="sc-section !pt-4">
+      <SectionTheme theme={getSectionTheme?.('blog')} />
+      <div className="sc-container">
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <Reveal><span className="sc-kicker mb-5">Компанийн мэдээ</span><h2 className="sc-h2 sc-ink-gradient pb-1">Мэдээ, мэдээлэл</h2></Reveal>
+          {posts.length > 3 && (
+            <Reveal delay={0.1}>
+              <Magnetic strength={0.2}>
+                <button type="button" onClick={() => navigateTo('blog_list')} className="sc-btn sc-btn-ghost">Бүх мэдээг харах <ArrowUpRight size={16} aria-hidden="true" /></button>
+              </Magnetic>
+            </Reveal>
+          )}
         </div>
-        <BlogList limit={4} embedded />
+        <BlogList limit={3} embedded />
       </div>
     </section>
   );

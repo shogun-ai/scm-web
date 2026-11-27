@@ -31,15 +31,15 @@ const BoardMembers = () => {
           {members.map((member, index) => (
             <div key={index} className="flex flex-col items-center text-center w-full max-w-xs group animate-fade-in-up" style={{ animationDelay: `${index * 150}ms` }}>
               <div className="relative mb-6 inline-block">
-                <div className="absolute inset-0 rounded-full border-2 border-[#D4AF37] scale-105 opacity-70 group-hover:scale-110 group-hover:opacity-100 transition-all duration-500 shadow-[0_0_20px_rgba(212,175,55,0.3)]"></div>
-                <div className="h-40 w-40 md:h-48 md:w-48 rounded-full overflow-hidden border-4 border-[#003B5C] bg-gray-700 relative z-10 group-hover:scale-105 transition-transform duration-500">
+                <div className="absolute inset-0 rounded-full border-2 border-[#b5391f] scale-105 opacity-70 group-hover:scale-110 group-hover:opacity-100 transition-all duration-500 shadow-[0_0_20px_rgba(229,88,63,0.3)]"></div>
+                <div className="h-40 w-40 md:h-48 md:w-48 rounded-full overflow-hidden border-4 border-[#1a1612] bg-gray-700 relative z-10 group-hover:scale-105 transition-transform duration-500">
                   <img src={member.imagePath || member.image} alt={member.name} loading="lazy" className="w-full h-full object-cover object-top"
                     onError={(e) => { e.target.onerror = null; e.target.src = 'https://via.placeholder.com/400x400?text=No+Image'; }}/>
                 </div>
               </div>
               <div className="space-y-3">
-                <h3 className="font-display font-bold text-2xl text-[#062842] group-hover:text-[#D4AF37] transition-colors duration-300 drop-shadow-md">{member.name}</h3>
-                <p className="text-[#D4AF37] font-sans font-semibold text-sm  px-3 py-1 rounded-full bg-slate-100 border border-[#D4AF37]/30 inline-block">{member.role}</p>
+                <h3 className="font-display font-bold text-2xl text-[#1a1612] group-hover:text-[#b5391f] transition-colors duration-300 drop-shadow-md">{member.name}</h3>
+                <p className="text-[#b5391f] font-sans font-semibold text-sm  px-3 py-1 rounded-full bg-slate-100 border border-[#b5391f]/30 inline-block">{member.role}</p>
                 {member.experience && (
                   <p className="text-slate-600 text-sm leading-relaxed font-sans font-normal opacity-90 max-w-[260px] mx-auto border-t border-slate-200 pt-3 mt-3">{member.experience}</p>
                 )}

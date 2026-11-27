@@ -49,7 +49,7 @@ const TermsPage = () => {
 
   return (
     <div
-      className="sc-public-page min-h-screen relative bg-[#f7f8f6] text-[#062842]"
+      className="sc-public-page min-h-screen relative bg-transparent text-[#1a1612]"
     >
       <Helmet>
         <title>Үйлчилгээний нөхцөл | Solongo Capital</title>
@@ -64,12 +64,12 @@ const TermsPage = () => {
       <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-6 pt-28 pb-24">
         {/* Header */}
         <div className="flex items-center gap-4 mb-3">
-          <span className="text-[#D4AF37]">
+          <span className="text-[#b5391f]">
             <FileText size={36} strokeWidth={1.5} />
           </span>
           <span className="sc-kicker">Хууль, эрхзүй</span>
         </div>
-        <h1 className="font-display font-semibold text-3xl md:text-5xl text-[#062842] mb-3">
+        <h1 className="font-display font-semibold text-3xl md:text-5xl text-[#1a1612] mb-3">
           Үйлчилгээний нөхцөл
         </h1>
         <p className="text-slate-500 text-sm mb-12">
@@ -81,10 +81,10 @@ const TermsPage = () => {
           {SECTIONS.map((sec) => (
             <div key={sec.num} className="bg-white border border-slate-200 shadow-sm rounded-2xl p-6 md:p-8">
               <div className="flex items-start gap-4 mb-3">
-                <span className="font-display font-semibold text-[#D4AF37] text-xl leading-none mt-0.5 shrink-0">
+                <span className="font-display font-semibold text-[#b5391f] text-xl leading-none mt-0.5 shrink-0">
                   {sec.num}
                 </span>
-                <h2 className="font-display font-bold text-lg md:text-xl text-[#062842]">
+                <h2 className="font-display font-bold text-lg md:text-xl text-[#1a1612]">
                   {sec.title}
                 </h2>
               </div>
@@ -92,7 +92,7 @@ const TermsPage = () => {
                 {sec.body.split('\n').map((line, i) =>
                   line.startsWith('•') ? (
                     <div key={i} className="flex items-start gap-2 text-slate-600 text-sm leading-relaxed mb-1">
-                      <span className="text-[#00A651] font-bold shrink-0 mt-0.5">•</span>
+                      <span className="text-[#1a1612] font-bold shrink-0 mt-0.5">•</span>
                       <span>{line.slice(1).trim()}</span>
                     </div>
                   ) : (
@@ -110,7 +110,7 @@ const TermsPage = () => {
         <div className="mt-12 flex justify-center">
           <button
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2 border border-slate-300 text-[#062842] hover:bg-slate-100 font-display font-bold px-8 py-3 rounded-xl transition text-sm "
+            className="flex items-center gap-2 border border-slate-300 text-[#1a1612] hover:bg-slate-100 font-display font-bold px-8 py-3 rounded-xl transition text-sm "
           >
             Нүүр хуудас руу буцах
           </button>

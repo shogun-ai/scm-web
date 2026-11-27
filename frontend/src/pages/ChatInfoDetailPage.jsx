@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { BACKGROUNDS } from '../data/constants';
 import { useAppContext } from '../context/AppContext';
 
 const ChatInfoDetailPage = () => {
@@ -10,7 +9,6 @@ const ChatInfoDetailPage = () => {
     const isDocuments = section === 'documents';
     const field = isDocuments ? 'requirements' : 'conditions';
     const title = isDocuments ? 'Бүрдүүлэх баримт бичиг' : 'Үйлчилгээний нөхцөл';
-    const headerBg = product.headerImage || product.bgImage || BACKGROUNDS.detail_page;
     const productIntro = !isDocuments ? (product.chatbotText || product.description || product.shortDesc || '') : '';
 
     const collectGroups = (type) => {
@@ -34,20 +32,20 @@ const ChatInfoDetailPage = () => {
       .filter(item => item.groups.length);
 
     return (
-        <div className="sc-public-page min-h-screen bg-[#f7f8f6] pt-20 pb-14 text-slate-800">
-            <div className="relative h-56 bg-cover bg-center" style={{ backgroundImage: `url(${headerBg})` }}>
-                <div className="absolute inset-0 bg-[#003B5C]/75"></div>
-                <button onClick={() => navigateTo('home')} className="absolute left-4 top-5 z-10 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white backdrop-blur-sm">Буцах</button>
+        <div className="sc-public-page min-h-screen bg-transparent px-3 pb-14 pt-24 text-[#1a1612]">
+            <div className="sc-on-dark relative mx-auto h-56 max-w-xl overflow-hidden rounded-[28px]">
+                <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
+                <button type="button" onClick={() => navigateTo('home')} className="absolute left-4 top-4 z-10 min-h-11 rounded-full border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white">Буцах</button>
                 <div className="absolute inset-x-0 bottom-0 z-10 p-5 text-white">
-                    <p className="text-xs font-semibold uppercase text-[#D4AF37]">Солонго Капитал</p>
+                    <p className="sc-kicker sc-kicker-light">Солонго Капитал</p>
                     <h1 className="mt-2 text-2xl font-bold">{product.title}</h1>
                     <p className="mt-2 text-sm text-white/85">{title}</p>
                 </div>
             </div>
-            <main className="mx-auto max-w-xl space-y-4 px-4 py-5">
+            <main className="mx-auto max-w-xl space-y-3 py-4">
                 {productIntro && (
-                    <section className="rounded-lg border border-[#003B5C]/10 bg-white p-4 shadow-sm">
-                        <p className="text-xs font-bold uppercase tracking-wide text-[#007A3D]">Товч танилцуулга</p>
+                    <section className="rounded-[22px] border border-[#1a1612]/10 bg-white p-4 shadow-sm">
+                        <p className="text-xs font-bold uppercase tracking-wide text-[#1a1612]">Товч танилцуулга</p>
                         <div className="mt-3 space-y-1 text-sm leading-relaxed text-slate-700">
                             {productIntro.split('\n').filter(Boolean).map((line, index) => (
                                 <p key={index}>{line.replace(/\*\*/g, '')}</p>
@@ -56,16 +54,16 @@ const ChatInfoDetailPage = () => {
                     </section>
                 )}
                 {sections.map(sectionItem => (
-                    <section key={sectionItem.key} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                        <div className="border-b border-slate-100 bg-[#003B5C] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
+                    <section key={sectionItem.key} className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
+                        <div className="border-b border-slate-100 bg-[#1a1612] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
                         <div className="space-y-4 p-4">
                             {sectionItem.groups.map((group, groupIndex) => (
                                 <div key={`${sectionItem.key}-${groupIndex}`}>
-                                    {group.label && <h3 className="mb-2 text-sm font-bold text-[#003B5C]">{group.label}</h3>}
+                                    {group.label && <h3 className="mb-2 text-sm font-bold text-[#1a1612]">{group.label}</h3>}
                                     <ul className="space-y-2">
                                         {group.items.map((item, index) => (
-                                            <li key={index} className="flex gap-3 rounded-md bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-700">
-                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00A651] text-xs font-bold text-white">{index + 1}</span>
+                                            <li key={index} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-700">
+                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1a1612] text-xs font-bold text-white">{index + 1}</span>
                                                 <span>{item}</span>
                                             </li>
                                         ))}
@@ -76,7 +74,7 @@ const ChatInfoDetailPage = () => {
                     </section>
                 ))}
                 {!sections.length && (
-                    <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-500">Мэдээлэл одоогоор бүртгэгдээгүй байна.</div>
+                    <div className="rounded-[22px] border border-slate-200 bg-white p-5 text-sm text-slate-500">Мэдээлэл одоогоор бүртгэгдээгүй байна.</div>
                 )}
             </main>
         </div>

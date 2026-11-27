@@ -1,8 +1,11 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { motion as Motion } from 'motion/react';
 import { Home } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
-import logoMetal from '../assets/logo-metal.png';
+import { Magnetic } from '../design/Interactive';
+import { EASE_OUT } from '../design/tokens';
+import RollingNumber from '../design/RollingNumber';
 
 const NotFoundPage = () => {
   const { navigateTo } = useAppContext();
@@ -10,41 +13,28 @@ const NotFoundPage = () => {
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   return (
-    <div
-      className="sc-public-page min-h-screen relative flex flex-col items-center justify-center text-center px-4 md:px-6 bg-[#f7f8f6] text-[#062842] pt-28 pb-16"
-    >
+    <div className="sc-public-page relative flex min-h-screen flex-col items-center justify-center px-4 pb-16 pt-32 text-center md:px-6">
       <Helmet>
         <title>404 — Хуудас олдсонгүй | Solongo Capital</title>
         <meta name="description" content="Таны хайсан хуудас олдсонгүй." />
       </Helmet>
 
-
-      <div className="relative z-10 flex flex-col items-center max-w-lg mx-auto space-y-8">
-        <img
-          src={logoMetal}
-          alt="Solongo Capital"
-          className="h-14 object-contain opacity-70"
-        />
-
-        <div className="bg-white border border-slate-200 shadow-sm rounded-2xl px-10 py-12 flex flex-col items-center space-y-6 w-full">
-          <p className="text-[#D4AF37] font-display font-semibold text-8xl leading-none">404</p>
-          <div className="w-12 h-0.5 bg-[#D4AF37] rounded-full"></div>
-          <h1 className="font-display font-bold text-2xl md:text-3xl text-[#062842]">
-            Хуудас олдсонгүй
-          </h1>
-          <p className="font-sans text-slate-600 text-sm md:text-base leading-relaxed">
-            Таны хайсан хуудас байхгүй эсвэл нүүлгэгдсэн байна.<br />
-            Нүүр хуудас руу буцаж үйлчилгээгээ үргэлжлүүлнэ үү.
-          </p>
-          <button
-            onClick={() => navigateTo('home')}
-            className="mt-2 flex items-center gap-2 bg-[#D4AF37] hover:bg-[#c49b2e] text-[#041621] font-display font-bold px-8 py-3.5 rounded-xl transition shadow-lg shadow-black/30  text-sm"
-          >
-            <Home size={18} />
+      <Motion.div className="sc-glass-strong relative z-10 mx-auto flex w-full max-w-lg flex-col items-center rounded-[34px] px-8 py-12"
+        initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.8, ease: EASE_OUT }}>
+        <p className="sc-ink-gradient text-8xl font-semibold leading-none tracking-[-0.05em]"><RollingNumber value="404" /></p>
+        <span aria-hidden="true" className="my-6 h-1.5 w-1.5 rounded-full bg-[#e5583f] shadow-[0_0_0_6px_rgba(229,88,63,0.14)]" />
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1a1612] md:text-3xl">Хуудас олдсонгүй</h1>
+        <p className="mt-4 text-sm leading-relaxed text-[#6b6259] md:text-base">
+          Таны хайсан хуудас байхгүй эсвэл нүүлгэгдсэн байна.<br />
+          Нүүр хуудас руу буцаж үйлчилгээгээ үргэлжлүүлнэ үү.
+        </p>
+        <Magnetic strength={0.2} className="mt-8">
+          <button type="button" onClick={() => navigateTo('home')} className="sc-btn sc-btn-ink">
+            <Home size={17} strokeWidth={1.5} aria-hidden="true" />
             Нүүр хуудас руу буцах
           </button>
-        </div>
-      </div>
+        </Magnetic>
+      </Motion.div>
     </div>
   );
 };

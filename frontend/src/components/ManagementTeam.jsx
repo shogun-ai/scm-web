@@ -29,11 +29,11 @@ const ManagementTeam = () => {
                 className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-110"
                 onError={(e) => { e.target.onerror = null; e.target.src = 'https://via.placeholder.com/400x500?text=No+Image'; }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#003B5C] via-[#003B5C]/20 to-transparent opacity-90 transition-opacity duration-300"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1a1612] via-[#1a1612]/20 to-transparent opacity-90 transition-opacity duration-300"></div>
               <div className="absolute bottom-0 left-0 w-full p-8 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                <div className="w-12 h-1 bg-[#D4AF37] mb-4 transition-all duration-300 group-hover:w-full"></div>
+                <div className="w-12 h-1 bg-[#1a1612] mb-4 transition-all duration-300 group-hover:w-full"></div>
                 <h3 className="font-display font-bold text-2xl text-white mb-2 drop-shadow-md">{member.name}</h3>
-                <p className="text-[#D4AF37] font-sans text-sm font-bold uppercase tracking-wider border border-[#D4AF37]/30 inline-block px-3 py-1 rounded bg-[#003B5C]/60 backdrop-blur-sm">{member.role}</p>
+                <p className="text-[#b5391f] font-sans text-sm font-bold uppercase tracking-wider border border-[#b5391f]/30 inline-block px-3 py-1 rounded bg-[#1a1612]/60 backdrop-blur-sm">{member.role}</p>
               </div>
             </div>
           ))}

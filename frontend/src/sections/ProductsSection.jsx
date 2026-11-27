@@ -1,42 +1,47 @@
-import React from 'react';
-import { ArrowRight, Calculator } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import ProductCoverflow from '../design/ProductCoverflow';
+import SectionTheme from '../design/SectionTheme';
+import { Reveal } from '../design/Interactive';
 
-export default function ProductsSection({ getSectionBackgroundStyle }) {
+const conditionsOf = item => item.individual?.conditions || item.purchase?.individual?.conditions || item.organization?.conditions || [];
+
+export default function ProductsSection({ getSectionTheme }) {
   const { products, navigateTo } = useAppContext();
+  const items = (Array.isArray(products) ? products : []).map(item => ({
+    key: item.id,
+    title: item.title,
+    subtitle: item.id === 4 ? 'Хөрөнгө оруулалт' : 'Зээл',
+    description: item.shortDesc,
+    Icon: item.icon,
+    // CMS product photo (ProductContent.bgImageUrl, merged in useCmsData); generated scene when absent.
+    image: item.bgImage || null,
+    meta: conditionsOf(item).slice(0, 2),
+    product: item,
+  }));
 
   return (
-    <section id="products" style={getSectionBackgroundStyle?.('products', null, { fixed: false, surface: '#F8F7F3' })} className="bg-[#F8F7F3] py-20 md:py-28 text-[#102D43]">
-      <div className="max-w-7xl mx-auto px-5 md:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 md:mb-14">
-          <div className="max-w-2xl">
-            <span className="text-xs font-semibold tracking-[0.18em] text-[#706044] block mb-4">БҮТЭЭГДЭХҮҮН, ҮЙЛЧИЛГЭЭ</span>
-            <h2 className="font-display font-bold text-3xl md:text-5xl leading-tight tracking-tight">Таны хэрэгцээнд тохирох<br className="hidden md:block" /> санхүүгийн шийдэл</h2>
-          </div>
-          <p className="text-[#596975] max-w-sm leading-relaxed">Бүтээгдэхүүнээ сонгож, нөхцөл болон бүрдүүлэх материалыг дэлгэрэнгүй хараарай.</p>
+    <section id="products" className="sc-section overflow-hidden">
+      <SectionTheme theme={getSectionTheme?.('products')} />
+      <div className="sc-container">
+        <div className="mb-10 grid gap-6 md:mb-12 md:grid-cols-[1.2fr_0.8fr] md:items-end">
+          <Reveal>
+            <span className="sc-kicker mb-5">Бүтээгдэхүүн, үйлчилгээ</span>
+            <h2 className="sc-h2 sc-ink-gradient pb-1">Таны хэрэгцээнд тохирох<br className="hidden md:block" /> санхүүгийн шийдэл</h2>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <p className="sc-lead max-w-sm md:justify-self-end">Бүтээгдэхүүнээ сонгож, нөхцөл болон бүрдүүлэх материалыг дэлгэрэнгүй хараарай.</p>
+          </Reveal>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-          {(Array.isArray(products) ? products : []).map((item) => {
-            const Icon = item.icon;
-            return (
-              <article key={item.id} className="group flex flex-col items-start rounded-2xl border border-[#102D43]/10 bg-white p-6 md:p-8 transition duration-200 hover:border-[#102D43]/30 hover:shadow-lg">
-                <div className="mb-6 rounded-xl bg-[#F2F4F4] p-3 text-[#102D43]"><Icon size={26} strokeWidth={1.6} /></div>
-                <h3 className="font-display text-xl font-bold mb-3">{item.title}</h3>
-                <p className="text-[#596975] text-sm leading-relaxed mb-7 flex-grow">{item.shortDesc}</p>
-                <button type="button" onClick={() => navigateTo('product_detail', item)} className="flex items-center gap-3 text-sm font-semibold text-[#102D43] rounded-md py-2 hover:text-[#8A6A2D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#102D43]">
-                  Нөхцөлтэй танилцах <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
-                </button>
-              </article>
-            );
-          })}
-        </div>
-        <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-5 border-t border-[#102D43]/15 pt-7">
-          <p className="flex items-center gap-3 font-semibold text-sm"><Calculator size={20} strokeWidth={1.6} /> Шийдвэр гаргахаасаа өмнө тооцоолоорой</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-3">
-            <button type="button" onClick={() => navigateTo('calculator')} className="text-sm underline underline-offset-4 hover:text-[#8A6A2D]">Зээлийн тооцоолуур →</button>
-            <button type="button" onClick={() => navigateTo('trust_calculator')} className="text-sm underline underline-offset-4 hover:text-[#8A6A2D]">Итгэлцлийн тооцоолуур →</button>
-          </div>
-        </div>
+        <Reveal y={36} amount={0.15}>
+          <ProductCoverflow
+            items={items}
+            label="Бүтээгдэхүүн сонгох"
+            primaryLabel="Нөхцөлтэй танилцах"
+            onPrimary={item => navigateTo('product_detail', item.product)}
+            secondaryLabel="Хүсэлт гаргах"
+            onSecondary={item => (item.product.id === 4 ? navigateTo('trust_request') : navigateTo('loan_request', item.product))}
+          />
+        </Reveal>
       </div>
     </section>
   );

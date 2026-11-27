@@ -1,130 +1,106 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useState } from 'react';
+import { AnimatePresence, motion as Motion } from 'motion/react';
+import { ArrowLeft, ArrowUpRight, Newspaper } from 'lucide-react';
+import { TiltCard } from '../design/Interactive';
+import { staggerChild, staggerParent } from '../design/tokens';
+import { useNews } from '../hooks/useNews';
+import { isExternalBlog, getBlogHref } from './blogLinks';
+import NewsReader from './NewsReader';
 
-const BlogCardSkeleton = () => (
-    <div className="rounded-xl overflow-hidden bg-white/10 animate-pulse" aria-hidden="true">
-        <div className="h-48 bg-white/20" />
-        <div className="p-4 space-y-3">
-            <div className="h-3 bg-white/20 rounded w-1/4" />
-            <div className="h-5 bg-white/25 rounded w-3/4" />
-            <div className="h-3 bg-white/15 rounded" />
-            <div className="h-3 bg-white/15 rounded w-5/6" />
+const ART_HUES = ['#D9573F', '#B8743A', '#B25867', '#6E5C8F'];
+const dateOf = post => (post.pubDate ? new Date(post.pubDate).toLocaleDateString('mn-MN') : 'Саяхан');
+
+const NewsCardSkeleton = () => (
+    <div className="sc-glass rounded-[26px] p-2" aria-hidden="true">
+        <div className="h-44 animate-pulse rounded-[20px] bg-[#1a1612]/[0.06]" />
+        <div className="space-y-3 p-4">
+            <div className="h-3 w-1/4 animate-pulse rounded bg-[#1a1612]/[0.08]" />
+            <div className="h-5 w-3/4 animate-pulse rounded bg-[#1a1612]/[0.1]" />
+            <div className="h-3 animate-pulse rounded bg-[#1a1612]/[0.06]" />
         </div>
     </div>
 );
 
+/** Company news cards (admin-created posts). `embedded` = home section variant without the page header. */
 const BlogList = ({ onBack, limit, embedded = false }) => {
-    const [blogs, setBlogs] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
-    const [retry, setRetry] = useState(0);
-    const containerClass = embedded ? 'w-full' : 'w-full max-w-7xl mx-auto px-4 pt-24 pb-12';
+    const { status, posts, retry } = useNews();
+    const [reading, setReading] = useState(null);
+    const containerClass = embedded ? 'w-full' : 'sc-container pb-24 pt-36 md:pt-40';
+    const list = limit ? posts.slice(0, limit) : posts;
 
-    useEffect(() => {
-        const controller = new AbortController();
-        const fetchBlogs = async () => {
-            try {
-                setLoading(true);
-                setFailed(false);
-                const baseUrl = window.location.hostname === 'localhost'
-                    ? 'http://localhost:5000/api/blogs'
-                    : 'https://scm-okjs.onrender.com/api/blogs';
+    const header = !embedded && (
+        <div className="mb-10">
+            {onBack && (
+                <button type="button" onClick={onBack} className="sc-link mb-6 text-[#6b6259]">
+                    <ArrowLeft size={16} aria-hidden="true" /> Буцах
+                </button>
+            )}
+            <span className="sc-kicker mb-5">Компанийн мэдээ</span>
+            <h1 className="sc-h2 sc-ink-gradient pb-1">Мэдээ, мэдээлэл</h1>
+        </div>
+    );
 
-                const finalUrl = limit ? `${baseUrl}?limit=${limit}` : baseUrl;
-                const response = await axios.get(finalUrl, { signal: controller.signal, timeout: 15000 });
-                setBlogs(Array.isArray(response.data) ? response.data : []);
-            } catch {
-                if (!controller.signal.aborted) setFailed(true);
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        };
-        fetchBlogs();
-        return () => controller.abort();
-    }, [limit, retry]);
-
-    if (loading) {
+    if (status === 'loading') {
         return (
             <div className={containerClass}>
+                {header}
                 <p className="sr-only" aria-live="polite">Мэдээ ачааллаж байна...</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    <BlogCardSkeleton />
-                    <BlogCardSkeleton />
-                    <BlogCardSkeleton />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <NewsCardSkeleton />
+                    <NewsCardSkeleton />
+                    <NewsCardSkeleton />
                 </div>
             </div>
         );
     }
 
     return (
-        /* 1. Дээд талаас нь зай авч (pt-24) цэсэнд даруулахаас хамгаална */
         <div className={containerClass}>
-            
-            {/* 2. Нүүр хуудас руу буцах товчийг цэвэрхэн байрлуулах */}
-            {onBack && (
-                <button 
-                    onClick={onBack}
-                    className="mb-8 flex items-center text-white/70 hover:text-[#D4AF37] transition-colors group"
-                >
-                    <span className="mr-2">←</span> 
-                    <span className="text-sm font-bold uppercase tracking-wider">Буцах</span>
-                </button>
-            )}
-
-            {failed ? <div role="status" className="rounded-xl border border-white/15 px-6 py-8 text-white/80"><p>Мэдээ ачааллах боломжгүй байна.</p><button type="button" onClick={() => setRetry(value => value + 1)} className="mt-4 min-h-11 rounded-lg border border-white/30 px-4 py-2 text-sm font-medium text-white hover:bg-white/10">Дахин оролдох</button></div> : blogs.length === 0 ? <p role="status" className="border-t border-white/15 py-8 text-sm text-white/70">Одоогоор нийтлэгдсэн мэдээ байхгүй байна.</p> : null}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                {blogs.map((blog, idx) => {
-                    const sourceColors = {
-                        'Ikon': 'bg-[#00A651]',
-                        'Golomt': 'bg-[#1a2e5a]',
-                        'TavanBogd': 'bg-[#ed1c24]',
-                        'TDB Securities': 'bg-[#f68b1e]'
-                    };
-
+            {header}
+            {status === 'error' ? (
+                <div role="status" className="sc-glass rounded-[24px] px-6 py-8 text-[#3d362e]"><p>Мэдээ ачааллах боломжгүй байна.</p><button type="button" onClick={retry} className="sc-btn sc-btn-ghost mt-4">Дахин оролдох</button></div>
+            ) : list.length === 0 ? (
+                <p role="status" className="sc-glass rounded-[24px] px-6 py-8 text-sm text-[#6b6259]">Одоогоор нийтлэгдсэн мэдээ байхгүй байна.</p>
+            ) : null}
+            <Motion.div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" variants={staggerParent(0.07)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
+                {list.map((post, idx) => {
+                    const external = isExternalBlog(post);
                     return (
-                        <article key={blog._id || idx} className="group bg-[#0b2336] border border-white/15 rounded-2xl overflow-hidden hover:border-[#D4AF37]/40 transition-all duration-300 flex flex-col h-full">
-                            {/* Зургийн хэсэг */}
-                            <div className="h-48 overflow-hidden relative">
-                                <img
-                                    src={blog.imageUrl || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80"}
-                                    alt={blog.title}
-                                    loading="lazy"
-                                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                />
-                                <div className={`absolute top-4 left-4 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-lg ${sourceColors[blog.source] || 'bg-gray-600'}`}>
-                                    {blog.source}
+                        <Motion.div key={post._id || idx} variants={staggerChild} className="h-full">
+                            <TiltCard as="article" max={4} className="sc-glass group relative flex h-full flex-col rounded-[26px] p-2">
+                                <div className="relative h-48 overflow-hidden rounded-[20px] bg-[#1a1612]">
+                                    {post.imageUrl ? (
+                                        <img src={post.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
+                                    ) : (
+                                        <div className="sc-cf-art h-full w-full" style={{ '--hue': ART_HUES[idx % ART_HUES.length] }}>
+                                            <div className="sc-cf-art-beam" />
+                                            <Newspaper className="sc-cf-art-icon" strokeWidth={0.9} aria-hidden="true" />
+                                        </div>
+                                    )}
                                 </div>
-                            </div>
-
-                            {/* Агуулгын хэсэг - Текстийг тод харагдуулах (text-white) */}
-                            <div className="p-6 flex flex-col flex-grow">
-                                <span className="text-[#D4AF37] text-[10px] font-bold uppercase mb-2">
-                                    {blog.pubDate ? new Date(blog.pubDate).toLocaleDateString('mn-MN') : 'Саяхан'}
-                                </span>
-                                
-                                {/* Гарчиг - text-white өнгө өгсөн */}
-                                <h3 className="font-bold text-base text-white mb-3 line-clamp-2 leading-snug min-h-[3rem]">
-                                    {blog.title}
-                                </h3>
-                                
-                                {/* Хураангуй - Текст харагдахгүй байвал text-gray-400 болгосон */}
-                                <p className="text-gray-400 text-xs line-clamp-3 mb-6 flex-grow leading-relaxed">
-                                    {blog.contentSnippet || "Мэдээний дэлгэрэнгүйг холбоос дээр дарж үзнэ үү."}
-                                </p>
-                                
-                                <a 
-                                    href={blog.link} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className="inline-flex items-center text-[#D4AF37] font-bold text-[10px] uppercase hover:gap-2 transition-all duration-300"
-                                >
-                                    Дэлгэрэнгүй унших <span className="ml-1">↗</span>
-                                </a>
-                            </div>
-                        </article>
+                                <div className="flex flex-grow flex-col p-4">
+                                    <p className="mb-2 text-xs font-medium tabular-nums text-[#6b6259]"><time dateTime={post.pubDate || undefined}>{dateOf(post)}</time></p>
+                                    <h3 className="mb-3 line-clamp-3 text-lg font-semibold leading-snug tracking-tight text-[#1a1612]">
+                                        {/* One stretched control per card: internal reader for SCM posts, source link otherwise. */}
+                                        {external ? (
+                                            <a href={getBlogHref(post)} target="_blank" rel="noopener noreferrer" className="outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#b5391f]">{post.title}</a>
+                                        ) : (
+                                            <button type="button" onClick={() => setReading(post)} className="text-left outline-none after:absolute after:inset-0 after:rounded-[26px] after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#b5391f]">{post.title}</button>
+                                        )}
+                                    </h3>
+                                    {post.contentSnippet && <p className="mb-5 line-clamp-3 text-sm leading-relaxed text-[#6b6259]">{post.contentSnippet}</p>}
+                                    <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-[#1a1612] transition-colors group-hover:text-[#b5391f]">
+                                        Дэлгэрэнгүй унших <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                    </span>
+                                </div>
+                            </TiltCard>
+                        </Motion.div>
                     );
                 })}
-            </div>
+            </Motion.div>
+            <AnimatePresence>
+                {reading && <NewsReader key={reading._id || reading.title} post={reading} onClose={() => setReading(null)} />}
+            </AnimatePresence>
         </div>
     );
 };

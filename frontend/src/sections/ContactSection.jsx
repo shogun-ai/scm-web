@@ -1,52 +1,91 @@
-import React from 'react';
-import { MapPin, Phone, Mail, ArrowRight, Facebook, MessageCircle } from 'lucide-react';
+import { motion as Motion } from 'motion/react';
+import { MapPin, Phone, Mail, ArrowUpRight, Facebook, MessageCircle } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import SectionTheme from '../design/SectionTheme';
+import logoColored from '../assets/logo-colored.png';
+import { Magnetic, Reveal, TiltCard } from '../design/Interactive';
+import { staggerChild, staggerParent } from '../design/tokens';
 
-export default function ContactSection({ getSectionBackgroundStyle }) {
+const Tile = ({ icon }) => { const Icon = icon; return (
+  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] border border-white/15 bg-white/[0.08] text-[#ffb48a]">
+    <Icon size={18} strokeWidth={1.25} aria-hidden="true" />
+  </span>
+); };
+
+export default function ContactSection({ getSectionTheme }) {
   const { cfg, navigateTo } = useAppContext();
   const address = cfg.contact_address || 'Улаанбаатар хот, Хан-Уул дүүрэг, 20 хороо, Чингисийн өргөн чөлөө, Мишээл оффис төв, М3 цамхаг 12 давхар, 1207 тоот';
   const phones = String(cfg.contact_phone || '7599 1919, 7599 9191').split(/[,;]/).map((phone) => phone.trim()).filter(Boolean);
   const email = cfg.contact_email || 'info@scm.mn';
   const mapsUrl = cfg.maps_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+  const rowClass = 'group flex items-start gap-4 rounded-[20px] p-3 -mx-3 transition-colors hover:bg-white/[0.06]';
+
   return (
-    <section
-      id="contact"
-      className="bg-[#0B2336] text-white relative"
-      style={cfg.contact_image
-        ? { backgroundImage: `url(${cfg.contact_image})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-        : getSectionBackgroundStyle?.('contact', null, { fixed: false, surface: '#0B2336' })
-      }
-    >
-      {cfg.contact_image && <div className="absolute inset-0 bg-[#0B2336]/80" aria-hidden="true" />}
-      <div className="relative z-10 max-w-7xl mx-auto px-5 md:px-8 grid lg:grid-cols-2 gap-12 lg:gap-24 py-20 md:py-24">
-        <div>
-          <span className="text-xs font-semibold tracking-[0.18em] text-[#D8C6A5] mb-4 block">ХОЛБОО БАРИХ</span>
-          <h2 className="font-display font-bold text-3xl md:text-5xl tracking-tight mb-10">Ярилцаад эхэлье.</h2>
-          <div className="space-y-7">
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-start gap-4 hover:text-[#D8C6A5] transition"><MapPin size={21} className="text-[#D8C6A5] shrink-0 mt-1" /><div><p className="text-white/60 text-xs mb-2">Хаяг · Газрын зураг харах ↗</p><p className="font-medium text-sm md:text-base leading-relaxed">{address}</p></div></a>
-            <div className="flex items-start gap-4"><Phone size={21} className="text-[#D8C6A5] shrink-0 mt-1" /><div><p className="text-white/60 text-xs mb-2">Утас</p><div className="flex flex-wrap gap-x-4 gap-y-2">{phones.map((phone) => <a key={phone} href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="font-medium text-lg tabular-nums hover:text-[#D8C6A5]">{phone}</a>)}</div></div></div>
-            <div className="flex items-start gap-4"><Mail size={21} className="text-[#D8C6A5] shrink-0 mt-1" /><div className="min-w-0"><p className="text-white/60 text-xs mb-2">И-мэйл</p><a href={`mailto:${email}`} className="font-medium text-lg break-words hover:text-[#D8C6A5]">{email}</a></div></div>
-            <div className="flex items-start gap-4"><Facebook size={21} className="text-[#D8C6A5] shrink-0 mt-1" aria-hidden="true" /><div><p className="text-white/60 text-xs mb-2">Facebook</p><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><a href="https://www.facebook.com/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Солонго Капитал Facebook хуудас (шинэ цонхонд нээгдэнэ)" className="font-medium text-lg hover:text-[#D8C6A5]">Solongo.Capital</a><a href="https://m.me/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Messenger-ээр бичих (шинэ цонхонд нээгдэнэ)" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#D8C6A5]/60 px-4 text-sm font-semibold text-[#E5D5B5] hover:bg-white/10 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#E5D5B5]"><MessageCircle size={17} aria-hidden="true" />Messenger-ээр бичих</a></div></div></div>
-          </div>
-        </div>
-        <div className="lg:self-center">
-          <div className="border-t border-white/20 pt-7">
-            <h3 className="font-display text-2xl font-semibold mb-3">Дараагийн алхмаа сонгоорой</h3>
-            <p className="text-white/65 text-sm leading-relaxed mb-7">Зээлийн хүсэлтээ онлайнаар илгээх эсвэл итгэлцлийн үйлчилгээний талаар бидэнтэй холбогдоорой.</p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button type="button" onClick={() => navigateTo('loan_request')} className="inline-flex justify-center items-center gap-3 rounded-lg bg-[#E5D5B5] text-[#102D43] px-5 py-3.5 font-semibold text-sm hover:bg-[#F0E4CF] transition">Зээлийн хүсэлт илгээх <ArrowRight size={17} /></button>
-              <button type="button" onClick={() => navigateTo('trust_request')} className="rounded-lg border border-white/30 px-5 py-3.5 font-semibold text-sm hover:bg-white/10 transition">Итгэлцлийн хүсэлт</button>
+    <section id="contact" className="sc-section !pb-6 !pt-4">
+      <SectionTheme theme={getSectionTheme?.('contact')} />
+      <div className="sc-container">
+        <Reveal y={30} amount={0.1}>
+          <div className="sc-on-dark relative overflow-hidden rounded-[34px] text-white shadow-[0_40px_90px_-40px_rgba(20,16,10,0.6)]">
+            <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
+            <div className="relative grid gap-12 p-6 md:p-10 lg:grid-cols-[1.25fr_0.9fr] lg:gap-16 lg:p-14">
+              <div>
+                <span className="sc-kicker sc-kicker-light mb-5">Холбоо барих</span>
+                <h2 className="mb-10 text-4xl font-semibold tracking-[-0.035em] md:text-6xl">Ярилцаад эхэлье.</h2>
+                <Motion.div className="grid gap-2" variants={staggerParent(0.07)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
+                  <Motion.a variants={staggerChild} href={mapsUrl} target="_blank" rel="noopener noreferrer" className={rowClass}>
+                    <Tile icon={MapPin} />
+                    <div><p className="mb-1.5 text-xs text-white/65">Хаяг · Газрын зураг харах ↗</p><p className="text-sm font-medium leading-relaxed md:text-base">{address}</p></div>
+                  </Motion.a>
+                  <Motion.div variants={staggerChild} className={rowClass}>
+                    <Tile icon={Phone} />
+                    <div><p className="mb-1.5 text-xs text-white/65">Утас</p><div className="flex flex-wrap gap-x-5 gap-y-2">{phones.map((phone) => <a key={phone} href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="text-lg font-medium tabular-nums hover:text-[#ffb48a]">{phone}</a>)}</div></div>
+                  </Motion.div>
+                  <Motion.div variants={staggerChild} className={rowClass}>
+                    <Tile icon={Mail} />
+                    <div className="min-w-0"><p className="mb-1.5 text-xs text-white/65">И-мэйл</p><a href={`mailto:${email}`} className="break-words text-lg font-medium hover:text-[#ffb48a]">{email}</a></div>
+                  </Motion.div>
+                  <Motion.div variants={staggerChild} className={rowClass}>
+                    <Tile icon={Facebook} />
+                    <div><p className="mb-1.5 text-xs text-white/65">Facebook</p><div className="flex flex-wrap items-center gap-x-5 gap-y-3"><a href="https://www.facebook.com/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Солонго Капитал Facebook хуудас (шинэ цонхонд нээгдэнэ)" className="text-lg font-medium hover:text-[#ffb48a]">Solongo.Capital</a><a href="https://m.me/Solongo.Capital" target="_blank" rel="noopener noreferrer" aria-label="Messenger-ээр бичих (шинэ цонхонд нээгдэнэ)" className="sc-btn sc-btn-glass-dark !min-h-11 !px-4 text-sm"><MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />Messenger-ээр бичих</a></div></div>
+                  </Motion.div>
+                </Motion.div>
+              </div>
+              <div className="flex flex-col gap-4 lg:self-end">
+                {cfg.contact_image && (
+                  <TiltCard className="relative hidden h-56 overflow-hidden rounded-[26px] border border-white/15 lg:block" max={5}>
+                    <img src={cfg.contact_image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
+                  </TiltCard>
+                )}
+                <TiltCard className="sc-glass-dark rounded-[26px] p-6 md:p-7" max={4}>
+                  <h3 className="mb-3 text-2xl font-semibold tracking-tight">Дараагийн алхмаа сонгоорой</h3>
+                  <p className="mb-7 text-sm leading-relaxed text-white/75">Зээлийн хүсэлтээ онлайнаар илгээх эсвэл итгэлцлийн үйлчилгээний талаар бидэнтэй холбогдоорой.</p>
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <Magnetic strength={0.18} className="w-full">
+                      <button type="button" onClick={() => navigateTo('loan_request')} className="sc-btn sc-btn-light w-full">Зээлийн хүсэлт илгээх <ArrowUpRight size={16} aria-hidden="true" /></button>
+                    </Magnetic>
+                    <button type="button" onClick={() => navigateTo('trust_request')} className="sc-btn sc-btn-glass-dark w-full">Итгэлцлийн хүсэлт</button>
+                  </div>
+                </TiltCard>
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
+
+        <footer className="sc-glass mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[#6b6259] md:flex-row md:items-center md:justify-between md:px-7">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <img src={logoColored} alt="Solongo Capital" className="h-8 w-auto" />
+            <span>&copy; {new Date().getFullYear()} Солонго Капитал ББСБ</span>
+            {cfg.license_number && <span>СЗХ лиценз: {cfg.license_number}</span>}
+            {cfg.founded_year && <span>{cfg.founded_year} онд байгуулагдсан</span>}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Нууцлалын бодлого</a>
+            <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Үйлчилгээний нөхцөл</a>
+            <button type="button" onClick={() => navigateTo('shogun_studio')} className="inline-flex min-h-11 items-center hover:text-[#1a1612]">Website by ShogunAi Studio</button>
+          </div>
+        </footer>
       </div>
-      <footer className="relative z-10 border-t border-white/15 px-5 md:px-8 py-7">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-5 text-xs text-white/60">
-          <div className="flex flex-wrap gap-x-5 gap-y-2"><span>&copy; {new Date().getFullYear()} Солонго Капитал ББСБ</span>{cfg.license_number && <span>СЗХ лиценз: {cfg.license_number}</span>}{cfg.founded_year && <span>{cfg.founded_year} онд байгуулагдсан</span>}</div>
-          <div className="flex flex-wrap gap-x-5 gap-y-3"><a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="hover:text-white transition">Нууцлалын бодлого</a><a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="hover:text-white transition">Үйлчилгээний нөхцөл</a></div>
-        </div>
-        <div className="max-w-7xl mx-auto mt-5"><button type="button" onClick={() => navigateTo('shogun_studio')} className="text-xs text-[#D8C6A5] hover:text-white py-2 transition">Website by ShogunAi Studio</button></div>
-      </footer>
     </section>
   );
 }

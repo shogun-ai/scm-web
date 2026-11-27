@@ -1,54 +1,127 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { motion as Motion } from 'motion/react';
+import { ArrowUpRight, Compass, Gem, Target } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import { FINANCIAL_DATE } from '../data/constants';
+import SectionTheme from '../design/SectionTheme';
+import RollingNumber from '../design/RollingNumber';
+import { Magnetic, Reveal, TiltCard } from '../design/Interactive';
+import { staggerChild, staggerParent } from '../design/tokens';
 
-export default function AboutSection({ governanceItems, handleGovernanceClick, getSectionBackgroundStyle }) {
+const VALUE_ICONS = [Target, Compass, Gem];
+
+// "10.8 Тэрбум" → rolling figure + quieter unit, so long units never squeeze the number.
+function StatValue({ value }) {
+  const text = String(value ?? '');
+  const match = text.match(/^([+-]?[\d.,\s]*\d%?)\s*(.*)$/);
+  const figure = match ? match[1].trim() : text;
+  const unit = match ? match[2] : '';
+  return (
+    <>
+      <span className="text-[1.9rem] font-semibold tracking-[-0.04em] md:text-[2.3rem]"><RollingNumber value={figure} /></span>
+      {unit && <span className="text-sm font-semibold tracking-tight text-[#6b6259]">{unit}</span>}
+    </>
+  );
+}
+
+export default function AboutSection({ governanceItems, handleGovernanceClick, getSectionTheme }) {
   const { cfg, financialStats, navigateTo } = useAppContext();
   const values = [
     [cfg.about_mission_title || 'Эрхэм зорилго', cfg.about_mission_text || 'Харилцагчдын санхүүгийн хэрэгцээг шуурхай, уян хатан шийдлээр хангах.'],
     [cfg.about_vision_title || 'Алсын хараа', cfg.about_vision_text || 'Итгэлд суурилсан, дижитал, хэрэглэгч төвтэй байгууллага болох.'],
     [cfg.about_values_title || 'Үнэ цэнэ', cfg.about_values_text || 'Шударга ёс, Ил тод байдал, Хамтын ажиллагаа, Инноваци.'],
   ];
+  const stats = Array.isArray(financialStats) ? financialStats : [];
+  const govItems = Array.isArray(governanceItems) ? governanceItems : [];
 
   return (
-    <div id="about-intro" className="text-[#102D43]">
-      <section style={getSectionBackgroundStyle?.('about', null, { fixed: false, surface: '#FFFFFF' })} className="bg-white py-20 md:py-28">
-        <div className="max-w-7xl mx-auto px-5 md:px-8">
-          <div className="grid lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-20 mb-14">
-            <div><span className="text-xs font-semibold tracking-[0.18em] text-[#706044] block mb-4">БИДНИЙ ТУХАЙ</span><h2 className="font-display font-bold text-3xl md:text-5xl tracking-tight">{cfg.about_title || 'Бид хэн бэ?'}</h2></div>
-            <p className="text-lg md:text-xl leading-relaxed text-[#596975]"><span className="font-semibold text-[#102D43]">Солонго Капитал ББСБ ХХК</span> {cfg.about_intro || 'нь харилцагч төвтэй үйлчилгээг эрхэмлэн, санхүүгийн салбарт шинэ жишиг тогтоохоор зорин ажиллаж байна.'}</p>
+    <div id="about-intro" className="text-[#1a1612]">
+      <section className="sc-section">
+        <SectionTheme theme={getSectionTheme?.('about')} />
+        <div className="sc-container">
+          <div className="mb-12 grid gap-8 lg:mb-16 lg:grid-cols-[0.9fr_1.4fr] lg:gap-20">
+            <Reveal>
+              <span className="sc-kicker mb-5">Бидний тухай</span>
+              <h2 className="sc-h2 sc-ink-gradient pb-1">{cfg.about_title || 'Бид хэн бэ?'}</h2>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="text-xl leading-[1.6] tracking-[-0.01em] text-[#3d362e] md:text-[1.65rem]">
+                <span className="font-semibold text-[#1a1612]">Солонго Капитал ББСБ ХХК</span> {cfg.about_intro || 'нь харилцагч төвтэй үйлчилгээг эрхэмлэн, санхүүгийн салбарт шинэ жишиг тогтоохоор зорин ажиллаж байна.'}
+              </p>
+            </Reveal>
           </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            {values.map(([title, text], i) => <div key={title} className="border-t border-[#102D43]/20 pt-6"><span className="text-sm text-[#8A6A2D] tabular-nums">0{i + 1}</span><h3 className="font-display text-xl font-bold mt-4 mb-3">{title}</h3><p className="text-[#596975] leading-relaxed text-sm">{text}</p></div>)}
-          </div>
-        </div>
-      </section>
-      <section id="financials" style={getSectionBackgroundStyle?.('financials', null, { fixed: false, surface: '#EEF2F2' })} className="bg-[#EEF2F2] py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-5 md:px-8">
-          <div className="grid lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-20">
-            <div>
-              <span className="text-xs font-semibold tracking-[0.18em] text-[#706044] block mb-4">{cfg.financial_section_label || 'Бидний амжилт'}</span>
-              <h2 className="font-display font-bold text-3xl md:text-4xl tracking-tight">{cfg.financial_section_title || 'Санхүүгийн үзүүлэлтүүд'}</h2>
-              <p className="text-[#596975] text-sm leading-relaxed mt-5">{cfg.financial_section_desc || 'Бид богино хугацааны өндөр ашигт бус, урт хугацаанд тогтвортой, хүртээмжтэй санхүүгийн экосистемийг бүтээхийг зорьдог.'}</p>
-              <p className="text-[#596975] text-xs mt-4">{cfg.financial_date || FINANCIAL_DATE}</p>
-              <button type="button" onClick={() => navigateTo('financials')} className="flex items-center gap-3 mt-7 text-sm font-semibold py-2 hover:text-[#8A6A2D]">Санхүүгийн тайлан <ArrowRight size={17} /></button>
-            </div>
-            <dl className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-8 content-center">
-              {(Array.isArray(financialStats) ? financialStats : []).map((stat, i) => <div key={i} className="flex flex-col border-t border-[#102D43]/20 pt-5"><dt className="order-2 text-[#596975] text-xs leading-relaxed">{stat.label}</dt><dd className="order-1 text-2xl md:text-3xl font-display font-bold tabular-nums tracking-tight mb-2">{stat.val}</dd></div>)}
-            </dl>
-          </div>
-        </div>
-      </section>
-      <section id="governance" style={getSectionBackgroundStyle?.('governance', null, { fixed: false, surface: '#FFFFFF' })} className="bg-white py-16 md:py-20">
-        <div className="max-w-7xl mx-auto px-5 md:px-8">
-          <div className="flex flex-col md:flex-row justify-between md:items-end gap-5 mb-8"><h2 className="font-display font-bold text-3xl tracking-tight">Компанийн засаглал</h2><p className="text-[#596975] text-sm max-w-md leading-relaxed">Бид ил тод, нээлттэй байдал болон бизнесийн ёс зүйг дээдэлнэ.</p></div>
-          <div className="grid md:grid-cols-3 gap-4">
-            {(Array.isArray(governanceItems) ? governanceItems : []).map((item, idx) => {
-              const Icon = item.icon;
-              return <button type="button" key={idx} onClick={() => handleGovernanceClick(item)} className="group flex items-center gap-4 text-left rounded-xl border border-[#102D43]/15 p-5 hover:bg-[#F8F7F3] hover:border-[#102D43]/40 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#102D43]"><Icon size={25} strokeWidth={1.5} className="shrink-0 text-[#8A6A2D]" /><span className="font-semibold text-sm flex-1">{item.title}</span><ArrowRight size={17} className="shrink-0 transition-transform group-hover:translate-x-1" /></button>;
+          <Motion.div className="grid gap-4 md:grid-cols-3" variants={staggerParent(0.1)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.25 }}>
+            {values.map(([title, text], i) => {
+              const Icon = VALUE_ICONS[i];
+              return (
+                <Motion.div key={title} variants={staggerChild}>
+                  <TiltCard className="sc-glass flex h-full flex-col rounded-[28px] p-6 md:p-7" max={5}>
+                    <div className="mb-10 flex items-start justify-between">
+                      <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-[#1a1612] text-white"><Icon size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                      <span className="text-xs font-semibold tabular-nums text-[#6b6259]">0{i + 1}</span>
+                    </div>
+                    <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[#6b6259]">{text}</p>
+                  </TiltCard>
+                </Motion.div>
+              );
             })}
+          </Motion.div>
+        </div>
+      </section>
+
+      <section id="financials" className="sc-section !pt-4">
+        <SectionTheme theme={getSectionTheme?.('financials')} />
+        <div className="sc-container">
+          <Reveal y={30} amount={0.15}>
+            <div className="sc-glass-strong grid gap-10 overflow-hidden rounded-[34px] p-6 md:p-10 lg:grid-cols-[0.8fr_1.4fr] lg:gap-14">
+              <div className="flex flex-col">
+                <span className="sc-kicker mb-5">{cfg.financial_section_label || 'Бидний амжилт'}</span>
+                <h2 className="text-3xl font-semibold tracking-[-0.03em] md:text-4xl">{cfg.financial_section_title || 'Санхүүгийн үзүүлэлтүүд'}</h2>
+                <p className="mt-5 text-sm leading-relaxed text-[#6b6259]">{cfg.financial_section_desc || 'Бид богино хугацааны өндөр ашигт бус, урт хугацаанд тогтвортой, хүртээмжтэй санхүүгийн экосистемийг бүтээхийг зорьдог.'}</p>
+                <p className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-[#1a1612]/10 bg-white/60 px-3 py-1.5 text-xs font-medium text-[#6b6259]">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#e5583f]" />{cfg.financial_date || FINANCIAL_DATE}
+                </p>
+                <Magnetic strength={0.2} className="mt-8 lg:mt-auto lg:pt-8">
+                  <button type="button" onClick={() => navigateTo('financials')} className="sc-btn sc-btn-ink">Санхүүгийн тайлан <ArrowUpRight size={16} aria-hidden="true" /></button>
+                </Magnetic>
+              </div>
+              <Motion.dl className="grid grid-cols-2 gap-3 md:grid-cols-3" variants={staggerParent(0.06)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
+                {stats.map((stat, i) => (
+                  <Motion.div key={stat._id || i} variants={staggerChild} className="flex flex-col justify-between gap-6 rounded-[22px] border border-[#1a1612]/[0.07] bg-white/55 p-4 md:p-5">
+                    <dt className="order-2 text-xs leading-relaxed text-[#6b6259]">{stat.label}</dt>
+                    <dd className="order-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-none"><StatValue value={stat.val} /></dd>
+                  </Motion.div>
+                ))}
+              </Motion.dl>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="governance" className="sc-section !pt-4">
+        <SectionTheme theme={getSectionTheme?.('governance')} />
+        <div className="sc-container">
+          <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <Reveal><span className="sc-kicker mb-5">Засаглал</span><h2 className="sc-h2 sc-ink-gradient pb-1">Компанийн засаглал</h2></Reveal>
+            <Reveal delay={0.1}><p className="sc-lead max-w-md text-sm">Бид ил тод, нээлттэй байдал болон бизнесийн ёс зүйг дээдэлнэ.</p></Reveal>
           </div>
+          <Motion.div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" variants={staggerParent(0.06)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
+            {govItems.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <Motion.div key={idx} variants={staggerChild}>
+                  <TiltCard as="button" type="button" onClick={() => handleGovernanceClick(item)} max={4}
+                    className="sc-glass group flex min-h-[88px] w-full items-center gap-4 rounded-[24px] p-4 pr-5 text-left">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] border border-[#1a1612]/10 bg-white/70 text-[#b5391f]"><Icon size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <span className="flex-1 text-[0.95rem] font-semibold leading-snug">{item.title}</span>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1a1612]/[0.06] transition-all duration-300 group-hover:bg-[#1a1612] group-hover:text-white">
+                      <ArrowUpRight size={16} aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-45" />
+                    </span>
+                  </TiltCard>
+                </Motion.div>
+              );
+            })}
+          </Motion.div>
         </div>
       </section>
     </div>

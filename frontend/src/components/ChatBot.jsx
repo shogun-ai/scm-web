@@ -383,7 +383,7 @@ const ChatBotWidget = () => {
     <div className="fixed bottom-6 right-6 font-sans" style={{ zIndex: 10000 }}>
       {isOpen && (
         <div className="mb-4 flex h-[600px] w-[330px] flex-col overflow-hidden rounded-[2rem] border border-gray-100 bg-white shadow-2xl duration-300 animate-in fade-in slide-in-from-bottom-8 md:w-[400px]">
-          <div className="bg-gradient-to-br from-[#003B5C] via-[#003B5C] to-[#00A651] p-6 text-white">
+          <div className="bg-gradient-to-br from-[#1a1612] via-[#1a1612] to-[#b5391f] p-6 text-white">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="relative">
@@ -433,7 +433,7 @@ const ChatBotWidget = () => {
               <button
                 onClick={resetChat}
                 disabled={isLoading}
-                className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-[#003B5C] transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
+                className="rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-[#1a1612] transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
               >
                 Дахин эхлүүлэх
               </button>
@@ -450,14 +450,14 @@ const ChatBotWidget = () => {
                   <div
                     className={`rounded-3xl p-4 text-[13px] leading-relaxed shadow-sm ${
                       message.role === 'user'
-                        ? 'rounded-tr-none bg-[#003B5C] text-white'
+                        ? 'rounded-tr-none bg-[#1a1612] text-white'
                         : 'rounded-tl-none border border-gray-100 bg-white text-gray-700'
                     }`}
                   >
                     {String(message.text || '').split('\n').map((line, lineIndex) => (
                       <p
                         key={lineIndex}
-                        className={`mb-1 ${line.includes(':') && message.role !== 'user' ? 'font-bold text-[#003B5C]' : ''}`}
+                        className={`mb-1 ${line.includes(':') && message.role !== 'user' ? 'font-bold text-[#1a1612]' : ''}`}
                       >
                         {line.replace(/\*\*/g, '')}
                       </p>
@@ -495,7 +495,7 @@ const ChatBotWidget = () => {
                           <div className="space-y-3 p-3">
                             {card.nodeCard ? (
                               <div>
-                                {card.title && <h4 className="text-[13px] font-bold text-[#003B5C]">{card.title}</h4>}
+                                {card.title && <h4 className="text-[13px] font-bold text-[#1a1612]">{card.title}</h4>}
                                 {card.subtitle && (
                                   <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-slate-600">
                                     {String(card.subtitle).replace(/\*\*/g, '')}
@@ -509,7 +509,7 @@ const ChatBotWidget = () => {
                               </div>
                             ) : (
                             <button onClick={() => handleCardClick(card)} className="w-full text-left">
-                            <h4 className="text-[13px] font-bold text-[#003B5C]">{card.title}</h4>
+                            <h4 className="text-[13px] font-bold text-[#1a1612]">{card.title}</h4>
                             {card.subtitle && (
                               <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                                 {String(card.subtitle).replace(/\*\*/g, '')}
@@ -523,7 +523,7 @@ const ChatBotWidget = () => {
                                   <button
                                     key={`${button.title}-${buttonIndex}`}
                                     onClick={() => (card.nodeCard ? handleBotButton(button) : handleCardClick({ ...button, title: button.title }))}
-                                    className="rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-bold text-[#003B5C] transition hover:bg-[#003B5C] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#003B5C]"
+                                    className="rounded-xl bg-slate-100 px-3 py-2 text-[11px] font-bold text-[#1a1612] transition hover:bg-[#1a1612] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a1612]"
                                   >
                                     {button.title}
                                   </button>
@@ -548,7 +548,7 @@ const ChatBotWidget = () => {
                       )}
                       <div className="space-y-3 p-3">
                         <div>
-                          <h4 className="text-[13px] font-bold text-[#003B5C]">{message.productCard.title}</h4>
+                          <h4 className="text-[13px] font-bold text-[#1a1612]">{message.productCard.title}</h4>
                           {message.productCard.subtitle && (
                             <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                               {message.productCard.subtitle.replace(/\*\*/g, '')}
@@ -558,19 +558,19 @@ const ChatBotWidget = () => {
                         <div className="grid grid-cols-3 gap-2">
                           <button
                             onClick={() => sendMessage('documents', 'Материал')}
-                            className="rounded-xl border border-[#00A651] px-2 py-2 text-[10px] font-bold text-[#007A3D] transition hover:bg-[#00A651] hover:text-white"
+                            className="rounded-xl border border-[#1a1612] px-2 py-2 text-[10px] font-bold text-[#1a1612] transition hover:bg-[#1a1612] hover:text-white"
                           >
                             Материал
                           </button>
                           <button
                             onClick={navigateToLoanRequest}
-                            className="rounded-xl bg-[#00A651] px-2 py-2 text-[10px] font-bold text-white transition hover:bg-[#008f45]"
+                            className="rounded-xl bg-[#1a1612] px-2 py-2 text-[10px] font-bold text-white transition hover:bg-[#2b251f]"
                           >
                             Хүсэлт
                           </button>
                           <button
                             onClick={() => navigateToProduct(message.productCard.productUrl)}
-                            className="rounded-xl border border-[#003B5C] px-2 py-2 text-[10px] font-bold text-[#003B5C] transition hover:bg-[#003B5C] hover:text-white"
+                            className="rounded-xl border border-[#1a1612] px-2 py-2 text-[10px] font-bold text-[#1a1612] transition hover:bg-[#1a1612] hover:text-white"
                           >
                             Дэлгэрэнгүй
                           </button>
@@ -582,7 +582,7 @@ const ChatBotWidget = () => {
                   {message.role === 'ai' && message.nodeButtons?.length > 0 && (
                     <div className="mt-3 grid gap-2">
                       {message.nodeButtons.map((button, buttonIndex) => {
-                        const cls = 'block rounded-xl bg-slate-100 px-3 py-2 text-center text-[11px] font-bold text-[#003B5C] transition hover:bg-[#003B5C] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#003B5C]';
+                        const cls = 'block rounded-xl bg-slate-100 px-3 py-2 text-center text-[11px] font-bold text-[#1a1612] transition hover:bg-[#1a1612] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a1612]';
                         return button.kind === 'call'
                           ? <a key={`${button.title}-${buttonIndex}`} href={`tel:${button.phone}`} className={cls}>{button.title}</a>
                           : <button key={`${button.title}-${buttonIndex}`} onClick={() => handleBotButton(button)} disabled={isLoading} className={cls}>{button.title}</button>;
@@ -597,7 +597,7 @@ const ChatBotWidget = () => {
                           key={`${q.payload}-${qIndex}`}
                           onClick={() => handlePayload(q.payload, q.title)}
                           disabled={isLoading}
-                          className="rounded-full border border-[#00A651] bg-white px-4 py-2 text-[11px] font-bold text-[#007A3D] shadow-sm transition-all hover:bg-[#00A651] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00A651] active:scale-95 disabled:opacity-60"
+                          className="rounded-full border border-[#1a1612] bg-white px-4 py-2 text-[11px] font-bold text-[#1a1612] shadow-sm transition-all hover:bg-[#1a1612] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a1612] active:scale-95 disabled:opacity-60"
                         >
                           {q.title}
                         </button>
@@ -611,7 +611,7 @@ const ChatBotWidget = () => {
                         <button
                           key={optionIndex}
                           onClick={() => handleOptionClick(option)}
-                          className="rounded-xl border border-[#00A651] bg-white px-4 py-2 text-[11px] font-bold text-[#007A3D] shadow-sm transition-all hover:bg-[#00A651] hover:text-white active:scale-95"
+                          className="rounded-xl border border-[#1a1612] bg-white px-4 py-2 text-[11px] font-bold text-[#1a1612] shadow-sm transition-all hover:bg-[#1a1612] hover:text-white active:scale-95"
                         >
                           {option}
                         </button>
@@ -650,7 +650,7 @@ const ChatBotWidget = () => {
                 onClick={() => sendMessage()}
                 disabled={isLoading}
                 aria-label="Илгээх"
-                className="p-2 text-[#003B5C] transition-transform hover:scale-110 disabled:opacity-30"
+                className="p-2 text-[#1a1612] transition-transform hover:scale-110 disabled:opacity-30"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="22" y1="2" x2="11" y2="13" />
@@ -666,7 +666,7 @@ const ChatBotWidget = () => {
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? 'Чатыг хаах' : 'Чатыг нээх'}
         aria-expanded={isOpen}
-        className="group rounded-full border-2 border-white/20 bg-gradient-to-tr from-[#003B5C] to-[#00A651] p-5 text-white shadow-[0_20px_50px_rgba(0,166,81,0.3)] transition-all hover:scale-110 active:scale-90"
+        className="group rounded-full border-2 border-white/20 bg-gradient-to-tr from-[#1a1612] to-[#b5391f] p-5 text-white shadow-[0_20px_50px_rgba(242,199,192,0.3)] transition-all hover:scale-110 active:scale-90"
       >
         {isOpen ? (
           <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">

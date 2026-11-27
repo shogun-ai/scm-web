@@ -1,12 +1,20 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion as Motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
-import logoWhite from '../assets/logo-white.png';
+import logoColored from '../assets/logo-colored.png';
 import { useAppContext } from '../context/AppContext';
+import { Magnetic } from '../design/Interactive';
+import { EASE_OUT } from '../design/tokens';
+import { useNews } from '../hooks/useNews';
 
 export default function Navbar() {
-  const { navigateTo, scrollToSection, currentView, products } = useAppContext();
+  const { navigateTo, scrollToSection, currentView, products, scrolled } = useAppContext();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [hovered, setHovered] = useState(null);
+  const reduced = useReducedMotion();
+  const { posts: newsPosts } = useNews();
+  const hasNews = newsPosts.length > 0;
   const navRef = useRef(null);
   const toggleRef = useRef(null);
   const triggerRefs = useRef({});
@@ -17,10 +25,15 @@ export default function Navbar() {
       { name: 'Санхүүгийн үзүүлэлтүүд', id: 'financials' },
       { name: 'Компанийн засаглал', id: 'governance' },
     ] },
-    { name: 'Бүтээгдэхүүн', id: 'products', children: (Array.isArray(products) ? products : []).map(product => ({ name: product.title, product })) },
-    { name: 'Блог', id: 'blog' },
+    { name: 'Бүтээгдэхүүн', id: 'products', children: [
+      ...(Array.isArray(products) ? products : []).map(product => ({ name: product.title, product })),
+      // Calculators are no longer featured on home; they stay one tap away here.
+      { name: 'Зээлийн тооцоолуур', view: 'calculator' },
+      { name: 'Итгэлцлийн тооцоолуур', view: 'trust_calculator' },
+    ] },
+    ...(hasNews ? [{ name: 'Мэдээ, мэдээлэл', id: 'blog' }] : []),
     { name: 'Холбоо барих', id: 'contact' },
-  ], [products]);
+  ], [products, hasNews]);
 
   useEffect(() => {
     const outside = event => {
@@ -79,58 +92,126 @@ export default function Navbar() {
     else if (item.view) navigateTo(item.view);
     else scrollToSection(item.id);
   };
-  const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E6C879]';
   if (currentView === 'shogun_studio') return null;
 
+  const origin = 'at calc(100% - 34px) -40px';
+  const menuReveal = reduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : {
+      initial: { opacity: 0, clipPath: `circle(0% ${origin})` },
+      animate: { opacity: 1, clipPath: `circle(160% ${origin})`, transition: { duration: 0.6, ease: EASE_OUT } },
+      exit: { opacity: 0, clipPath: `circle(0% ${origin})`, transition: { duration: 0.35, ease: [0.55, 0, 1, 0.45] } },
+    };
+  const item = { hidden: { opacity: 0, y: 14, filter: 'blur(6px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.45, ease: EASE_OUT }, transitionEnd: { filter: 'none' } } };
+
   return (
-    <nav ref={navRef} aria-label="Үндсэн цэс" className="sc-public-nav fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#062842]/95 text-white backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-5 md:px-8">
-        <button type="button" onClick={() => go({ view: 'home' })} aria-label="Нүүр хуудас" className={`shrink-0 rounded-md ${focus}`}>
-          <img src={logoWhite} alt="Solongo Capital" className="h-10 w-auto max-w-[180px] object-contain md:h-11" />
+    <nav ref={navRef} aria-label="Үндсэн цэс" className="sc-public-nav fixed inset-x-0 top-0 z-50 px-3 pt-3 text-[#1a1612] md:px-5 md:pt-4">
+      <Motion.div
+        className={`sc-nav-pill mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 rounded-full pl-5 pr-2.5 ${scrolled || currentView !== 'home' ? 'is-scrolled' : ''}`}
+        initial={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+        transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.1 }}
+      >
+        <button type="button" onClick={() => go({ view: 'home' })} aria-label="Нүүр хуудас" className="shrink-0 rounded-full">
+          <img src={logoColored} alt="Solongo Capital" className="-ml-2 h-12 w-auto max-w-[170px] object-contain md:h-[56px] md:max-w-[190px]" />
         </button>
-        <div className="hidden items-center gap-1 xl:flex">
-          {items.map(item => <div key={item.id} className="relative" onBlur={event => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setOpenDropdown(previous => previous === item.id ? null : previous);
-          }}>
-            <button type="button" ref={element => { triggerRefs.current[item.id] = element; }}
-              onClick={() => item.children ? setOpenDropdown(openDropdown === item.id ? null : item.id) : go(item)}
-              onKeyDown={event => {
-                if (item.children && event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  setOpenDropdown(item.id);
-                  requestAnimationFrame(() => document.getElementById(`nav-${item.id}`)?.querySelector('button')?.focus());
-                }
-              }}
-              aria-expanded={item.children ? openDropdown === item.id : undefined}
-              aria-controls={item.children ? `nav-${item.id}` : undefined}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-3 text-sm font-medium text-white/80 transition hover:bg-white/5 hover:text-white ${focus}`}>
-              {item.name}{item.children && <ChevronDown size={15} aria-hidden="true" className={`transition-transform ${openDropdown === item.id ? 'rotate-180' : ''}`} />}
-            </button>
-            {item.children && openDropdown === item.id && <div id={`nav-${item.id}`} className="absolute left-0 top-full mt-3 w-72 rounded-2xl border border-slate-200 bg-white p-2 text-[#062842] shadow-xl">
-              {item.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className={`block w-full rounded-xl px-4 py-3 text-left text-sm leading-relaxed transition hover:bg-slate-100 ${focus}`}>{child.name}</button>)}
-            </div>}
-          </div>)}
+
+        <LayoutGroup id="nav">
+          <div className="hidden items-center xl:flex" onPointerLeave={() => setHovered(null)}>
+            {items.map(entry => <div key={entry.id} className="relative" onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setOpenDropdown(previous => previous === entry.id ? null : previous);
+                setHovered(previous => previous === entry.id ? null : previous);
+              }
+            }}>
+              <button type="button" ref={element => { triggerRefs.current[entry.id] = element; }}
+                onPointerEnter={() => setHovered(entry.id)}
+                onFocus={() => setHovered(entry.id)}
+                onClick={() => entry.children ? setOpenDropdown(openDropdown === entry.id ? null : entry.id) : go(entry)}
+                onKeyDown={event => {
+                  if (entry.children && event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setOpenDropdown(entry.id);
+                    requestAnimationFrame(() => document.getElementById(`nav-${entry.id}`)?.querySelector('button')?.focus());
+                  }
+                }}
+                aria-expanded={entry.children ? openDropdown === entry.id : undefined}
+                aria-controls={entry.children ? `nav-${entry.id}` : undefined}
+                className="relative flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.88rem] font-medium text-[#3d362e] transition-colors hover:text-[#1a1612]">
+                {(hovered === entry.id || openDropdown === entry.id) && (
+                  <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[#1a1612]/[0.06]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
+                )}
+                <span className="relative">{entry.name}</span>
+                {entry.children && <ChevronDown size={14} aria-hidden="true" className={`relative transition-transform duration-300 ${openDropdown === entry.id ? 'rotate-180' : ''}`} />}
+              </button>
+              <AnimatePresence>
+                {entry.children && openDropdown === entry.id && (
+                  <Motion.div
+                    id={`nav-${entry.id}`}
+                    className="sc-glass-strong absolute left-0 top-full mt-3 w-80 origin-top-left rounded-[22px] p-2"
+                    initial={{ opacity: 0, y: -8, scale: 0.96, filter: 'blur(8px)' }}
+                    animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+                    exit={{ opacity: 0, y: -6, scale: 0.97, filter: 'blur(6px)', transition: { duration: 0.16 } }}
+                    transition={{ duration: 0.32, ease: EASE_OUT }}
+                  >
+                    {entry.children.map((child, index) => (
+                      <Motion.button
+                        type="button"
+                        key={index}
+                        onClick={() => go(child)}
+                        initial={{ opacity: 0, x: -6 }}
+                        animate={{ opacity: 1, x: 0, transition: { delay: 0.03 * index, duration: 0.3, ease: EASE_OUT } }}
+                        className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[#3d362e] transition-colors hover:bg-white hover:text-[#1a1612]"
+                      >
+                        {child.name}
+                        <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-60" />
+                      </Motion.button>
+                    ))}
+                  </Motion.div>
+                )}
+              </AnimatePresence>
+            </div>)}
+          </div>
+        </LayoutGroup>
+
+        <div className="hidden shrink-0 items-center gap-2 xl:flex">
+          <button type="button" onClick={() => go({ view: 'login' })} className="min-h-11 rounded-full px-4 text-sm font-medium text-[#3d362e] transition-colors hover:text-[#1a1612]">Нэвтрэх</button>
+          <Magnetic strength={0.22}>
+            <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink !min-h-11">Хүсэлт гаргах <ArrowUpRight size={16} aria-hidden="true" /></button>
+          </Magnetic>
         </div>
-        <div className="hidden shrink-0 items-center gap-4 xl:flex">
-          <button type="button" onClick={() => go({ view: 'login' })} className={`rounded-lg px-2 py-3 text-sm text-white/80 hover:text-white ${focus}`}>Нэвтрэх</button>
-          <button type="button" onClick={() => go({ view: 'loan_request' })} className={`flex items-center gap-2 rounded-full bg-[#E6C879] px-5 py-3 text-sm font-semibold text-[#062842] transition hover:bg-[#F0D997] ${focus}`}>Хүсэлт гаргах <ArrowUpRight size={16} aria-hidden="true" /></button>
-        </div>
-        <button type="button" ref={toggleRef} onClick={() => { setOpenDropdown(null); setMobileMenuOpen(!mobileMenuOpen); }} aria-label={mobileMenuOpen ? 'Цэс хаах' : 'Цэс нээх'} aria-expanded={mobileMenuOpen} aria-controls="mobile-menu" className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/20 hover:bg-white/10 xl:hidden ${focus}`}>
-          {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+
+        <button type="button" ref={toggleRef} onClick={() => { setOpenDropdown(null); setMobileMenuOpen(!mobileMenuOpen); }} aria-label={mobileMenuOpen ? 'Цэс хаах' : 'Цэс нээх'} aria-expanded={mobileMenuOpen} aria-controls="mobile-menu" className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#1a1612] text-white xl:hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            <Motion.span key={mobileMenuOpen ? 'x' : 'menu'} initial={{ opacity: 0, rotate: -40, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 40, scale: 0.7 }} transition={{ duration: 0.2 }} className="grid place-items-center">
+              {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+            </Motion.span>
+          </AnimatePresence>
         </button>
-      </div>
-      {mobileMenuOpen && <div id="mobile-menu" className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/10 bg-[#062842] px-5 pb-8 pt-3 xl:hidden">
-        <div className="mx-auto max-w-xl">
-          {items.map(item => <div key={item.id} className="border-b border-white/10 py-2">
-            <button type="button" onClick={() => go(item)} className={`w-full rounded-lg px-3 py-3 text-left text-base font-medium hover:bg-white/5 ${focus}`}>{item.name}</button>
-            {item.children && <div className="mb-2 ml-3 border-l border-white/15 pl-3">
-              {item.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className={`block w-full rounded-lg px-3 py-2.5 text-left text-sm leading-relaxed text-white/65 hover:bg-white/5 hover:text-white ${focus}`}>{child.name}</button>)}
-            </div>}
-          </div>)}
-          <button type="button" onClick={() => go({ view: 'loan_request' })} className={`mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-[#E6C879] px-5 py-3.5 font-semibold text-[#062842] ${focus}`}>Хүсэлт гаргах <ArrowUpRight size={18} aria-hidden="true" /></button>
-          <button type="button" onClick={() => go({ view: 'login' })} className={`mt-3 w-full rounded-full px-5 py-3 text-sm text-white/80 hover:bg-white/5 ${focus}`}>Нэвтрэх</button>
-        </div>
-      </div>}
+      </Motion.div>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <Motion.div id="mobile-menu" key="mobile-menu" {...menuReveal} className="sc-glass-strong fixed inset-x-3 bottom-3 top-[84px] overflow-y-auto overscroll-contain rounded-[28px] px-4 pb-6 pt-4 xl:hidden">
+            <Motion.div className="mx-auto max-w-xl" initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: 0.045, delayChildren: 0.12 } } }}>
+              {items.map(entry => (
+                <Motion.div key={entry.id} className="border-b border-[#1a1612]/[0.08] py-1.5" variants={item}>
+                  <button type="button" onClick={() => go(entry)} className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-left text-[1.35rem] font-semibold tracking-tight text-[#1a1612] hover:bg-white/70">
+                    {entry.name}<ArrowUpRight size={18} aria-hidden="true" className="opacity-40" />
+                  </button>
+                  {entry.children && <div className="mb-2 ml-3 grid border-l border-[#1a1612]/10 pl-3">
+                    {entry.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className="min-h-11 w-full rounded-xl px-3 py-2 text-left text-[0.95rem] leading-snug text-[#6b6259] hover:bg-white/70 hover:text-[#1a1612]">{child.name}</button>)}
+                  </div>}
+                </Motion.div>
+              ))}
+              <Motion.div className="mt-6 grid gap-2" variants={item}>
+                <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink w-full">Хүсэлт гаргах <ArrowUpRight size={18} aria-hidden="true" /></button>
+                <button type="button" onClick={() => go({ view: 'login' })} className="sc-btn sc-btn-ghost w-full">Нэвтрэх</button>
+              </Motion.div>
+            </Motion.div>
+          </Motion.div>
+        )}
+      </AnimatePresence>
     </nav>
   );
 }
