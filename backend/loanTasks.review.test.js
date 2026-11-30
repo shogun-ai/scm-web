@@ -192,3 +192,14 @@ test('resolveSteps of default config yields file fields with accept arrays', () 
   assert.ok(files.length > 0);
   for (const f of files) assert.ok(Array.isArray(f.accept) && f.accept.length > 0, f.key);
 });
+
+test('email history exposes subject/outcome; recipient is masked unless the viewer may message applicants', () => {
+  const history = [{ _id: 'h1', at: NOW, type: 'email', actor: { name: 'Сараа' }, email: { template: 'applicant_doc_request', result: 'failed', subject: 'S', to: 'bold@example.mn' } }, { _id: 'h2', at: NOW, type: 'email', email: { template: 'applicant_ack', result: 'sent' } }];
+  const officer = { _id: 'o', role: 'employee', roles: ['loan_officer'] };
+  const masked = toTaskDetail(loan({ taskHistory: history }), officer, { now: NOW, perms: new Set() }).history;
+  assert.deepEqual([masked[0].email.to, masked[0].email.subject, masked[0].email.result, masked[0].actor.name], ['b***@example.mn', 'S', 'failed', 'Сараа']);
+  assert.equal(JSON.stringify(masked).includes('bold@'), false);
+  assert.equal(masked[1].email.to, '', 'legacy entry without recipient still renders');
+  assert.equal(toTaskDetail(loan({ taskHistory: history }), officer, { now: NOW, perms: new Set(['loan_requests.message']) }).history[0].email.to, 'bold@example.mn');
+  assert.equal(toTaskDetail(loan({ taskHistory: history }), admin, { now: NOW }).history[0].email.to, 'bold@example.mn');
+});

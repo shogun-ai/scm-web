@@ -1,10 +1,6 @@
-import GlassSheet from '../../theme/GlassSheet';
 import SafetyNoticesAdmin from '../../../SafetyNoticesAdmin';
 
-// Аюулгүй байдлын мэдээлэл. SafetyNoticesAdmin is a shared light component, so it keeps its own
-// palette inside a pearl sheet on the sky (amber edge light).
+// Аюулгүй байдлын мэдээлэл. Prism Sky panels render directly on the sky.
 export default function CmsSafetySection({ token, uploadImage }) {
-  return <GlassSheet hue="amber">
-    <SafetyNoticesAdmin token={token} uploadImage={uploadImage} />
-  </GlassSheet>;
+  return <SafetyNoticesAdmin token={token} uploadImage={uploadImage} />;
 }

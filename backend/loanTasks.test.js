@@ -208,7 +208,7 @@ test('valid submission stores a task-v1 request and returns only the reference',
   await h.flush();
   assert.equal(h.calls.sent.length, 1);
   assert.equal(h.calls.sent[0].template, 'applicant_ack'); assert.equal(h.calls.sent[0].to, 'bold@example.mn');
-  assert.equal(h.calls.sent[0].replyTo, '', 'no assignee -> mailer falls back to MAIL_REPLY_TO');
+  assert.equal(h.calls.sent[0].replyTo, undefined, 'applicant mail never sets a staff replyTo');
   for (const pii of ['УБ90050112', 'Болд', '5000000']) assert.equal(h.calls.sent[0].text.includes(pii), false, pii);
   assert.equal(h.store[0].taskHistory.at(-1).type, 'email'); assert.equal(h.store[0].taskHistory.at(-1).email.result, 'sent');
 });
@@ -279,7 +279,7 @@ test('default assignee: active staff assigned + notified (D10 replyTo), inactive
   const staffMail = h.calls.sent.find(message => message.template === 'staff_assignment');
   assert.equal(staffMail.to, 'dorj@scm.mn');
   assert.equal(staffMail.text.includes('Бат'), false);
-  assert.equal(h.calls.sent.find(message => message.template === 'applicant_ack').replyTo, 'dorj@scm.mn');
+  assert.equal(h.calls.sent.find(message => message.template === 'applicant_ack').replyTo, undefined, 'no staff reply-to');
   h = harness({ configs: [activeConfig()], users: [{ ...otherOfficer, isActive: false }] });
   response = await submit(h, { body: { subProductId: 'live-promo' } });
   assert.equal(response.code, 201);
@@ -450,7 +450,7 @@ test('applicant upload link lifecycle (D7): hash-only storage, expiry, terminal 
   assert.equal(response.data.task.uploadLinks[0].active, true);
   await h.flush();
   const docMail = h.calls.sent.find(message => message.template === 'applicant_doc_request');
-  assert.equal(docMail.to, 'bold@example.mn'); assert.ok(docMail.text.includes(token)); assert.equal(docMail.replyTo, 'saraa@scm.mn', 'D10 reply-to assignee');
+  assert.equal(docMail.to, 'bold@example.mn'); assert.ok(docMail.text.includes(token)); assert.equal(docMail.replyTo, undefined, 'no staff reply-to'); assert.ok(docMail.text.includes('Энэ имэйлд хариу бичих шаардлагагүй, доорх товчоор материалаа илгээнэ үү.')); assert.ok(docMail.html.includes('Баримт оруулах'));
 
   response = await h.invoke('get', '/api/loan-tasks/upload/:token', { user: undefined, params: { token } });
   assert.equal(response.code, 200);
@@ -467,6 +467,12 @@ test('applicant upload link lifecycle (D7): hash-only storage, expiry, terminal 
   assert.equal(h.store[0].taskFiles[0].source, 'applicant_link'); assert.equal(h.store[0].taskFiles[0].fieldName, 'file_bank');
   await h.flush();
   assert.equal(h.calls.sent.at(-1).template, 'staff_applicant_upload'); assert.equal(h.calls.sent.at(-1).to, 'saraa@scm.mn');
+  assert.ok(h.calls.sent.at(-1).text.includes('SCM-2025-AAAAAA') && h.calls.sent.at(-1).text.includes('Дансны хуулга') && h.calls.sent.at(-1).text.includes('https://www.scm.mn/admin'));
+  const sentEntries = h.store[0].taskHistory.filter(item => item.type === 'email');
+  const docEntry = sentEntries.find(item => item.email.template === 'applicant_doc_request');
+  assert.equal(docEntry.actor.name, 'Сараа'); assert.equal(docEntry.email.to, 'bold@example.mn'); assert.equal(docEntry.email.result, 'sent'); assert.ok(docEntry.email.subject.includes('SCM-2025-AAAAAA'));
+  assert.equal(sentEntries.find(item => item.email.template === 'staff_applicant_upload').actor.system, true);
+  assert.equal(h.store[0].taskHistory.some(item => item.type === 'file_added' && item.items.includes('Дансны хуулга')), true);
 
   response = await h.invoke('get', '/api/loan-tasks/upload/:token', { user: undefined, params: { token: 'A'.repeat(43) } });
   assert.equal(response.code, 404); assert.equal(response.data.code, 'LINK_INVALID');
@@ -752,7 +758,7 @@ test('D15 message to applicant: template, reply-to notificationEmail, history, r
   assert.equal(response.code, 200, JSON.stringify(response.data));
   assert.deepEqual([response.data.ok, response.data.email], [true, { result: 'sent' }]);
   const mail = h.calls.sent[0];
-  assert.equal(mail.to, 'bold@example.mn'); assert.equal(mail.template, 'applicant_message'); assert.equal(mail.replyTo, 'saraa.notify@scm.mn');
+  assert.equal(mail.to, 'bold@example.mn'); assert.equal(mail.template, 'applicant_message'); assert.equal(mail.replyTo, undefined);
   assert.ok(mail.subject.endsWith('SCM-2025-AAAAAA')); assert.equal(mail.html.includes('<b>'), false);
   assert.equal(JSON.stringify(mail).includes('УБ90050112'), false);
   assert.equal(h.store[0].taskRevision, 1); assert.equal(h.store[0].status, 'studying', 'legacy status untouched'); assert.equal(h.store[0].workflowRevision, 5);
@@ -765,7 +771,7 @@ test('D15 message to applicant: template, reply-to notificationEmail, history, r
   assert.equal(response.code, 409); assert.equal(response.data.code, 'REVISION_CONFLICT'); assert.equal(h.calls.sent.length, 1);
   // Manager sending: reply-to stays the assignee's address.
   response = await h.invoke('post', '/api/loan-tasks/:id/message', { user: manager, params: { id: LOAN_ID }, body: { message: 'Менежерээс' } });
-  assert.equal(response.code, 200); assert.equal(h.calls.sent[1].replyTo, 'saraa.notify@scm.mn'); assert.equal(h.store[0].taskRevision, 2);
+  assert.equal(response.code, 200); assert.equal(h.calls.sent[1].replyTo, undefined); assert.equal(h.store[0].taskRevision, 2);
   // Terminal tasks may still be messaged.
   response = await h.invoke('post', '/api/loan-tasks/:id/actions', { params: { id: LOAN_ID }, body: { type: 'status', to: 'rejected', note: 'Шаардлага хангаагүй', expectedRevision: 2 } });
   assert.equal(response.code, 200, JSON.stringify(response.data));
@@ -801,7 +807,7 @@ test('D15 staff notification email prefers notificationEmail over login email', 
   assert.equal(response.code, 201, JSON.stringify(response.data));
   await h.flush();
   assert.equal(h.calls.sent.find(message => message.template === 'staff_assignment').to, 'notify@scm.mn');
-  assert.equal(h.calls.sent.find(message => message.template === 'applicant_ack').replyTo, 'notify@scm.mn');
+  assert.equal(h.calls.sent.find(message => message.template === 'applicant_ack').replyTo, undefined);
   const plain = harness({ configs: [activeConfig({ defaultAssigneeId: OTHER_ID })], users: [otherOfficer] });
   await submit(plain);
   await plain.flush();
@@ -1190,4 +1196,39 @@ test('rejection emails the applicant with the reason; resolved sends nothing', a
   assert.equal(response.code, 200);
   await h.flush();
   assert.equal(h.calls.sent.length, 0, 'resolved sends no applicant email');
+});
+
+test('unassigned request: customer upload notifies the company notify address (MAIL_REPLY_TO) and a history entry records it', async () => {
+  const h = harness({ env: { LOAN_TASKS_ENABLED: 'true', MAIL_REPLY_TO: 'info@scm.mn' }, loans: [legacyLoan({ status: 'studying', email: 'bold@example.mn', assignee: undefined })], users: [otherOfficer, { ...officer, email: 'saraa@scm.mn', isActive: true }] });
+  let response = await h.invoke('post', '/api/loan-tasks/:id/doc-request', { user: manager, params: { id: LOAN_ID }, body: { items: [{ key: 'bank_statement' }] } });
+  assert.equal(response.code, 200, JSON.stringify(response.data));
+  const token = new URL(response.data.uploadUrl).searchParams.get('upload');
+  await h.flush();
+  const docMail = h.calls.sent.find(message => message.template === 'applicant_doc_request');
+  assert.equal(docMail.replyTo, undefined);
+  response = await h.invoke('post', '/api/loan-tasks/upload/:token', { user: undefined, params: { token }, files: [pdfFile('bank_statement')] });
+  assert.equal(response.code, 200, JSON.stringify(response.data));
+  await h.flush();
+  const notice = h.calls.sent.find(message => message.template === 'staff_applicant_upload');
+  assert.equal(notice.to, 'info@scm.mn'); assert.ok(notice.text.includes('Дансны хуулга'));
+  const docEntry = h.store[0].taskHistory.find(item => item.type === 'email' && item.email.template === 'applicant_doc_request');
+  assert.equal(docEntry.actor.name, 'Менежер');
+  // Without MAIL_REPLY_TO and without an assignee nothing is sent.
+  const quiet = harness({ loans: [legacyLoan({ status: 'studying', email: 'bold@example.mn', assignee: undefined })] });
+  response = await quiet.invoke('post', '/api/loan-tasks/:id/doc-request', { user: manager, params: { id: LOAN_ID }, body: { items: [{ key: 'bank_statement' }] } });
+  const quietToken = new URL(response.data.uploadUrl).searchParams.get('upload');
+  await quiet.invoke('post', '/api/loan-tasks/upload/:token', { user: undefined, params: { token: quietToken }, files: [pdfFile('bank_statement')] });
+  await quiet.flush();
+  assert.equal(quiet.calls.sent.some(message => message.template === 'staff_applicant_upload'), false);
+});
+
+test('rejection email records the acting staff member and has no staff reply-to', async () => {
+  const h = harness({ loans: [legacyLoan({ status: 'studying', email: 'bold@example.mn' })], users: [otherOfficer, { ...officer, email: 'saraa@scm.mn', isActive: true }] });
+  const response = await h.invoke('post', '/api/loan-tasks/:id/actions', { params: { id: LOAN_ID }, body: { type: 'status', to: 'rejected', note: 'Шаардлага хангаагүй', expectedRevision: 0 } });
+  assert.equal(response.code, 200, JSON.stringify(response.data));
+  await h.flush();
+  const mail = h.calls.sent.find(message => message.template === 'applicant_rejection');
+  assert.equal(mail.replyTo, undefined); assert.ok(mail.text.includes('Энэ имэйлд хариу бичих шаардлагагүй'));
+  const entry = h.store[0].taskHistory.find(item => item.type === 'email');
+  assert.equal(entry.actor.name, 'Сараа'); assert.equal(entry.email.to, 'bold@example.mn'); assert.equal(entry.email.result, 'sent'); assert.ok(entry.email.subject.length > 0);
 });

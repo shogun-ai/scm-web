@@ -28,7 +28,7 @@ const TaskHistorySchema = new Schema({
   items: { type: [String], default: undefined },
   assignee: { userId: String, name: String },
   actor: { userId: String, name: String, system: Boolean },
-  email: { template: String, result: String },
+  email: { template: String, result: String, subject: String, to: String },
 }, { _id: true });
 
 const TaskFileSchema = new Schema({
@@ -189,6 +189,11 @@ const LINK_UPLOAD_CAP = 30;
 
 const actorOf = user => ({ userId: String(user?._id || ''), name: String(user?.name || user?.email || 'Ажилтан'), system: false });
 const SYSTEM_ACTOR = { name: 'Систем', system: true };
+export const maskEmail = value => {
+  const [local = '', domain = ''] = String(value || '').split('@');
+  if (!domain) return '';
+  return `${local.slice(0, 1)}***@${domain}`;
+};
 const isAssigneeOf = (user, loan) => Boolean(loan?.assignee?.userId) && String(loan.assignee.userId) === String(user?._id || '');
 const revisionCondition = rev => (rev === 0 ? { taskRevision: { $in: [0, null] } } : { taskRevision: rev });
 const snapshotSteps = loan => (loan?.formVersion === 'task-v1' && Array.isArray(loan?.taskForm?.steps) ? loan.taskForm.steps : null);
@@ -309,6 +314,8 @@ export function toTaskDetail(loan, user, { now = new Date(), assigneeNotifyEmail
       fileName: file.fileName || '', mimeType: file.mimeType || '', size: file.size ?? null, url: isProxyableFile(file) ? fileProxyPath(loan._id, ref) : '', uploadedAt: file.uploadedAt || null,
     };
   };
+  // Recipient addresses are PII: full only for managers / staff allowed to message applicants, masked for everyone else.
+  const seeFullEmail = isRequestManager(user) || Boolean(perms?.has?.('loan_requests.message'));
   const steps = snapshotSteps(loan);
   const outcome = state.source === 'task'
     ? (loan.taskOutcome?.code ? { code: loan.taskOutcome.code, note: loan.taskOutcome.note || '', at: loan.taskOutcome.at || null, by: { name: loan.taskOutcome.by?.name || '' } } : null)
@@ -338,7 +345,7 @@ export function toTaskDetail(loan, user, { now = new Date(), assigneeNotifyEmail
       note: item.note || '', outcome: item.outcome || null, items: Array.isArray(item.items) ? item.items : [],
       assignee: item.assignee && item.assignee.userId !== undefined ? { userId: item.assignee.userId || '', name: item.assignee.name || '' } : null,
       actor: item.actor ? { name: item.actor.name || '', system: Boolean(item.actor.system) } : null,
-      email: item.email?.template ? { template: item.email.template, result: item.email.result || '' } : null,
+      email: item.email?.template ? { template: item.email.template, result: item.email.result || '', subject: item.email.subject || '', to: item.email.to ? (seeFullEmail ? item.email.to : maskEmail(item.email.to)) : '' } : null,
     })),
     uploadLinks: links.map(link => ({
       id: String(link._id || ''), items: (link.items || []).map(item => ({ key: item.key, label: item.label })), note: link.note || '',
@@ -569,19 +576,20 @@ export function registerLoanTaskRoutes({
   });
   const destroyAll = persisted => Promise.allSettled(persisted.map(file => cloudinary.uploader.destroy(file.publicId, { resource_type: 'raw', type: 'authenticated' })));
 
-  const recordEmail = async (loanId, template, result) => {
+  const recordEmail = async (loanId, template, result, { subject = '', to = '', actor = SYSTEM_ACTOR } = {}) => {
     try {
-      await LoanRequest.updateOne({ _id: loanId }, { $push: { taskHistory: { at: now(), type: 'email', email: { template, result }, actor: SYSTEM_ACTOR } } });
+      await LoanRequest.updateOne({ _id: loanId }, { $push: { taskHistory: { at: now(), type: 'email', email: { template, result, subject: String(subject || '').slice(0, 200), to: String(to || '').slice(0, 200) }, actor } } });
     } catch { logger.error?.('[loan-tasks] email history write failed'); }
   };
   // build() -> { to, subject, text, html, template, reference } | null. Never affects the HTTP response.
-  const deliver = (loanId, build) => {
+  // Applicant-facing mail never sets replyTo: it goes from the company noreply address (mailer falls back to MAIL_REPLY_TO if configured).
+  const deliver = (loanId, build, actor = SYSTEM_ACTOR) => {
     schedule(async () => {
       try {
         const message = await build();
         if (!message) return;
         const outcome = message.to && mailer?.send ? await mailer.send(message) : { result: 'skipped' };
-        await recordEmail(loanId, message.template, outcome?.result || 'failed');
+        await recordEmail(loanId, message.template, outcome?.result || 'failed', { subject: message.subject, to: message.to, actor });
       } catch { logger.error?.('[loan-tasks] email pipeline failed'); }
     });
   };
@@ -783,7 +791,7 @@ export function registerLoanTaskRoutes({
 
         const reference = loan.applicationReference;
         const context = { reference, productName, subProductName: sub?.name || '' };
-        if (answers.value.email) deliver(loan._id, async () => ({ to: answers.value.email, reference, replyTo: assignee ? await staffEmail(assignee.userId) : '', ...emails.applicantAcknowledgement({ ...context, companyPhone: await companyPhone() }) }));
+        if (answers.value.email) deliver(loan._id, async () => ({ to: answers.value.email, reference, ...emails.applicantAcknowledgement({ ...context, companyPhone: await companyPhone() }) }));
         if (assignee) deliver(loan._id, async () => ({ to: await staffEmail(assignee.userId), reference, ...emails.staffAssignment({ ...context, adminUrl: adminUrl() }) }));
         else notifyUnassigned(loan._id, context);
         if (env.LOAN_TASKS_AI_AUTOMATION === 'true' && typeof automate === 'function') automate(loan._id);
@@ -866,9 +874,12 @@ export function registerLoanTaskRoutes({
         saved = true;
         res.json({ uploaded: entries.length, items: linkItems(updated, (updated.taskUploadLinks || []).find(item => String(item._id) === String(link._id)) || link) });
         const reference = loan.applicationReference || '';
-        if (loan.assignee?.userId) {
-          deliver(loan._id, async () => ({ to: await staffEmail(loan.assignee.userId), reference, ...emails.staffApplicantUpload({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', count: entries.length, adminUrl: adminUrl() }) }));
-        }
+        // Assignee gets the notice; unassigned (or assignee without an active email) falls back to the company notify address.
+        deliver(loan._id, async () => {
+          const to = (loan.assignee?.userId ? await staffEmail(String(loan.assignee.userId)) : '') || String(env.MAIL_REPLY_TO || '').trim();
+          if (!to || !isValidEmailAddress(to)) return null;
+          return { to, reference, ...emails.staffApplicantUpload({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', count: entries.length, files: labels, adminUrl: adminUrl() }) };
+        });
       } catch (error) {
         if (!saved) await destroyAll(persisted);
         if (!res.headersSent) fail(res, error);
@@ -1085,7 +1096,7 @@ export function registerLoanTaskRoutes({
       // Rejection always notifies the applicant with the required reason; resolved sends nothing.
       if (action.type === 'status' && action.to === 'rejected' && action.from !== 'rejected' && loan.email) {
         const reference = loan.applicationReference || '';
-        deliver(id, async () => ({ to: loan.email, reference, replyTo: await staffEmail(updated.assignee?.userId), ...emails.applicantRejection({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', reason: action.note, companyPhone: await companyPhone() }) }));
+        deliver(id, async () => ({ to: loan.email, reference, ...emails.applicantRejection({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', reason: action.note, companyPhone: await companyPhone() }) }), actor);
       }
     } catch (error) { fail(res, error); }
   });
@@ -1186,7 +1197,7 @@ export function registerLoanTaskRoutes({
       res.json({ uploadUrl, expiresAt, email: { result: loan.email && mailer?.enabled !== false && mailer?.send ? 'queued' : 'skipped' }, task: detail(updated, req) });
       if (loan.email) {
         const reference = loan.applicationReference || '';
-        deliver(id, async () => ({ to: loan.email, reference, replyTo: await staffEmail(loan.assignee?.userId), ...emails.applicantDocumentRequest({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', items: items.map(item => item.label), note, uploadUrl, expiresAt, companyPhone: await companyPhone() }) }));
+        deliver(id, async () => ({ to: loan.email, reference, ...emails.applicantDocumentRequest({ reference, productName: productNameOf(loan), subProductName: loan.taskForm?.subProductName || '', items: items.map(item => item.label), note, uploadUrl, expiresAt, companyPhone: await companyPhone() }) }), actor);
       }
     } catch (error) { fail(res, error); }
   });
@@ -1212,13 +1223,14 @@ export function registerLoanTaskRoutes({
       if (body.expectedRevision !== undefined && body.expectedRevision !== revision) throw new HttpError('Өөр хэрэглэгч өөрчилсөн байна. Дахин ачаална уу.', 409, { code: 'REVISION_CONFLICT' });
       const reference = loan.applicationReference || '';
       let result = 'failed';
+      let mail = { to, reference };
       try {
-        const mail = { to, reference, replyTo: (await staffEmail(loan.assignee?.userId)) || (await staffEmail(String(user._id))), ...emails.applicantMessage({ reference, message, companyPhone: await companyPhone() }) };
+        mail = { to, reference, ...emails.applicantMessage({ reference, message, companyPhone: await companyPhone() }) };
         const outcome = mailer?.send ? await mailer.send(mail) : { result: 'skipped' };
         result = outcome?.result || 'failed';
       } catch { logger.error?.('[loan-tasks] applicant message failed'); }
       const at = now();
-      const entry = { at, type: 'message', note: message, actor: actorOf(user), email: { template: 'applicant_message', result } };
+      const entry = { at, type: 'message', note: message, actor: actorOf(user), email: { template: 'applicant_message', result, subject: mail.subject || '', to } };
       const updated = await LoanRequest.findOneAndUpdate({ _id: id, ...scopeOf(req), ...revisionCondition(revision) }, { $set: { taskUpdatedAt: at }, $inc: { taskRevision: 1 }, $push: { taskHistory: { $each: [entry] } } }, { new: true, lean: true });
       if (!updated) throw new HttpError('Өөр хэрэглэгч өөрчилсөн байна. Дахин ачаална уу.', 409, { code: 'REVISION_CONFLICT' });
       await createLog(user, 'loan_task_message', `${id}: ${result}`);

@@ -20,29 +20,29 @@ export default function LoanAprSettingsEditor({ value, onChange }) {
   }
   const update = (key, next) => onChange({ ...settings, [key]: next });
   return (
-    <section aria-labelledby="apr-settings-heading" className="border-t border-slate-200 pt-6 space-y-5 text-slate-800 [color-scheme:light]">
-      <h4 id="apr-settings-heading" className="font-bold text-lg text-[#003B5C]">Зээлийн бодит өртгийн тохиргоо</h4>
+    <section aria-labelledby="apr-settings-heading" className="space-y-5 border-t border-white/[0.08] pt-6">
+      <h4 id="apr-settings-heading" className="text-[15px] font-semibold tracking-tight text-white md:text-base">Зээлийн бодит өртгийн тохиргоо</h4>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {settings.serviceFeeOptions.map((fee, index) => (
           <div key={index}>
-            <label htmlFor={`apr-fee-option-${index}`} className="block text-sm text-slate-600 mb-2">Шимтгэлийн сонголт {index + 1} (₮)</label>
+            <label htmlFor={`apr-fee-option-${index}`} className="adm-label mb-1.5 block">Шимтгэлийн сонголт {index + 1} (₮)</label>
             <input id={`apr-fee-option-${index}`} type="number" min="0" step="1" value={Number.isFinite(fee) ? fee : ''}
               onChange={event => update('serviceFeeOptions', settings.serviceFeeOptions.map((entry, i) => i === index ? (event.target.value === '' ? NaN : Number(event.target.value)) : entry))}
-              className="w-full p-3 bg-slate-50 border rounded-xl text-sm" />
+              className="adm-field w-full py-2.5 leading-relaxed" />
           </div>
         ))}
       </div>
       <div>
-        <label htmlFor="apr-default-insurance" className="block text-sm text-slate-600 mb-2">Даатгалын анхны дүн (₮)</label>
+        <label htmlFor="apr-default-insurance" className="adm-label mb-1.5 block">Даатгалын анхны дүн (₮)</label>
         <input id="apr-default-insurance" type="number" min="0" step="1" value={Number.isFinite(settings.defaultInsuranceCost) ? settings.defaultInsuranceCost : ''}
           onChange={event => update('defaultInsuranceCost', event.target.value === '' ? NaN : Number(event.target.value))}
-          className="w-full p-3 bg-slate-50 border rounded-xl text-sm" />
+          className="adm-field w-full py-2.5 leading-relaxed" />
       </div>
       {textFields.map(([key, label, rows]) => (
         <div key={key}>
-          <label htmlFor={`apr-config-${key}`} className="block text-sm text-slate-600 mb-2">{label}</label>
+          <label htmlFor={`apr-config-${key}`} className="adm-label mb-1.5 block">{label}</label>
           <textarea id={`apr-config-${key}`} rows={rows} value={settings[key]} onChange={event => update(key, event.target.value)}
-            className="w-full p-3 bg-slate-50 border rounded-xl text-sm" />
+            className="adm-field w-full py-2.5 leading-relaxed" />
         </div>
       ))}
     </section>

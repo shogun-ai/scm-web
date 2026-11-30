@@ -20,6 +20,11 @@ export function layout(lines, { link, linkLabel } = {}) {
 
 export const footer = companyPhone => ['', 'Асуух зүйл байвал энэ имэйлд хариу бичнэ үү.', ...(clean(companyPhone) ? [`Лавлах утас: ${clean(companyPhone)}`] : []), 'SCM — Солонго Капитал ББСБ'];
 
+// Applicant-facing loan emails are sent from the company noreply address: replies are not monitored.
+export const NO_REPLY_LINE = 'Энэ имэйлд хариу бичих шаардлагагүй.';
+export const NO_REPLY_UPLOAD_LINE = 'Энэ имэйлд хариу бичих шаардлагагүй, доорх товчоор материалаа илгээнэ үү.';
+export const applicantFooter = (companyPhone, line = NO_REPLY_LINE) => ['', line, ...(clean(companyPhone) ? [`Асуух зүйл байвал лавлах утсаар холбогдоно уу: ${clean(companyPhone)}`] : []), 'SCM — Солонго Капитал ББСБ'];
+
 export function applicantAcknowledgement({ reference, productName, subProductName, companyPhone } = {}) {
   const ref = clean(reference);
   return {
@@ -31,7 +36,7 @@ export function applicantAcknowledgement({ reference, productName, subProductNam
       `Хүсэлтийн дугаар: ${ref}`,
       `Бүтээгдэхүүн: ${productLine(productName, subProductName)}`,
       'Манай ажилтан ажлын 1-2 өдөрт тантай холбогдоно.',
-      ...footer(companyPhone),
+      ...applicantFooter(companyPhone),
     ]),
   };
 }
@@ -64,13 +69,14 @@ export function applicantDocumentRequest({ reference, productName, subProductNam
       ...labels.map(label => `• ${label}`),
       ...(staffNote.length ? ['', 'Ажилтны тайлбар:', ...staffNote, ''] : []),
       `Доорх холбоосоор баримтаа ${ubDateTime(expiresAt)} (Улаанбаатарын цаг)-аас өмнө оруулна уу. Холбоосыг бусдад дамжуулахгүй байхыг хүсье.`,
-      ...footer(companyPhone),
+      ...applicantFooter(companyPhone, NO_REPLY_UPLOAD_LINE),
     ], { link: clean(uploadUrl), linkLabel: 'Баримт оруулах' }),
   };
 }
 
-export function staffApplicantUpload({ reference, productName, subProductName, count, adminUrl } = {}) {
+export function staffApplicantUpload({ reference, productName, subProductName, count, adminUrl, files = [] } = {}) {
   const ref = clean(reference);
+  const names = (Array.isArray(files) ? files : []).map(clean).filter(Boolean).slice(0, 20);
   return {
     template: 'staff_applicant_upload',
     subject: `Харилцагч нэмэлт баримт орууллаа — ${ref}`,
@@ -78,6 +84,7 @@ export function staffApplicantUpload({ reference, productName, subProductName, c
       'Сайн байна уу,',
       `${ref} дугаартай хүсэлтэд харилцагч ${Number(count) || 0} файл орууллаа.`,
       `Бүтээгдэхүүн: ${productLine(productName, subProductName)}`,
+      ...(names.length ? ['Орууллсан баримт:', ...names.map(name => `• ${name}`)] : []),
     ], { link: clean(adminUrl), linkLabel: 'Админ хэсэгт нээх' }),
   };
 }
@@ -94,7 +101,7 @@ export function applicantMessage({ reference, message, companyPhone } = {}) {
       `Таны ${ref} дугаартай зээлийн хүсэлтийн талаар ажилтнаас мессеж ирлээ:`,
       '',
       ...lines,
-      ...footer(companyPhone),
+      ...applicantFooter(companyPhone),
     ]),
   };
 }
@@ -115,7 +122,7 @@ export function applicantRejection({ reference, productName, subProductName, rea
       ...lines,
       '',
       'Нөхцөл байдал өөрчлөгдвөл дахин хүсэлт гаргах боломжтой.',
-      ...footer(companyPhone),
+      ...applicantFooter(companyPhone),
     ]),
   };
 }

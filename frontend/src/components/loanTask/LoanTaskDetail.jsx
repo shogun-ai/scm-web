@@ -5,6 +5,7 @@ import { PRESET_WIDGETS } from '@shared/loanWidgets';
 import TaskField from './TaskField';
 import TaskStatusBadge from './TaskStatusBadge';
 import ChannelBadge from './ChannelBadge';
+import LoanTaskTimeline from './LoanTaskTimeline';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
 import SideDrawer from '../admin/ui/SideDrawer';
 import { deleteLoanRequest, errorMessage, fetchRejectionReasons, fetchTaskDetail, openLoanFile, postDocRequest, postTaskAction, postTaskFiles, postTaskMessage } from './api';
@@ -283,11 +284,8 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
           {allowed.uploadFiles && <div className="mt-5 space-y-2 rounded-xl border border-white/10 p-4"><p className="text-xs font-bold text-[#C5CEDC]">Файл нэмэх</p><label className="block text-xs font-semibold text-[#AEB9CC]">Хэсэг<select className={`${BOX} mt-1 min-h-11 w-full`} value={uploadKey} onChange={event => setUploadKey(event.target.value)}><option value="additional">Нэмэлт баримт</option>{fileFields.map(field => <option key={field.key} value={field.key}>{field.label}</option>)}</select></label><input type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-label="Нэмэх файл" onChange={event => setUploadFiles(Array.from(event.target.files || []).slice(0, 5))} className="block w-full text-xs file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:text-sm file:font-medium file:text-white text-[#C5CEDC]" /><button type="button" className={BTN} disabled={busy || !uploadFiles.length} onClick={doUpload}>Файл илгээх ({uploadFiles.length})</button></div>}
         </Section>
 
-        <Section title="Түүх">
-          {(!detail.history || detail.history.length === 0) ? <p className="text-sm text-[#AEB9CC]">{isLegacy ? `Хуучин урсгалын түүх бүртгэгдээгүй — хуучин төлөв: ${legacyLabel}` : 'Түүх алга.'}</p> : <ol className="space-y-3 border-l-2 border-white/10 pl-4">{[...detail.history].reverse().map((entry, index) => {
-            const chip = entry.email ? (EMAIL_CHIPS[entry.email.result] || EMAIL_CHIPS.skipped) : null;
-            return <li key={entry.id || index} className={`text-sm ${entry.type === 'message' ? 'rounded-xl border border-[#4CC6FF]/25 bg-[#4CC6FF]/10 p-3' : ''}`}><p className="text-xs text-[#AEB9CC]">{dt(entry.at)} · {entry.actor?.system ? 'Систем' : (entry.actor?.name || '—')}</p><p className="flex flex-wrap items-center gap-2 font-medium">{entry.type === 'message' && <Send size={14} className="text-[#A6E6FF]" aria-hidden="true" />}<span>{HISTORY_LABELS[entry.type] || entry.type}{entry.to ? `: ${TASK_STATUS_LABELS[entry.from] || entry.from || ''}${entry.from ? ' → ' : ''}${TASK_STATUS_LABELS[entry.to] || entry.to}` : ''}{entry.assignee?.name ? ` · ${entry.assignee.name}` : ''}{entry.outcome ? ` · ${TASK_OUTCOME_LABELS[entry.outcome?.code || entry.outcome] || ''}` : ''}</span>{chip && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${chip[1]}`}>{chip[0]}</span>}</p>{Array.isArray(entry.items) && entry.items.length > 0 && <p className="text-[#AEB9CC]">Хүссэн: {entry.items.join(', ')}</p>}{entry.note && <p className="whitespace-pre-wrap break-words text-[#C5CEDC]">{entry.note}</p>}</li>;
-          })}</ol>}
+        <Section title="Процесс">
+          <LoanTaskTimeline detail={detail} isLegacy={isLegacy} legacyLabel={legacyLabel} />
         </Section>
       </>}
 

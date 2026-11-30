@@ -2,9 +2,9 @@ import { Save } from 'lucide-react';
 import { LOAN_APR_CONFIG_KEY } from '../../../../../../shared/loanAprConfig.js';
 import LoanAprSettingsEditor from '../../../LoanAprSettingsEditor';
 import Button from '../../ui/Button';
-import { InlineNote, LightIsland, Panel } from './editorKit';
+import { InlineNote, Panel } from './editorKit';
 
-// Тооцоолуур. LoanAprSettingsEditor is a shared light component → rendered in a light island inside the same fieldset.
+// Тооцоолуур. LoanAprSettingsEditor is rendered directly inside the same fieldset (Prism Sky inputs).
 export default function CmsCalculatorSection({ cmsConfigStatus, cmsSaving, configEdits, fetchCMSData, saveBulkConfig, setConfigEdits, siteConfig }) {
   return <Panel className="max-w-3xl" title="Тооцоолуурын тохиргоо" description="Зээл болон итгэлцлийн тооцоолуурын параметрүүд. Хадгалсны дараа вэбсайт дээр автоматаар шинэчлэгдэнэ." bodyClassName="space-y-5">
     {cmsConfigStatus !== 'ready' && <InlineNote kind={cmsConfigStatus === 'error' ? 'err' : 'warn'} role="status" className="flex flex-wrap items-center gap-2">
@@ -22,10 +22,8 @@ export default function CmsCalculatorSection({ cmsConfigStatus, cmsSaving, confi
           </div>
         ))}
       </div>
-      <LightIsland>
-        <LoanAprSettingsEditor value={configEdits[LOAN_APR_CONFIG_KEY]}
-          onChange={value => setConfigEdits(previous => ({ ...previous, [LOAN_APR_CONFIG_KEY]: value }))} />
-      </LightIsland>
+      <LoanAprSettingsEditor value={configEdits[LOAN_APR_CONFIG_KEY]}
+        onChange={value => setConfigEdits(previous => ({ ...previous, [LOAN_APR_CONFIG_KEY]: value }))} />
     </fieldset>
     <div className="flex justify-end border-t border-white/[0.08] pt-4">
       <Button icon={<Save size={16} aria-hidden="true" />} busy={cmsSaving} onClick={() => saveBulkConfig('rates')} disabled={cmsSaving || cmsConfigStatus !== 'ready'}>{cmsSaving ? 'Хадгалж байна...' : 'Хадгалах'}</Button>

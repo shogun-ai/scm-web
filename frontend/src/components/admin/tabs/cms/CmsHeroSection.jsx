@@ -12,13 +12,10 @@ export default function CmsHeroSection({ cmsSaving, configEdits, saveBulkConfig,
     {['hero', 'about', 'financials', 'contact'].map(group => (
       <Panel key={group} title={GROUPS[group][0]} description={GROUPS[group][1]}>
         {group === 'hero' && (
-          // Shared light control (HeroSliderSettings) keeps its own light card.
-          <div className="text-slate-800 [color-scheme:light]">
-            <HeroSliderSettings
-              value={configEdits.hero_slider_interval ?? normalizeHeroSliderInterval(siteConfig.hero?.hero_slider_interval?.value)}
-              onChange={value => setConfigEdits(previous => ({ ...previous, hero_slider_interval: value }))}
-            />
-          </div>
+          <HeroSliderSettings
+            value={configEdits.hero_slider_interval ?? normalizeHeroSliderInterval(siteConfig.hero?.hero_slider_interval?.value)}
+            onChange={value => setConfigEdits(previous => ({ ...previous, hero_slider_interval: value }))}
+          />
         )}
         {Object.entries(siteConfig[group] || {}).filter(([key]) => key !== 'contact_image' && key !== 'hero_slider_interval').map(([key, obj]) => (
           <ConfigField key={key} label={obj.label} multiline={(obj.value?.length || 0) > 80} rows={3} value={configEdits[key] ?? obj.value ?? ''}

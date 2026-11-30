@@ -17,6 +17,7 @@
     "browser-image-compression": "^2.0.2",
     "lucide-react": "^0.562.0",
     "motion": "^14.14.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-helmet-async": "^2.0.5",
