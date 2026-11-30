@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import RollingNumber from '../design/RollingNumber';
-import { TrendingUp, ArrowLeft, PiggyBank, Coins, Info, Calendar } from 'lucide-react';
+import { TrendingUp, PiggyBank, Coins, Info, Calendar } from 'lucide-react';
 import { AnimatedIcon, ChevronIcon } from '../design/icons';
+import PageHero from '../design/PageHero';
 
 const TrustCalculator = ({ onBack }) => {
   // --- STATE ---
@@ -106,19 +107,10 @@ const TrustCalculator = ({ onBack }) => {
 
 
       {/* 2. HEADER */}
-      <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
-        <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Нүүр хуудас</button>
-        <span className="sc-kicker mb-5 flex">Хөрөнгө оруулалт</span>
-        <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
-           <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={TrendingUp} size="xl" stroke="tile" draw="inview" drawDelay={300} /></span> Итгэлцлийн тооцоолуур
-        </h1>
-        <p className="sc-lead mt-4 max-w-2xl text-base">
-            Таны мөнгө сар бүр хэрхэн өсөхийг тооцоолж үзээрэй.
-        </p>
-      </div>
+      <PageHero onBack={onBack} eyebrow="Хөрөнгө оруулалт" icon={TrendingUp} title="Итгэлцлийн тооцоолуур" description="Таны мөнгө сар бүр хэрхэн өсөхийг тооцоолж үзээрэй." />
 
       {/* 3. MAIN CONTENT */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-6">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 pt-8 md:px-6 md:pt-10">
         <div className="flex flex-col lg:flex-row gap-8">
             
             {/* LEFT: INPUTS */}
@@ -151,7 +143,7 @@ const TrustCalculator = ({ onBack }) => {
                                 type="text" 
                                 value={monthlyContribution}
                                 onChange={(e) => handleMoneyInput(e.target.value, setMonthlyContribution)}
-                                className="w-full p-4 bg-[color:var(--accent-wash)] border border-[color:var(--accent-line)] rounded-xl focus:outline-none focus:border-[color:var(--ink)] transition font-bold text-xl text-[color:var(--ink)]"
+                                className="w-full p-4 bg-[color:var(--accent-wash)] border border-[color:var(--accent-line)] rounded-xl focus:outline-none focus:border-[color:var(--cta)] transition font-bold text-xl text-[color:var(--ink)]"
                             />
                         </div>
 
@@ -163,13 +155,13 @@ const TrustCalculator = ({ onBack }) => {
                             <div className="grid grid-cols-2 gap-4">
                                 <button 
                                     onClick={() => setDuration(6)}
-                                    className={`p-3 rounded-xl border text-sm font-bold transition-all ${duration === 6 ? 'bg-[color:var(--ink)] text-white border-[color:var(--ink)] shadow-lg' : 'bg-white text-[color:var(--ink-3)] border-gray-200 hover:border-[color:var(--accent-ink)]'}`}
+                                    className={`p-3 rounded-xl border text-sm font-bold transition-all ${duration === 6 ? 'bg-[color:var(--cta)] text-white border-[color:var(--cta)] shadow-lg' : 'bg-white text-[color:var(--ink-3)] border-gray-200 hover:border-[color:var(--accent-ink)]'}`}
                                 >
                                     6 Сар
                                 </button>
                                 <button 
                                     onClick={() => setDuration(12)}
-                                    className={`p-3 rounded-xl border text-sm font-bold transition-all ${duration === 12 ? 'bg-[color:var(--ink)] text-white border-[color:var(--ink)] shadow-lg' : 'bg-white text-[color:var(--ink-3)] border-gray-200 hover:border-[color:var(--accent-ink)]'}`}
+                                    className={`p-3 rounded-xl border text-sm font-bold transition-all ${duration === 12 ? 'bg-[color:var(--cta)] text-white border-[color:var(--cta)] shadow-lg' : 'bg-white text-[color:var(--ink-3)] border-gray-200 hover:border-[color:var(--accent-ink)]'}`}
                                 >
                                     12 Сар
                                 </button>
@@ -266,7 +258,7 @@ const TrustCalculator = ({ onBack }) => {
                             Өсөлтийн график ({duration} сар)
                         </h3>
                         <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 bg-[color:var(--ink)] rounded-sm"></div>
+                            <div className="w-3 h-3 bg-[color:var(--cta)] rounded-sm"></div>
                             <span className="text-xs text-[color:var(--ink-3)]">Үндсэн дүн</span>
                             <div className="w-3 h-3 bg-[color:var(--accent)] rounded-sm ml-2"></div>
                             <span className="text-xs text-[color:var(--ink-3)]">Хүү</span>

@@ -2,7 +2,7 @@ import { motion as Motion } from 'motion/react';
 import { MapPin, Phone, Mail, ArrowUpRight, Facebook, MessageCircle } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
 import SectionTheme from '../design/SectionTheme';
-import logoColored from '../assets/logo-colored.png';
+import logoWhite from '../assets/logo-white.png';
 import { Magnetic, Reveal, TiltCard } from '../design/Interactive';
 import { staggerChild, staggerParent } from '../design/tokens';
 import { AnimatedIcon } from '../design/icons';
@@ -26,7 +26,7 @@ export default function ContactSection({ getSectionTheme }) {
       <SectionTheme theme={getSectionTheme?.('contact')} />
       <div className="sc-container">
         <Reveal y={30} amount={0.1}>
-          <div className="sc-on-dark relative overflow-hidden rounded-[34px] text-white shadow-[0_40px_90px_-40px_rgba(20,16,10,0.6)]">
+          <div className="sc-on-dark relative overflow-hidden rounded-[34px] text-white shadow-[0_40px_90px_-40px_rgb(var(--shadow-rgb)/0.6)]">
             <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
             <div className="relative grid gap-12 p-6 md:p-10 lg:grid-cols-[1.25fr_0.9fr] lg:gap-16 lg:p-14">
               <div>
@@ -63,7 +63,7 @@ export default function ContactSection({ getSectionTheme }) {
                   <p className="mb-7 text-sm leading-relaxed text-white/75">Зээлийн хүсэлтээ онлайнаар илгээх эсвэл итгэлцлийн үйлчилгээний талаар бидэнтэй холбогдоорой.</p>
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                     <Magnetic strength={0.18} className="w-full">
-                      <button type="button" onClick={() => navigateTo('loan_request')} className="sc-btn sc-btn-light w-full">Зээлийн хүсэлт илгээх <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button>
+                      <button type="button" onClick={() => navigateTo('loan_request')} className="sc-btn sc-btn-ink w-full">Зээлийн хүсэлт илгээх <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button>
                     </Magnetic>
                     <button type="button" onClick={() => navigateTo('trust_request')} className="sc-btn sc-btn-glass-dark w-full">Итгэлцлийн хүсэлт</button>
                   </div>
@@ -73,17 +73,17 @@ export default function ContactSection({ getSectionTheme }) {
           </div>
         </Reveal>
 
-        <footer className="sc-glass mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[color:var(--ink-3)] md:flex-row md:items-center md:justify-between md:px-7">
+        <footer className="sc-footer sc-dark mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[color:var(--ink-3)] md:flex-row md:items-center md:justify-between md:px-7">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <img src={logoColored} alt="Solongo Capital" className="h-8 w-auto" />
+            <img src={logoWhite} alt="Solongo Capital" className="h-8 w-auto" />
             <span>&copy; {new Date().getFullYear()} Солонго Капитал ББСБ</span>
             {cfg.license_number && <span>СЗХ лиценз: {cfg.license_number}</span>}
             {cfg.founded_year && <span>{cfg.founded_year} онд байгуулагдсан</span>}
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Нууцлалын бодлого</a>
-            <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Үйлчилгээний нөхцөл</a>
-            <button type="button" onClick={() => navigateTo('shogun_studio')} className="inline-flex min-h-11 items-center hover:text-[color:var(--ink)]">Website by ShogunAi Studio</button>
+            <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); navigateTo('privacy_policy'); }} className="inline-flex min-h-11 items-center ">Нууцлалын бодлого</a>
+            <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="inline-flex min-h-11 items-center ">Үйлчилгээний нөхцөл</a>
+            <button type="button" onClick={() => navigateTo('shogun_studio')} className="inline-flex min-h-11 items-center ">Website by ShogunAi Studio</button>
           </div>
         </footer>
       </div>

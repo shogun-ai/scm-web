@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import TaskField, { Reveal } from './TaskField';
 import FileCategoryCards from './FileCategoryCards';
+import PageHero from '../../design/PageHero';
 import { trackLead } from '../../utils/metaPixel';
 import { API_URL, errorMessage, fetchPublicProduct, submitPublicRequest } from './api';
 import { allFields, checkFileSelection, errorFor, hiddenKeys, isFileField, isVisible, pruneHidden, stepIndexForErrors, validateSteps, visibleSteps } from './taskFormUtils';
@@ -153,19 +154,19 @@ export default function TaskLoanForm({ product: initialProduct, subProductId = '
   const renderField = field => <Reveal key={field.key} animate={interacted}><TaskField field={field} value={raw[field.key]} error={errorFor(errors, field.key)} disabled={loading} onChange={change} files={files[field.key] || []} onAddFiles={addFiles} onRemoveFile={removeFile} /></Reveal>;
 
   const Wrapper = embedded ? 'div' : 'main';
-  const wrapperClass = embedded ? '' : 'sc-public-page min-h-screen bg-[#f7f8f6] pb-20 pt-28 text-[#102d43] md:pt-32';
+  const wrapperClass = embedded ? '' : 'sc-public-page min-h-screen bg-[#f7f8f6] pb-20 text-[#102d43]';
 
   return <Wrapper className={wrapperClass}>
-    <div className={embedded ? '' : 'mx-auto max-w-6xl px-5 md:px-8'}>
-      {!embedded && <button type="button" onClick={onBack} disabled={loading} className="mb-8 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600 hover:text-[#102d43]"><ArrowLeft size={17} aria-hidden="true" />Нүүр хуудас</button>}
+    {!embedded && <PageHero onBack={onBack} backDisabled={loading} eyebrow="Зээлийн хүсэлт" title={product.name} description={activeSub?.description || undefined}>{activeSub ? <p className="text-lg font-medium text-[color:var(--ink-2)] md:text-xl">{activeSub.name}</p> : null}</PageHero>}
+    <div className={embedded ? '' : 'mx-auto max-w-6xl px-5 pt-8 md:px-8 md:pt-10'}>
       {reference ? <section ref={successRef} tabIndex={-1} className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 text-center md:p-12" role="status">
-        <CheckCircle2 size={48} className="mx-auto mb-6 text-emerald-700" aria-hidden="true" /><h1 className="text-3xl font-semibold">Хүсэлт бүртгэгдлээ</h1>
+        <CheckCircle2 size={48} className="mx-auto mb-6 text-emerald-700" aria-hidden="true" /><h2 className="text-3xl font-semibold">Хүсэлт бүртгэгдлээ</h2>
         <p className="mt-4 text-base leading-relaxed text-slate-600">Таны хүсэлт, хавсаргасан баримтууд бүртгэгдсэн. Ажилтан судалж, шаардлагатай нэмэлт мэдээллийн талаар тантай холбогдоно.</p>
         <p className="mt-7 rounded-xl bg-slate-50 p-4 text-sm">Хүсэлтийн дугаар <strong className="mt-2 block text-lg font-semibold tracking-wide">{reference}</strong></p>
         {String(raw.email || '').trim() && <p className="mt-4 text-sm text-slate-600">Баталгаажуулах имэйл илгээх болно.</p>}
         {onBack && <button type="button" onClick={onBack} className="mt-8 rounded-xl bg-[#102d43] px-6 py-3 font-medium text-white">Нүүр хуудас руу буцах</button>}
       </section> : <>
-        <div className="mb-10 max-w-3xl"><p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#806735]">ЗЭЭЛИЙН ХҮСЭЛТ</p><h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{product.name}{activeSub ? <span className="mt-1 block text-xl font-medium text-slate-600 md:text-2xl">{activeSub.name}</span> : null}</h1>{activeSub?.description && <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600">{activeSub.description}</p>}</div>
+        {embedded && <div className="mb-10 max-w-3xl"><p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#806735]">ЗЭЭЛИЙН ХҮСЭЛТ</p><h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{product.name}{activeSub ? <span className="mt-1 block text-xl font-medium text-slate-600 md:text-2xl">{activeSub.name}</span> : null}</h1>{activeSub?.description && <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600">{activeSub.description}</p>}</div>}
         {preview && <p role="note" className="mb-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Урьдчилан харах горим — хүсэлт илгээгдэхгүй.</p>}
         {selected === null ? <section aria-labelledby="sub-pick" className="rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
           <h2 id="sub-pick" className="mb-2 text-xl font-semibold">Хөтөлбөр сонгох</h2>

@@ -1,0 +1,2273 @@
+{
+  "base": "http://127.0.0.1:5191",
+  "checkedAt": "2026-11-30T06:11:52.754Z",
+  "pages": [
+    {
+      "route": "/",
+      "mobile": false,
+      "theme": "ember",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#c9462c",
+        "accent": "#e5583f",
+        "paper": "#f5ede4",
+        "ink": "#1a1612"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(201, 70, 44)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(26, 22, 18)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(26, 22, 18)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(43, 27, 19) 0%, rgb(23, 18, 14) 52%, rgb(15, 12, 10) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(43, 27, 19) 0%, rgb(23, 18, 14) 52%, rgb(15, 12, 10) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(26, 22, 18)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(26, 22, 18)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(26, 22, 18)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1660,
+          "left": 766
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 477,
+          "left": -257
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 164,
+          "left": -797
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        }
+      ],
+      "ctaContrast": 4.777140897191907
+    },
+    {
+      "route": "/",
+      "mobile": false,
+      "theme": "sky",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 52%, rgb(8, 13, 20) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 52%, rgb(8, 13, 20) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1660,
+          "left": 767
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 477,
+          "left": -257
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 164,
+          "left": -797
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/",
+      "mobile": false,
+      "theme": "ocean",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#157e89",
+        "accent": "#1f9aa8",
+        "paper": "#e8f3f3",
+        "ink": "#101a1c"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(21, 126, 137)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(16, 26, 28)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(16, 26, 28)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(14, 58, 64) 0%, rgb(10, 29, 32) 52%, rgb(6, 16, 18) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(14, 58, 64) 0%, rgb(10, 29, 32) 52%, rgb(6, 16, 18) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(16, 26, 28)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(16, 26, 28)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(16, 26, 28)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1660,
+          "left": 767
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 477,
+          "left": -257
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 164,
+          "left": -797
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        }
+      ],
+      "ctaContrast": 4.797306668177606
+    },
+    {
+      "route": "/",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(17, 26, 21)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(17, 26, 21)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 52%, rgb(6, 16, 11) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 52%, rgb(6, 16, 11) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(17, 26, 21)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(17, 26, 21)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(17, 26, 21)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1660,
+          "left": 767
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 477,
+          "left": -257
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 164,
+          "left": -797
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(21, 19, 31)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(21, 19, 31)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 52%, rgb(11, 10, 22) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 52%, rgb(11, 10, 22) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(21, 19, 31)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(21, 19, 31)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(21, 19, 31)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1660,
+          "left": 767
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 477,
+          "left": -257
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 164,
+          "left": -797
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 1501,
+          "left": -37
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/loan-request",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Зээлийн хүсэлт",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "svg",
+          "class": "lucide lucide-credit-card sc-ai  sc-cf-art-icon sc-cf-art-icon--photo",
+          "right": 1479,
+          "left": 1330
+        },
+        {
+          "tag": "rect",
+          "class": "",
+          "right": 1465,
+          "left": 1342
+        },
+        {
+          "tag": "line",
+          "class": "",
+          "right": 1465,
+          "left": 1342
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/calculator",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Зээлийн тооцоолуур",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 356,
+          "left": -195
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1502,
+          "left": 609
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/products/biz_loan",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Бизнесийн зээл",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "none",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/financials",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Санхүүгийн тайлангууд",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -195
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/loan-request",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Зээлийн хүсэлт",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-art-beam",
+          "right": 1452,
+          "left": 1064
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 1458,
+          "left": 1231
+        },
+        {
+          "tag": "svg",
+          "class": "lucide lucide-credit-card sc-ai  sc-cf-art-icon sc-cf-art-icon--photo",
+          "right": 1479,
+          "left": 1330
+        },
+        {
+          "tag": "rect",
+          "class": "",
+          "right": 1465,
+          "left": 1342
+        },
+        {
+          "tag": "line",
+          "class": "",
+          "right": 1465,
+          "left": 1342
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/calculator",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Зээлийн тооцоолуур",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -195
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1502,
+          "left": 609
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/products/biz_loan",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Бизнесийн зээл",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "none",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/financials",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Санхүүгийн тайлангууд",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -195
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/news/qa-published",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Санхүүгийн төлөвлөлт: дараагийн алхам",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 356,
+          "left": -195
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/news/qa-missing",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Мэдээ олдсонгүй",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 356,
+          "left": -195
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/news/qa-error",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Мэдээ ачааллах боломжгүй байна",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 356,
+          "left": -195
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/loan-request?upload=qa-ready",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Нэмэлт баримт оруулах",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/loan-request?upload=qa-invalid",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Нэмэлт баримт оруулах",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/loan-request?upload=qa-error",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Нэмэлт баримт оруулах",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/trust-request?upload=qa-ready",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Нэмэлт материал оруулах",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/loan-request?product=biz_loan",
+      "mobile": false,
+      "theme": "emerald",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Шалгалтын бизнесийн зээл",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(15, 58, 38) 0%, rgb(10, 29, 20) 50%, rgb(6, 16, 11) 100%)",
+      "tokens": {
+        "cta": "#178257",
+        "accent": "#1f9d6b",
+        "paper": "#e9f3ec",
+        "ink": "#111a15"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(23, 130, 87)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1603,
+          "left": 825
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 355,
+          "left": -197
+        }
+      ],
+      "ctaContrast": 4.808673909736445
+    },
+    {
+      "route": "/onboarding",
+      "mobile": false,
+      "theme": "royal",
+      "surface": "public",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "overflow": false,
+      "h1": "Харилцагчаар бүртгүүлэх",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "none",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 1584,
+          "left": 922
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 403,
+          "left": -202
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 1550,
+          "left": 657
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    },
+    {
+      "route": "/",
+      "mobile": true,
+      "theme": "sky",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "БизнесийнӨсөлтийгДэмжинэ",
+      "h1Count": 1,
+      "pageHero": false,
+      "heroBackground": null,
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [
+        {
+          "id": "home",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "products",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "how",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 52%, rgb(8, 13, 20) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "financials",
+          "bg": "radial-gradient(120% 90% at 85% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 52%, rgb(8, 13, 20) 100%)",
+          "color": "rgb(246, 247, 249)",
+          "dark": true
+        },
+        {
+          "id": "governance",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "faq",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        },
+        {
+          "id": "contact",
+          "bg": "none",
+          "color": "rgb(18, 24, 33)",
+          "dark": false
+        }
+      ],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 442,
+          "left": 200
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 136,
+          "left": -62
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-sweep",
+          "right": 200,
+          "left": -350
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 399,
+          "left": -2
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 399,
+          "left": -2
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 477,
+          "left": 255
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/loan-request",
+      "mobile": true,
+      "theme": "sky",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "Зээлийн хүсэлт",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 50%, rgb(8, 13, 20) 100%)",
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 427,
+          "left": 216
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 103,
+          "left": -46
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "svg",
+          "class": "lucide lucide-car sc-ai  sc-cf-art-icon sc-cf-art-icon--photo",
+          "right": 496,
+          "left": 354
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 483,
+          "left": 366
+        },
+        {
+          "tag": "circle",
+          "class": "",
+          "right": 406,
+          "left": 383
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/calculator",
+      "mobile": true,
+      "theme": "sky",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "Зээлийн тооцоолуур",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 50%, rgb(8, 13, 20) 100%)",
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 427,
+          "left": 216
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 104,
+          "left": -46
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 436,
+          "left": 194
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/products/biz_loan",
+      "mobile": true,
+      "theme": "sky",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "Бизнесийн зээл",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "none",
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 436,
+          "left": 194
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/financials",
+      "mobile": true,
+      "theme": "sky",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "Санхүүгийн тайлангууд",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(18, 48, 77) 0%, rgb(13, 24, 38) 50%, rgb(8, 13, 20) 100%)",
+      "tokens": {
+        "cta": "#2b76b9",
+        "accent": "#3b8fd9",
+        "paper": "#eaf1fa",
+        "ink": "#121821"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(43, 118, 185)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 427,
+          "left": 216
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 104,
+          "left": -46
+        }
+      ],
+      "ctaContrast": 4.778539588144382
+    },
+    {
+      "route": "/loan-request",
+      "mobile": true,
+      "theme": "royal",
+      "surface": "public",
+      "width": 390,
+      "scrollWidth": 390,
+      "overflow": false,
+      "h1": "Зээлийн хүсэлт",
+      "h1Count": 1,
+      "pageHero": true,
+      "heroBackground": "radial-gradient(120% 90% at 80% 0%, rgb(42, 33, 96) 0%, rgb(21, 18, 42) 50%, rgb(11, 10, 22) 100%)",
+      "tokens": {
+        "cta": "#6d5ce8",
+        "accent": "#6d5ce8",
+        "paper": "#efedfa",
+        "ink": "#15131f"
+      },
+      "cta": {
+        "text": "Хүсэлт гаргах ",
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(109, 92, 232)"
+      },
+      "sections": [],
+      "over": [
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-apricot",
+          "right": 429,
+          "left": 250
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-glow sc-glow-mist",
+          "right": 109,
+          "left": -55
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-aura",
+          "right": 633,
+          "left": -87
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-a",
+          "right": 427,
+          "left": 216
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-hero-art-pool sc-hero-art-pool-b",
+          "right": 103,
+          "left": -46
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-card sc-ai-host ",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "IMG",
+          "class": "sc-cf-img",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-tint",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "DIV",
+          "class": "sc-cf-img-scrim",
+          "right": 477,
+          "left": 255
+        },
+        {
+          "tag": "svg",
+          "class": "lucide lucide-car sc-ai  sc-cf-art-icon sc-cf-art-icon--photo",
+          "right": 496,
+          "left": 354
+        },
+        {
+          "tag": "path",
+          "class": "",
+          "right": 483,
+          "left": 366
+        },
+        {
+          "tag": "circle",
+          "class": "",
+          "right": 406,
+          "left": 383
+        }
+      ],
+      "ctaContrast": 4.831651988326566
+    }
+  ],
+  "blockedWrites": [],
+  "unhandledApis": [],
+  "errors": [],
+  "warnings": [],
+  "regressions": {
+    "taskFormName": true,
+    "taskFormSelection": true,
+    "calculatorMethod": true,
+    "calculatorAmount": true,
+    "calculatorSchedule": true,
+    "faqToggle": true,
+    "faqKeyboard": true,
+    "focusOutline": {
+      "style": "solid",
+      "width": "2px",
+      "color": "rgb(75, 60, 196)"
+    },
+    "previewNavigation": true,
+    "previewBack": true,
+    "formCheckbox": "No checkbox in initial step",
+    "loginInputs": 2
+  },
+  "adminCssIsolation": {
+    "method": "CSS root scope simulation; no admin authentication",
+    "ember": {
+      "font": "Montserrat, Arial, Helvetica, sans-serif",
+      "bg": "radial-gradient(circle at 0% 0%, rgba(0, 166, 81, 0.16), rgba(0, 0, 0, 0) 448px), linear-gradient(135deg, rgb(4, 22, 33), rgb(6, 40, 66))"
+    },
+    "royal": {
+      "font": "Montserrat, Arial, Helvetica, sans-serif",
+      "bg": "radial-gradient(circle at 0% 0%, rgba(0, 166, 81, 0.16), rgba(0, 0, 0, 0) 448px), linear-gradient(135deg, rgb(4, 22, 33), rgb(6, 40, 66))"
+    },
+    "same": true
+  },
+  "additionalRoutes": [
+    {
+      "route": "/trust-request",
+      "overflow": false,
+      "hero": true,
+      "h1": "Итгэлцлийн хүсэлт"
+    },
+    {
+      "route": "/trust-calculator",
+      "overflow": false,
+      "hero": true,
+      "h1": "Итгэлцлийн тооцоолуур"
+    },
+    {
+      "route": "/privacy-policy",
+      "overflow": false,
+      "hero": true,
+      "h1": "Нууцлалын бодлого"
+    },
+    {
+      "route": "/terms",
+      "overflow": false,
+      "hero": true,
+      "h1": "Үйлчилгээний нөхцөл"
+    },
+    {
+      "route": "/policies",
+      "overflow": false,
+      "hero": true,
+      "h1": "Байгууллагын бодлого журам"
+    },
+    {
+      "route": "/news",
+      "overflow": false,
+      "hero": true,
+      "h1": "Мэдээ, мэдээлэл"
+    }
+  ],
+  "pass": true
+}

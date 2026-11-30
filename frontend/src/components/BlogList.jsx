@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion as Motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, GraduationCap, Newspaper } from 'lucide-react';
+import { ArrowUpRight, GraduationCap, Newspaper } from 'lucide-react';
+import PageHero from '../design/PageHero';
 import { AnimatedIcon } from '../design/icons';
 import { TiltCard } from '../design/Interactive';
 import { staggerChild, staggerParent } from '../design/tokens';
@@ -33,50 +34,43 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
     const { status, posts, retry } = useNews();
     const { navigateTo } = useAppContext();
     const [filter, setFilter] = useState('all');
-    const containerClass = embedded ? 'w-full' : 'sc-container pb-24 pt-36 md:pt-40';
     const visible = useMemo(() => {
         const filtered = embedded || filter === 'all' ? posts : posts.filter(post => post.type === filter);
         return limit ? filtered.slice(0, limit) : filtered;
     }, [posts, filter, limit, embedded]);
     const present = useMemo(() => new Set(posts.map(post => post.type)), [posts]);
 
-    const header = !embedded && (
-        <div className="mb-10">
-            {onBack && (
-                <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]">
-                    <AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Буцах
-                </button>
-            )}
-            <span className="sc-kicker mb-5">Мэдээ ба боловсрол</span>
-            <h1 className="sc-h2 sc-ink-gradient pb-1">Мэдээ, мэдээлэл</h1>
-            {posts.length > 0 && present.size > 1 && (
-                <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Мэдээг төрлөөр шүүх">
-                    {FILTERS.filter(item => item.id === 'all' || present.has(item.id)).map(item => (
-                        <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}
-                            className={`sc-btn min-h-11 ${filter === item.id ? 'sc-btn-ink' : 'sc-btn-ghost'}`}>{item.label}</button>
-                    ))}
-                </div>
-            )}
+    const filters = posts.length > 0 && present.size > 1 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Мэдээг төрлөөр шүүх">
+            {FILTERS.filter(item => item.id === 'all' || present.has(item.id)).map(item => (
+                <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}
+                    className={`sc-btn min-h-11 ${filter === item.id ? 'sc-btn-ink' : 'sc-btn-ghost'}`}>{item.label}</button>
+            ))}
         </div>
     );
+    // Standalone list opens on the theme's dark page band; embedded (home) keeps the bare grid.
+    const shell = content => (embedded ? <div className="w-full">{content}</div> : (
+        <div className="sc-public-page min-h-screen pb-24">
+            <PageHero onBack={onBack} backLabel="Буцах" eyebrow="Мэдээ ба боловсрол" title="Мэдээ, мэдээлэл">{filters || null}</PageHero>
+            <div className="sc-container pt-8 md:pt-10">{content}</div>
+        </div>
+    ));
 
     if (status === 'loading') {
-        return (
-            <div className={containerClass}>
-                {header}
+        return shell(
+            <>
                 <p className="sr-only" aria-live="polite">Мэдээ ачааллаж байна...</p>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                     <NewsCardSkeleton />
                     <NewsCardSkeleton />
                     <NewsCardSkeleton />
                 </div>
-            </div>
+            </>
         );
     }
 
-    return (
-        <div className={containerClass}>
-            {header}
+    return shell(
+        <>
             {status === 'error' ? (
                 <div role="status" className="sc-glass rounded-[24px] px-6 py-8 text-[color:var(--ink-2)]"><p>Мэдээ ачааллах боломжгүй байна.</p><button type="button" onClick={retry} className="sc-btn sc-btn-ghost mt-4">Дахин оролдох</button></div>
             ) : visible.length === 0 ? (
@@ -122,7 +116,7 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
                     );
                 })}
             </Motion.div>
-        </div>
+        </>
     );
 };
 

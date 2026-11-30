@@ -167,7 +167,7 @@ const ProductDetailPage = () => {
                                             <h3 className="mb-5 text-lg font-semibold tracking-tight text-[color:var(--ink)]">Тавигдах шаардлага</h3>
                                             <ul className="space-y-3">
                                                 {(currentData.requirements || []).map((r, i) => (
-                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Check} size={12} stroke={2.2} draw="inview" drawDelay={i * 80} /></span> {r}</li>
+                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[color:var(--cta)] text-white"><AnimatedIcon icon={Check} size={12} stroke={2.2} draw="inview" drawDelay={i * 80} /></span> {r}</li>
                                                 ))}
                                             </ul>
                                         </div>
@@ -197,7 +197,7 @@ function Segmented({ options, value, onChange, layoutId, small = false }) {
                 {options.map(([key, label]) => (
                     <button key={key} type="button" role="tab" aria-selected={value === key} onClick={() => onChange(key)}
                         className={`relative flex-1 whitespace-nowrap rounded-full px-5 font-semibold transition-colors md:flex-none ${small ? 'min-h-10 text-xs' : 'min-h-11 text-sm'} ${value === key ? 'text-white' : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'}`}>
-                        {value === key && <Motion.span layoutId={`${layoutId}-pill`} className="absolute inset-0 rounded-full bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                        {value === key && <Motion.span layoutId={`${layoutId}-pill`} className="absolute inset-0 rounded-full bg-[color:var(--cta)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
                         <span className="relative">{label}</span>
                     </button>
                 ))}

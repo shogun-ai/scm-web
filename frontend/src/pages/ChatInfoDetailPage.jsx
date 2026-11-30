@@ -55,7 +55,7 @@ const ChatInfoDetailPage = () => {
                 )}
                 {sections.map(sectionItem => (
                     <section key={sectionItem.key} className="overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm">
-                        <div className="border-b border-slate-100 bg-[color:var(--ink)] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
+                        <div className="border-b border-slate-100 bg-[color:var(--cta)] px-4 py-3 text-sm font-bold text-white">{sectionItem.label}</div>
                         <div className="space-y-4 p-4">
                             {sectionItem.groups.map((group, groupIndex) => (
                                 <div key={`${sectionItem.key}-${groupIndex}`}>
@@ -63,7 +63,7 @@ const ChatInfoDetailPage = () => {
                                     <ul className="space-y-2">
                                         {group.items.map((item, index) => (
                                             <li key={index} className="flex gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm leading-relaxed text-slate-700">
-                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--ink)] text-xs font-bold text-white">{index + 1}</span>
+                                                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--cta)] text-xs font-bold text-white">{index + 1}</span>
                                                 <span>{item}</span>
                                             </li>
                                         ))}

@@ -1,0 +1,14 @@
+{
+  "themes": [],
+  "news": [],
+  "responsive": [],
+  "writes": [],
+  "errors": [],
+  "checks": {
+    "animationAndPause": true,
+    "offscreenPause": true,
+    "slideIsolation": true,
+    "reducedMotion": true
+  },
+  "pass": true
+}

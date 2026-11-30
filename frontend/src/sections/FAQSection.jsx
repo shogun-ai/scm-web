@@ -42,7 +42,7 @@ const FAQItem = ({ item, index, isOpen, onToggle }) => {
   const headingId = useId();
 
   return (
-    <div className={`overflow-hidden rounded-[22px] border transition-colors duration-300 ${isOpen ? 'border-white bg-white/85 shadow-[0_18px_40px_-24px_rgba(40,30,20,0.35)]' : 'border-white/60 bg-white/45 hover:bg-white/65'}`}>
+    <div className={`overflow-hidden rounded-[22px] border transition-colors duration-300 ${isOpen ? 'border-white bg-white/85 shadow-[0_18px_40px_-24px_rgb(var(--shadow-rgb)/0.3)]' : 'border-white/60 bg-white/45 hover:bg-white/65'}`}>
       <button
         id={headingId}
         type="button"
@@ -51,13 +51,13 @@ const FAQItem = ({ item, index, isOpen, onToggle }) => {
         aria-controls={answerId}
         className="flex w-full items-center gap-4 px-5 py-5 text-left md:px-6"
       >
-        <span className="w-6 shrink-0 text-xs font-semibold tabular-nums text-[color:var(--ink-3)]">{String(index + 1).padStart(2, '0')}</span>
+        <span className="sc-num w-6 shrink-0 text-xs font-semibold">{String(index + 1).padStart(2, '0')}</span>
         <span className="flex-1 text-base font-semibold leading-snug tracking-tight text-[color:var(--ink)] md:text-lg">
           {item.question}
         </span>
         <span
           aria-hidden="true"
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[color:var(--ink)] text-white' : 'bg-[rgb(var(--ink-rgb)/0.06)] text-[color:var(--ink)]'}`}
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[color:var(--cta)] text-white' : 'bg-[rgb(var(--ink-rgb)/0.06)] text-[color:var(--ink)]'}`}
         >
           <PlusMinusIcon open={isOpen} />
         </span>

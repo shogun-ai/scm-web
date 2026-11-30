@@ -47,6 +47,7 @@ import HowToApplySection from './sections/HowToApplySection';
 import Backdrop from './design/Backdrop';
 import PageTransition from './design/PageTransition';
 import SectionDock from './design/SectionDock';
+import QuickActions from './design/QuickActions';
 import IntroJourney from './design/intro/IntroJourney';
 import { resolveSiteTheme, SITE_THEMES } from './design/themes';
 import { useGlowTracking } from './design/glow';
@@ -108,7 +109,7 @@ const OrgCard = ({ title, role, variant = "glass", icon: Icon }) => {
   return (
     <div className={`${baseClasses} ${styleClasses}`}>
       {Icon && (
-        <div className={`mb-3 p-2.5 rounded-full ${isPrimary ? "bg-white/10 text-[color:var(--accent-soft)]" : "bg-[rgb(var(--ink-rgb)/0.05)] text-[#b23e27]"}`}>
+        <div className={`mb-3 p-2.5 rounded-full ${isPrimary ? "bg-white/10 text-[color:var(--accent-soft)]" : "bg-[rgb(var(--ink-rgb)/0.05)] text-[color:var(--accent-ink)]"}`}>
           <Icon size={22} strokeWidth={1.6} />
         </div>
       )}
@@ -376,7 +377,13 @@ function App() {
   // Default backdrop is fully generated (no photography); only an explicit CMS image theme adds a photo.
   const backdropImage = themeType === 'image' ? (themeImage || sectionThemeImages.home || null) : null;
   const backdropTint = themeType === 'color' && !SITE_THEMES.includes(themeColor) ? themeColor : null;
-  const siteTheme = resolveSiteTheme(cfg.theme_color);
+  // Keep an entry URL's preview theme while SPA navigation drops its query string.
+  // Without an override the current CMS value still determines the theme.
+  const [previewThemeSearch] = useState(() => {
+    const theme = new URLSearchParams(window.location.search).get('theme') || '';
+    return new URLSearchParams({ theme }).toString();
+  });
+  const siteTheme = resolveSiteTheme(cfg.theme_color, previewThemeSearch);
   const showAdmin = currentView === 'admin' && currentUser && authToken;
   // Public styles live under html[data-surface='public']; the admin panel gets the original global base back.
   useLayoutEffect(() => {
@@ -459,6 +466,7 @@ function App() {
             <BackButton onClick={() => navigateTo('home')} currentView={showGlobalBack ? currentView : 'home'} />
             <Navbar />
             {currentView === 'home' && <SectionDock />}
+            <QuickActions />
             {currentView === 'home' && <IntroJourney />}
 
             <div id="main-content" tabIndex={-1} className="sc-shell outline-none">

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion as Motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, GraduationCap, Info } from 'lucide-react';
+import { ArrowUpRight, GraduationCap, Info } from 'lucide-react';
 import { AnimatedIcon } from '../design/icons';
+import PageHero from '../design/PageHero';
 import { EASE_OUT } from '../design/tokens';
 import { useAppContext } from '../context/AppContext';
 import { fetchNewsDetail } from '../hooks/useNews';
@@ -25,16 +26,22 @@ const NewsDetailPage = () => {
     const loading = state.slug !== slug || state.status === 'loading';
     const item = !loading && state.status === 'done' ? state.item : null;
     const education = item?.type === 'education';
-    const back = (
-        <button type="button" onClick={() => navigateTo('blog_list')} className="sc-link mb-6 text-[color:var(--ink-3)]">
-            <AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Бүх мэдээ
-        </button>
-    );
-
     return (
-        <div className="sc-public-page relative min-h-screen px-4 pb-24 pt-32 md:px-6 md:pt-36">
-            <div className="mx-auto max-w-3xl">
-                {back}
+        <div className="sc-public-page relative min-h-screen pb-24">
+            <PageHero
+                onBack={() => navigateTo('blog_list')}
+                backLabel="Бүх мэдээ"
+                eyebrow={item ? typeLabel(item) : 'Солонго News'}
+                icon={education ? GraduationCap : undefined}
+                title={item?.title || (loading ? 'Мэдээ ачааллаж байна…' : state.status === 'notfound' ? 'Мэдээ олдсонгүй' : 'Мэдээ ачааллах боломжгүй байна')}
+                width="max-w-3xl"
+            >
+                {item && <p className="flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-[color:var(--ink-3)]">
+                    <time dateTime={item.publishedAt || undefined}>{dateOf(item.publishedAt)}</time>
+                    {item.category && !education && <><span aria-hidden="true">·</span><span>{item.category}</span></>}
+                </p>}
+            </PageHero>
+            <div className="mx-auto max-w-3xl px-4 pt-8 md:px-6 md:pt-10">
                 {loading && (
                     <div className="sc-glass-strong rounded-[32px] p-6 md:p-10" aria-busy="true">
                         <p className="sr-only" role="status">Мэдээ ачааллаж байна...</p>
@@ -63,16 +70,7 @@ const NewsDetailPage = () => {
                             </figure>
                         )}
                         <div className="p-6 md:p-10">
-                            <p className="sc-kicker mb-4">
-                                {education && <GraduationCap size={14} aria-hidden="true" />}
-                                {typeLabel(item)}
-                            </p>
-                            <h1 className="text-3xl font-semibold leading-tight tracking-[-0.03em] text-[color:var(--ink)] md:text-4xl">{item.title}</h1>
-                            <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm tabular-nums text-[color:var(--ink-3)]">
-                                <time dateTime={item.publishedAt || undefined}>{dateOf(item.publishedAt)}</time>
-                                {item.category && !education && <><span aria-hidden="true">·</span><span>{item.category}</span></>}
-                            </p>
-                            <p className="mt-6 text-lg leading-8 text-[color:var(--ink-2)]">{item.summary}</p>
+                            <p className="text-lg leading-8 text-[color:var(--ink-2)]">{item.summary}</p>
                             {education && item.body && (
                                 <div className="mt-6 space-y-5">
                                     {paragraphsOf(item.body).map((line, index) => (isHeadingLine(line)

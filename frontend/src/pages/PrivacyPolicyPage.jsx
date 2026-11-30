@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { ShieldCheck } from 'lucide-react';
 import { useAppContext } from '../context/AppContext';
+import PageHero from '../design/PageHero';
 
 const SECTIONS = [
   {
@@ -59,20 +60,9 @@ const PrivacyPolicyPage = () => {
       </Helmet>
 
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-6 pt-28 pb-24">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-3">
-          <span className="text-[color:var(--accent-ink)]">
-            <ShieldCheck size={36} strokeWidth={1.5} />
-          </span>
-          <span className="sc-kicker">Хууль, эрхзүй</span>
-        </div>
-        <h1 className="font-display font-semibold text-3xl md:text-5xl text-[color:var(--ink)] mb-3">
-          Нууцлалын бодлого
-        </h1>
-        <p className="text-slate-500 text-sm mb-12">
-          Сүүлд шинэчлэгдсэн: 2025 оны 01 сарын 01
-        </p>
+      <PageHero eyebrow="Хууль, эрхзүй" icon={ShieldCheck} title="Нууцлалын бодлого" description="Сүүлд шинэчлэгдсэн: 2025 оны 01 сарын 01" width="max-w-4xl" />
+
+      <div className="relative z-10 max-w-4xl mx-auto px-4 md:px-6 pt-8 md:pt-10 pb-24">
 
         {/* Sections */}
         <div className="space-y-6">

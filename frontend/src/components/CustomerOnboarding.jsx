@@ -157,7 +157,7 @@ const CustomerOnboarding = ({ onBack }) => {
     }
   };
 
-  const control = (field) => `w-full rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-[color:var(--ink)] outline-none transition focus:border-[color:var(--ink)] focus:ring-4 focus:ring-[rgb(var(--ink-rgb)/0.1)] ${errors[field] ? 'border-red-300 bg-red-50' : 'border-slate-200'}`;
+  const control = (field) => `w-full rounded-xl border bg-white px-4 py-3 text-sm font-semibold text-[color:var(--ink)] outline-none transition focus:border-[color:var(--cta)] focus:ring-4 focus:ring-[rgb(var(--accent-rgb)/0.2)] ${errors[field] ? 'border-red-300 bg-red-50' : 'border-slate-200'}`;
 
   return (
     <div className="sc-public-page min-h-screen px-3 pt-24 font-sans text-[color:var(--ink)]">
@@ -186,7 +186,7 @@ const CustomerOnboarding = ({ onBack }) => {
                 ['3', 'Холбоо'],
               ].map(([number, label]) => (
                 <div key={number} className="text-center">
-                  <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[color:var(--ink)] text-sm font-black text-white">{number}</div>
+                  <div className="mx-auto mb-2 grid h-9 w-9 place-items-center rounded-full bg-[color:var(--cta)] text-sm font-black text-white">{number}</div>
                   <p className="text-[11px] font-bold uppercase text-white/70">{label}</p>
                 </div>
               ))}
@@ -211,7 +211,7 @@ const CustomerOnboarding = ({ onBack }) => {
         <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
           <section className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="mb-5 flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-[color:var(--ink)] text-white">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-[color:var(--cta)] text-white">
                 <ShieldCheck size={20} />
               </div>
               <div>
@@ -228,7 +228,7 @@ const CustomerOnboarding = ({ onBack }) => {
                   key={value}
                   type="button"
                   onClick={() => update('customerType', value)}
-                  className={`rounded-2xl border p-5 text-center transition ${form.customerType === value ? 'border-[color:var(--ink)] bg-[color:var(--accent-wash)] ring-4 ring-[rgb(var(--accent-rgb)/0.15)]' : 'border-slate-200 hover:border-[rgb(var(--ink-rgb)/0.4)]'}`}
+                  className={`rounded-2xl border p-5 text-center transition ${form.customerType === value ? 'border-[color:var(--cta)] bg-[color:var(--accent-wash)] ring-4 ring-[rgb(var(--accent-rgb)/0.15)]' : 'border-slate-200 hover:border-[rgb(var(--ink-rgb)/0.4)]'}`}
                 >
                   {React.createElement(Icon, { className: 'mx-auto mb-3 text-[color:var(--ink)]', size: 30 })}
                   <span className="text-sm font-black text-[color:var(--ink)]">{label}</span>
@@ -243,7 +243,7 @@ const CustomerOnboarding = ({ onBack }) => {
                     type="button"
                     key={option}
                     onClick={() => toggleInterest(option)}
-                    className={`rounded-full border px-3 py-2 text-xs font-bold transition ${form.productInterests.includes(option) ? 'border-[color:var(--ink)] bg-[color:var(--ink)] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[color:var(--ink)]'}`}
+                    className={`rounded-full border px-3 py-2 text-xs font-bold transition ${form.productInterests.includes(option) ? 'border-[color:var(--cta)] bg-[color:var(--cta)] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-[color:var(--ink)]'}`}
                   >
                     {option}
                   </button>
@@ -320,7 +320,7 @@ const CustomerOnboarding = ({ onBack }) => {
                   type="checkbox"
                   checked={form.privacyAccepted}
                   onChange={e => update('privacyAccepted', e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[color:var(--ink)]"
+                  className="mt-1 h-4 w-4 accent-[color:var(--cta)]"
                 />
                 <span>Миний мэдээллийг харилцагчийн бүртгэл, үйлчилгээний зөвлөгөөний зорилгоор боловсруулахыг зөвшөөрч байна.</span>
               </label>
@@ -330,7 +330,7 @@ const CustomerOnboarding = ({ onBack }) => {
                   type="checkbox"
                   checked={form.marketingAccepted}
                   onChange={e => update('marketingAccepted', e.target.checked)}
-                  className="mt-1 h-4 w-4 accent-[color:var(--ink)]"
+                  className="mt-1 h-4 w-4 accent-[color:var(--cta)]"
                 />
                 <span>Шинэ бүтээгдэхүүн, үйлчилгээний мэдээлэл авахыг зөвшөөрч байна.</span>
               </label>
@@ -347,7 +347,7 @@ const CustomerOnboarding = ({ onBack }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--ink)] px-7 py-3 text-sm font-black text-white shadow-lg shadow-black/10 transition hover:bg-[color:var(--ink-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--cta)] px-7 py-3 text-sm font-black text-white shadow-lg shadow-black/10 transition hover:bg-[color:var(--accent-ink)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />}
                 Илгээх

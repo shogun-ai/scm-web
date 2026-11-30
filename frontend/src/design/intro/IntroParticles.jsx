@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import emblemSource from '../../assets/logo-white.png';
 
-// Загвар 3 intro particle field (same approach as concept/ParticleScene.jsx, neutral palette).
-// White / grey dust drifts in from a wide field, gathers into a LARGE Solongo emblem, holds, then bursts outward.
+// Theme-coloured dust gathers into the official emblem, holds, then disperses.
 // Driven imperatively through `stateRef.current = { gather: 0..1, scatter: 0..1 }` — no React state per frame.
-// Monochrome on every theme (the reference look): only brightness/alpha vary with depth and a per-particle tone.
+// Theme pigment at depth, pearl highlights near the viewer; no colour reads in the frame loop.
 // Production rules: batched draws per depth level, DPR cap, fewer particles on small / low-end devices,
 // paused on a hidden tab, stops drawing once the scatter has finished.
 
@@ -91,22 +90,28 @@ function sampleEmblem(image, particles) {
 
 // Pre-built fill styles: DEPTH_LEVELS × 2 tones × ALPHA_STEPS, so the frame loop never builds colour strings.
 const ALPHA_STEPS = 24;
-const STYLES = (() => {
+function createStyles() {
+  const css = getComputedStyle(document.documentElement);
+  const read = (name, fallback) => {
+    const channels = css.getPropertyValue(name).trim().split(/\s+/).map(Number);
+    return channels.length === 3 && channels.every(Number.isFinite) ? channels : fallback;
+  };
+  const accent = read('--accent-rgb', [229, 88, 63]);
+  const soft = read('--accent-soft-rgb', [255, 180, 138]);
   const table = [];
   for (let level = 0; level < DEPTH_LEVELS; level += 1) {
     const depthN = level / (DEPTH_LEVELS - 1);
     for (let tone = 0; tone < 2; tone += 1) {
-      const grey = Math.round(tone ? mix(255, 205, depthN) : mix(206, 150, depthN));
-      const warm = Math.round(grey * 0.985);
+      const base = tone ? soft : accent;
+      const colour = base.map(channel => Math.round(mix(channel, 255, tone ? 0.68 : 0.18) * mix(1, 0.66, depthN)));
       for (let step = 0; step <= ALPHA_STEPS; step += 1) {
         const alpha = (tone ? 0.5 + (1 - depthN) * 0.48 : 0.3 + (1 - depthN) * 0.5) * (step / ALPHA_STEPS);
-        table.push(`rgba(${grey},${grey},${warm},${alpha.toFixed(3)})`);
+        table.push(`rgba(${colour[0]},${colour[1]},${colour[2]},${alpha.toFixed(3)})`);
       }
     }
   }
   return table;
-})();
-const styleFor = (bucket, fade) => STYLES[bucket * (ALPHA_STEPS + 1) + Math.round(clamp(fade) * ALPHA_STEPS)];
+}
 
 export default function IntroParticles({ stateRef, className = '' }) {
   const canvasRef = useRef(null);
@@ -128,6 +133,7 @@ export default function IntroParticles({ stateRef, className = '' }) {
 
     let width = 0; let height = 0; let frame = 0; let disposed = false;
     let emblemReady = false;
+    let styles = createStyles();
 
     const draw = time => {
       frame = 0;
@@ -180,7 +186,7 @@ export default function IntroParticles({ stateRef, className = '' }) {
           const bucket = level * 2 + highlight;
           const n = bucketCount[bucket];
           if (!n) continue;
-          context.fillStyle = styleFor(bucket, fade);
+          context.fillStyle = styles[bucket * (ALPHA_STEPS + 1) + Math.round(clamp(fade) * ALPHA_STEPS)];
           context.beginPath();
           const items = bucketItems[bucket];
           for (let k = 0; k < n; k += 1) {
@@ -220,6 +226,8 @@ export default function IntroParticles({ stateRef, className = '' }) {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
+    const themeObserver = new MutationObserver(() => { styles = createStyles(); schedule(); });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sc-theme'] });
     const onVisibility = () => {
       if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else schedule();
     };
@@ -230,6 +238,7 @@ export default function IntroParticles({ stateRef, className = '' }) {
       disposed = true;
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      themeObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       image.onload = null;
     };

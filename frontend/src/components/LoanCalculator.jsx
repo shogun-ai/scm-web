@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Calculator, ArrowLeft, Banknote, Info, Calendar } from 'lucide-react';
+import { Calculator, Banknote, Info, Calendar } from 'lucide-react';
 import { AnimatedIcon, ChevronIcon } from '../design/icons';
 import { DEFAULT_LOAN_APR_CONFIG, LOAN_APR_CONFIG_KEY, normalizeLoanAprConfig } from '../../../shared/loanAprConfig.js';
 import { calculateAnnuityPayment } from '../../../shared/loanApr.js';
 import { LoanAprFields, LoanAprResult, LoanAprExplanation } from './LoanAprDetails';
 import { AnimatePresence, LayoutGroup, motion as Motion } from 'motion/react';
 import RollingNumber from '../design/RollingNumber';
+import PageHero from '../design/PageHero';
 
 function calculateLoanSchedule(amount, rate, months, method, startDate, dti, maxTerm) {
     const rawAmount = amount.toString().replace(/,/g, '');
@@ -179,20 +180,10 @@ const LoanCalculator = ({ onBack }) => {
 
   return (
     <div className="sc-public-page relative min-h-screen pb-24 font-sans text-[color:var(--ink)]">
-      <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
-         <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Нүүр хуудас</button>
-         <span className="sc-kicker mb-5 flex">Тооцоолуур</span>
-         <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
-            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Calculator} size="xl" stroke="tile" draw="inview" drawDelay={300} /></span>
-            Зээлийн тооцоолуур
-         </h1>
-         <p className="sc-lead mt-4 max-w-2xl text-base">
-             Та өөрийн санхүүгийн боломжид тулгуурлан зээлийн тооцооллыг хийгээрэй.
-         </p>
-      </div>
+      <PageHero onBack={onBack} eyebrow="Тооцоолуур" icon={Calculator} title="Зээлийн тооцоолуур" description="Та өөрийн санхүүгийн боломжид тулгуурлан зээлийн тооцооллыг хийгээрэй." />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 md:px-6">
-        <div className="grid gap-4 lg:grid-cols-2">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-8 md:px-6 md:pt-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
             <div className="sc-glass-strong rounded-[30px] p-6 md:p-8">
                 <h3 className="mb-6 flex items-center gap-3 border-b border-[rgb(var(--ink-rgb)/0.08)] pb-4 text-lg font-semibold tracking-tight">
                     <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[color:var(--accent)]" />Зээлийн нөхцөл оруулах
@@ -234,7 +225,7 @@ const LoanCalculator = ({ onBack }) => {
                                 {[['equal', 'Тэнцүү төлбөрт'], ['bullet', 'Хугацааны эцэст']].map(([key, text]) => (
                                     <button key={key} type="button" aria-pressed={method === key} onClick={() => setMethod(key)}
                                         className={`relative min-h-11 rounded-full px-3 text-sm font-semibold transition-colors ${method === key ? 'text-white' : 'text-[color:var(--ink-2)] hover:text-[color:var(--ink)]'}`}>
-                                        {method === key && <Motion.span layoutId="calc-method-pill" className="absolute inset-0 rounded-full bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                                        {method === key && <Motion.span layoutId="calc-method-pill" className="absolute inset-0 rounded-full bg-[color:var(--cta)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
                                         <span className="relative">{text}</span>
                                     </button>
                                 ))}
@@ -301,7 +292,7 @@ const LoanCalculator = ({ onBack }) => {
                 />
 
                 <div className="sc-glass flex items-start gap-4 rounded-[26px] p-6">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Banknote} size={19} stroke="tile" draw="inview" /></span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] sc-tile"><AnimatedIcon icon={Banknote} size={19} stroke="tile" draw="inview" /></span>
                     <div>
                         <h4 className="mb-1 text-base font-semibold">Шаардлагатай сарын орлого</h4>
                         <p className="mb-3 text-sm text-[color:var(--ink-3)]">ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:</p>

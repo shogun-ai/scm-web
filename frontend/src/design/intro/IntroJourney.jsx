@@ -5,8 +5,8 @@ import IntroParticles from './IntroParticles';
 import lockupSource from '../../assets/logo-white.png';
 import { INTRO_EVENT, INTRO_HOLD_CLASS, INTRO_OPEN_CLASS, introWillPlay, writeIntroSeen } from './introState';
 
-// Opening sequence: a fixed near-black overlay (same on every theme) over the real hero.
-// White dust gathers into a LARGE Solongo emblem; the crisp official lockup + tagline blur in on top.
+// Opening sequence: a dark theme-tinted overlay over the real hero.
+// Theme dust and pearl highlights gather into the official emblem; the white lockup and theme tagline resolve on top.
 // Beats (ms): 0–1500 dust gathers into the emblem · 1500–2500 hold · 2500–3500 burst outward + fade ·
 // curtain lifts 2700–3700, the hero copy is released at 2600. Total 3.7 s, then the overlay unmounts.
 // Plays once per session (sessionStorage), only when the visit starts on the home page without a hash.

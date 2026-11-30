@@ -12,7 +12,7 @@ const ITEMS = [
   { id: 'about-intro', label: 'Бидний тухай', Icon: Info, motion: 'pop' },
   { id: 'financials', label: 'Санхүүгийн үзүүлэлтүүд', Icon: BarChart3, motion: 'bars' },
   { id: 'governance', label: 'Компанийн засаглал', Icon: Landmark, motion: 'stagger' },
-  { id: 'blog', label: 'Мэдээ, мэдээлэл', Icon: Newspaper, motion: 'draw' },
+  { id: 'blog', label: 'Мэдээ / Медиа', Icon: Newspaper, motion: 'draw' },
   { id: 'faq', label: 'Түгээмэл асуулт', Icon: HelpCircle, motion: 'wiggle' },
   { id: 'contact', label: 'Холбоо барих', Icon: Phone, motion: 'ring' },
 ];
@@ -43,7 +43,7 @@ function DockItem({ item, mouseY, active, onSelect }) {
       className="sc-dock-item"
       style={reduced ? undefined : { width: size, height: size }}
     >
-      {active && <Motion.span layoutId="dock-active" className="absolute inset-0 rounded-[14px] bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+      {active && <Motion.span layoutId="dock-active" className="absolute inset-0 rounded-[14px] bg-[color:var(--cta)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
       <AnimatedIcon icon={item.Icon} motion={item.motion} size="md" className={`relative ${active ? 'text-white' : ''}`} />
       <AnimatePresence>
         {hint && (
@@ -64,12 +64,13 @@ function DockItem({ item, mouseY, active, onSelect }) {
 
 /** macOS-style section dock on wide screens: magnifies near the cursor and tracks the section in view. */
 export default function SectionDock() {
-  const { scrollToSection } = useAppContext();
+  const { scrollToSection, navigateTo } = useAppContext();
   const mouseY = useMotionValue(Infinity);
   const [active, setActive] = useState('home');
   const { posts } = useNews();
   const hasNews = posts.length > 0;
-  const items = ITEMS.filter(item => item.id !== 'blog' || hasNews);
+  const items = ITEMS;
+  const select = id => id === 'blog' ? navigateTo('blog_list') : scrollToSection(id);
 
   useEffect(() => {
     const observer = new IntersectionObserver(entries => {
@@ -104,7 +105,7 @@ export default function SectionDock() {
       onPointerLeave={() => mouseY.set(Infinity)}
     >
       {items.map(item => (
-        <DockItem key={item.id} item={item} mouseY={mouseY} active={active === item.id} onSelect={scrollToSection} />
+        <DockItem key={item.id} item={item} mouseY={mouseY} active={active === item.id} onSelect={select} />
       ))}
     </Motion.nav>
   );

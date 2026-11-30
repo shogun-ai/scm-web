@@ -6,7 +6,6 @@ import { useAppContext } from '../context/AppContext';
 import { Magnetic } from '../design/Interactive';
 import { EASE_OUT } from '../design/tokens';
 import { AnimatedIcon, ChevronIcon, MenuCloseIcon } from '../design/icons';
-import { useNews } from '../hooks/useNews';
 
 export default function Navbar() {
   const { navigateTo, scrollToSection, currentView, products, scrolled } = useAppContext();
@@ -14,8 +13,6 @@ export default function Navbar() {
   const [openDropdown, setOpenDropdown] = useState(null);
   const [hovered, setHovered] = useState(null);
   const reduced = useReducedMotion();
-  const { posts: newsPosts } = useNews();
-  const hasNews = newsPosts.length > 0;
   const navRef = useRef(null);
   const toggleRef = useRef(null);
   const triggerRefs = useRef({});
@@ -32,9 +29,9 @@ export default function Navbar() {
       { name: 'Зээлийн тооцоолуур', view: 'calculator' },
       { name: 'Итгэлцлийн тооцоолуур', view: 'trust_calculator' },
     ] },
-    ...(hasNews ? [{ name: 'Мэдээ, мэдээлэл', id: 'blog' }] : []),
+    { name: 'Мэдээ / Медиа', id: 'blog', view: 'blog_list' },
     { name: 'Холбоо барих', id: 'contact' },
-  ], [products, hasNews]);
+  ], [products]);
 
   useEffect(() => {
     const outside = event => {
@@ -96,6 +93,10 @@ export default function Navbar() {
   // /login is a full-screen bridge into the admin console; it carries its own back link.
   if (currentView === 'shogun_studio' || currentView === 'login') return null;
 
+  // Sub-pages light up their parent menu entry in the theme accent (home relies on the section dock).
+  const activeId = ['product_detail', 'calculator', 'trust_calculator', 'loan_request', 'trust_request'].includes(currentView) ? 'products'
+    : ['governance_detail', 'financials', 'policies'].includes(currentView) ? 'about-intro'
+      : ['blog_list', 'news_detail'].includes(currentView) ? 'blog' : null;
   const origin = 'at calc(100% - 34px) -40px';
   const menuReveal = reduced
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
@@ -139,9 +140,11 @@ export default function Navbar() {
                 }}
                 aria-expanded={entry.children ? openDropdown === entry.id : undefined}
                 aria-controls={entry.children ? `nav-${entry.id}` : undefined}
-                className="relative flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.88rem] font-medium text-[color:var(--ink-2)] transition-colors hover:text-[color:var(--ink)]">
+                aria-current={activeId === entry.id ? 'page' : undefined}
+                className={`relative flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[0.88rem] font-medium transition-colors hover:text-[color:var(--ink)] ${activeId === entry.id ? 'text-[color:var(--accent-ink)]' : 'text-[color:var(--ink-2)]'}`}>
+                {activeId === entry.id && <span aria-hidden="true" className="sc-nav-active absolute inset-0 rounded-full" />}
                 {(hovered === entry.id || openDropdown === entry.id) && (
-                  <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[rgb(var(--ink-rgb)/0.06)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
+                  <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[rgb(var(--accent-rgb)/0.1)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
                 )}
                 <span className="relative">{entry.name}</span>
                 {entry.children && <ChevronIcon open={openDropdown === entry.id} size="xs" stroke={2} className="relative" />}
@@ -163,7 +166,7 @@ export default function Navbar() {
                         onClick={() => go(child)}
                         initial={{ opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0, transition: { delay: 0.03 * index, duration: 0.3, ease: EASE_OUT } }}
-                        className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[color:var(--ink-2)] transition-colors hover:bg-white hover:text-[color:var(--ink)]"
+                        className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[color:var(--ink-2)] transition-colors hover:bg-[rgb(var(--accent-rgb)/0.08)] hover:text-[color:var(--accent-ink)]"
                       >
                         {child.name}
                         <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size={15} className="opacity-0 transition-opacity duration-300 group-hover:opacity-60 group-focus-visible:opacity-60" />

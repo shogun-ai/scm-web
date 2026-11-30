@@ -1,0 +1,1753 @@
+{
+  "checkedAt": "2026-11-30T06:10:08.319Z",
+  "checks": [
+    {
+      "name": "1440x1000 home no overflow",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 three actions",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 accessible visible targets",
+      "pass": true,
+      "detail": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 508,
+            "bottom": 574,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 579,
+            "bottom": 645,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 650,
+            "bottom": 716,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "name": "1440x1000 rail inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 1352,
+        "right": 1428,
+        "top": 500,
+        "bottom": 724,
+        "width": 76,
+        "height": 224
+      }
+    },
+    {
+      "name": "1440x1000 chat launcher separate",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 same rail after loan route",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 theme preserved after loan route",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 loan active marker",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 calculator no overflow",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 calculator input usable",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 same rail after scrolling",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 bottom controls not covered",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "1440x1000 same rail/theme after trust route",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 trust active marker",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 same rail/theme after contact route",
+      "pass": true
+    },
+    {
+      "name": "1440x1000 contact no overflow",
+      "pass": true
+    },
+    {
+      "name": "1280x900 home no overflow",
+      "pass": true
+    },
+    {
+      "name": "1280x900 three actions",
+      "pass": true
+    },
+    {
+      "name": "1280x900 accessible visible targets",
+      "pass": true,
+      "detail": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "name": "1280x900 rail inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "right": 292,
+        "top": 816,
+        "bottom": 886,
+        "width": 280,
+        "height": 70
+      }
+    },
+    {
+      "name": "1280x900 chat launcher separate",
+      "pass": true
+    },
+    {
+      "name": "1280x900 same rail after loan route",
+      "pass": true
+    },
+    {
+      "name": "1280x900 theme preserved after loan route",
+      "pass": true
+    },
+    {
+      "name": "1280x900 loan active marker",
+      "pass": true
+    },
+    {
+      "name": "1280x900 calculator no overflow",
+      "pass": true
+    },
+    {
+      "name": "1280x900 calculator input usable",
+      "pass": true
+    },
+    {
+      "name": "1280x900 same rail after scrolling",
+      "pass": true
+    },
+    {
+      "name": "1280x900 bottom controls not covered",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "1280x900 same rail/theme after trust route",
+      "pass": true
+    },
+    {
+      "name": "1280x900 trust active marker",
+      "pass": true
+    },
+    {
+      "name": "1280x900 same rail/theme after contact route",
+      "pass": true
+    },
+    {
+      "name": "1280x900 contact no overflow",
+      "pass": true
+    },
+    {
+      "name": "390x844 home no overflow",
+      "pass": true
+    },
+    {
+      "name": "390x844 three actions",
+      "pass": true
+    },
+    {
+      "name": "390x844 accessible visible targets",
+      "pass": true,
+      "detail": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 102.328125,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 105.328125,
+            "right": 188.65625,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 191.65625,
+            "right": 275,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.34375,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "name": "390x844 rail inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "right": 282,
+        "top": 760,
+        "bottom": 830,
+        "width": 270,
+        "height": 70
+      }
+    },
+    {
+      "name": "390x844 chat launcher separate",
+      "pass": true
+    },
+    {
+      "name": "390x844 same rail after loan route",
+      "pass": true
+    },
+    {
+      "name": "390x844 theme preserved after loan route",
+      "pass": true
+    },
+    {
+      "name": "390x844 loan active marker",
+      "pass": true
+    },
+    {
+      "name": "390x844 calculator no overflow",
+      "pass": true
+    },
+    {
+      "name": "390x844 calculator input usable",
+      "pass": true
+    },
+    {
+      "name": "390x844 same rail after scrolling",
+      "pass": true
+    },
+    {
+      "name": "390x844 bottom controls not covered",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "390x844 same rail/theme after trust route",
+      "pass": true
+    },
+    {
+      "name": "390x844 trust active marker",
+      "pass": true
+    },
+    {
+      "name": "390x844 same rail/theme after contact route",
+      "pass": true
+    },
+    {
+      "name": "390x844 contact no overflow",
+      "pass": true
+    },
+    {
+      "name": "320x740 home no overflow",
+      "pass": true
+    },
+    {
+      "name": "320x740 three actions",
+      "pass": true
+    },
+    {
+      "name": "320x740 accessible visible targets",
+      "pass": true,
+      "detail": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 18,
+            "right": 80.65625,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 80.65625,
+            "right": 143.328125,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 143.328125,
+            "right": 206,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "name": "320x740 rail inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "right": 212,
+        "top": 658,
+        "bottom": 726,
+        "width": 200,
+        "height": 68
+      }
+    },
+    {
+      "name": "320x740 chat launcher separate",
+      "pass": true
+    },
+    {
+      "name": "320x740 same rail after loan route",
+      "pass": true
+    },
+    {
+      "name": "320x740 theme preserved after loan route",
+      "pass": true
+    },
+    {
+      "name": "320x740 loan active marker",
+      "pass": true
+    },
+    {
+      "name": "320x740 calculator no overflow",
+      "pass": true
+    },
+    {
+      "name": "320x740 calculator input usable",
+      "pass": true
+    },
+    {
+      "name": "320x740 same rail after scrolling",
+      "pass": true
+    },
+    {
+      "name": "320x740 bottom controls not covered",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "320x740 same rail/theme after trust route",
+      "pass": true
+    },
+    {
+      "name": "320x740 trust active marker",
+      "pass": true
+    },
+    {
+      "name": "320x740 same rail/theme after contact route",
+      "pass": true
+    },
+    {
+      "name": "320x740 contact no overflow",
+      "pass": true
+    },
+    {
+      "name": "844x390 home no overflow",
+      "pass": true
+    },
+    {
+      "name": "844x390 three actions",
+      "pass": true
+    },
+    {
+      "name": "844x390 accessible visible targets",
+      "pass": true,
+      "detail": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "name": "844x390 rail inside viewport",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "right": 292,
+        "top": 306,
+        "bottom": 376,
+        "width": 280,
+        "height": 70
+      }
+    },
+    {
+      "name": "844x390 chat launcher separate",
+      "pass": true
+    },
+    {
+      "name": "844x390 same rail after loan route",
+      "pass": true
+    },
+    {
+      "name": "844x390 theme preserved after loan route",
+      "pass": true
+    },
+    {
+      "name": "844x390 loan active marker",
+      "pass": true
+    },
+    {
+      "name": "844x390 calculator no overflow",
+      "pass": true
+    },
+    {
+      "name": "844x390 calculator input usable",
+      "pass": true
+    },
+    {
+      "name": "844x390 same rail after scrolling",
+      "pass": true
+    },
+    {
+      "name": "844x390 bottom controls not covered",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "844x390 same rail/theme after trust route",
+      "pass": true
+    },
+    {
+      "name": "844x390 trust active marker",
+      "pass": true
+    },
+    {
+      "name": "844x390 same rail/theme after contact route",
+      "pass": true
+    },
+    {
+      "name": "844x390 contact no overflow",
+      "pass": true
+    },
+    {
+      "name": "keyboard Tab follows action order",
+      "pass": true
+    },
+    {
+      "name": "keyboard visible focus",
+      "pass": true,
+      "detail": {
+        "style": "solid",
+        "width": "2px",
+        "color": "rgb(18, 112, 74)"
+      }
+    },
+    {
+      "name": "keyboard activation preserves emerald theme",
+      "pass": true
+    },
+    {
+      "name": "reduced-motion rail stable",
+      "pass": true,
+      "detail": {
+        "before": {
+          "transform": "none",
+          "animation": "none"
+        },
+        "after": {
+          "transform": "none",
+          "animation": "none"
+        }
+      }
+    },
+    {
+      "name": "rail hidden on /login",
+      "pass": true
+    },
+    {
+      "name": "rail hidden on /shogun-studio",
+      "pass": true
+    },
+    {
+      "name": "no attempted writes",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no browser runtime errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "layouts": [
+    {
+      "key": "1440x1000",
+      "route": "home",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "rail": {
+        "left": 1352,
+        "right": 1428,
+        "top": 500,
+        "bottom": 724,
+        "width": 76,
+        "height": 224
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 508,
+            "bottom": 574,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 579,
+            "bottom": 645,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 650,
+            "bottom": 716,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1344,
+        "right": 1416,
+        "top": 904,
+        "bottom": 976,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "1440x1000",
+      "route": "calculator",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "rail": {
+        "left": 1352,
+        "right": 1428,
+        "top": 500,
+        "bottom": 724,
+        "width": 76,
+        "height": 224
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 508,
+            "bottom": 574,
+            "width": 60,
+            "height": 66
+          },
+          "active": "page",
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 579,
+            "bottom": 645,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 650,
+            "bottom": 716,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1344,
+        "right": 1416,
+        "top": 904,
+        "bottom": 976,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "1440x1000",
+      "route": "contact",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "rail": {
+        "left": 1352,
+        "right": 1428,
+        "top": 500,
+        "bottom": 724,
+        "width": 76,
+        "height": 224
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 508,
+            "bottom": 574,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 579,
+            "bottom": 645,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 1360,
+            "right": 1420,
+            "top": 650,
+            "bottom": 716,
+            "width": 60,
+            "height": 66
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1344,
+        "right": 1416,
+        "top": 904,
+        "bottom": 976,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "1280x900",
+      "route": "home",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 816,
+        "bottom": 886,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1184,
+        "right": 1256,
+        "top": 804,
+        "bottom": 876,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "1280x900",
+      "route": "calculator",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 816,
+        "bottom": 886,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": "page",
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1184,
+        "right": 1256,
+        "top": 804,
+        "bottom": 876,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "1280x900",
+      "route": "contact",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 816,
+        "bottom": 886,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 823,
+            "bottom": 879,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 1184,
+        "right": 1256,
+        "top": 804,
+        "bottom": 876,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "390x844",
+      "route": "home",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "rail": {
+        "left": 12,
+        "right": 282,
+        "top": 760,
+        "bottom": 830,
+        "width": 270,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 102.328125,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 105.328125,
+            "right": 188.65625,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 191.65625,
+            "right": 275,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.34375,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 294,
+        "right": 366,
+        "top": 748,
+        "bottom": 820,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "390x844",
+      "route": "calculator",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "rail": {
+        "left": 12,
+        "right": 282,
+        "top": 760,
+        "bottom": 830,
+        "width": 270,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 102.328125,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": "page",
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 105.328125,
+            "right": 188.65625,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 191.65625,
+            "right": 275,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.34375,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 294,
+        "right": 366,
+        "top": 748,
+        "bottom": 820,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "390x844",
+      "route": "contact",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "rail": {
+        "left": 12,
+        "right": 282,
+        "top": 760,
+        "bottom": 830,
+        "width": 270,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 102.328125,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 105.328125,
+            "right": 188.65625,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.328125,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 191.65625,
+            "right": 275,
+            "top": 767,
+            "bottom": 823,
+            "width": 83.34375,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 294,
+        "right": 366,
+        "top": 748,
+        "bottom": 820,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "320x740",
+      "route": "home",
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "rail": {
+        "left": 12,
+        "right": 212,
+        "top": 658,
+        "bottom": 726,
+        "width": 200,
+        "height": 68
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 18,
+            "right": 80.65625,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 80.65625,
+            "right": 143.328125,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 143.328125,
+            "right": 206,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 224,
+        "right": 296,
+        "top": 644,
+        "bottom": 716,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "320x740",
+      "route": "calculator",
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "rail": {
+        "left": 12,
+        "right": 212,
+        "top": 658,
+        "bottom": 726,
+        "width": 200,
+        "height": 68
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 18,
+            "right": 80.65625,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.65625,
+            "height": 56
+          },
+          "active": "page",
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 80.65625,
+            "right": 143.328125,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 143.328125,
+            "right": 206,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 224,
+        "right": 296,
+        "top": 644,
+        "bottom": 716,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "320x740",
+      "route": "contact",
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "rail": {
+        "left": 12,
+        "right": 212,
+        "top": 658,
+        "bottom": 726,
+        "width": 200,
+        "height": 68
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 18,
+            "right": 80.65625,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 80.65625,
+            "right": 143.328125,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 143.328125,
+            "right": 206,
+            "top": 664,
+            "bottom": 720,
+            "width": 62.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 224,
+        "right": 296,
+        "top": 644,
+        "bottom": 716,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "844x390",
+      "route": "home",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 306,
+        "bottom": 376,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 748,
+        "right": 820,
+        "top": 294,
+        "bottom": 366,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "844x390",
+      "route": "calculator",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 306,
+        "bottom": 376,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": "page",
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 748,
+        "right": 820,
+        "top": 294,
+        "bottom": 366,
+        "width": 72,
+        "height": 72
+      }
+    },
+    {
+      "key": "844x390",
+      "route": "contact",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "rail": {
+        "left": 12,
+        "right": 292,
+        "top": 306,
+        "bottom": 376,
+        "width": 280,
+        "height": 70
+      },
+      "position": "fixed",
+      "overflow": false,
+      "theme": "royal",
+      "same": true,
+      "buttons": [
+        {
+          "name": "Зээлийн тооцоолуур",
+          "rect": {
+            "left": 19,
+            "right": 105.65625,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Итгэлцлийн тооцоолуур",
+          "rect": {
+            "left": 108.65625,
+            "right": 195.328125,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.671875,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        },
+        {
+          "name": "Холбоо барих",
+          "rect": {
+            "left": 198.328125,
+            "right": 284.984375,
+            "top": 313,
+            "bottom": 369,
+            "width": 86.65625,
+            "height": 56
+          },
+          "active": null,
+          "pressed": null,
+          "hit": true
+        }
+      ],
+      "chat": {
+        "left": 748,
+        "right": 820,
+        "top": 294,
+        "bottom": 366,
+        "width": 72,
+        "height": 72
+      }
+    }
+  ],
+  "errors": [],
+  "writes": [],
+  "failedPublicGets": [],
+  "blockedApis": [
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices",
+    "/api/safety-notices"
+  ],
+  "pass": true
+}

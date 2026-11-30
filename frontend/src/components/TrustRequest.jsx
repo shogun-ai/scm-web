@@ -117,7 +117,7 @@ const TrustRequest = ({ onBack }) => {
       <div role="status" className="max-w-xl bg-white border border-slate-200 rounded-2xl p-8">
         <AnimatedIcon icon={CheckCircle} size={40} stroke={1.5} className="text-[color:var(--ink)] mb-4" draw />
         <p className="text-slate-600 leading-7">Таны итгэлцлийн хүсэлтийг хүлээн авлаа. Бид тантай удахгүй холбогдох болно.</p>
-        <button type="button" onClick={onBack} className="mt-6 rounded-xl bg-[color:var(--ink)] text-white px-6 py-3">Нүүр хуудас</button>
+        <button type="button" onClick={onBack} className="mt-6 rounded-xl bg-[color:var(--cta)] text-white px-6 py-3">Нүүр хуудас</button>
       </div>
     </PublicPageShell>
   );
@@ -138,7 +138,7 @@ const TrustRequest = ({ onBack }) => {
             <input name={field.name} type={field.type || 'text'} autoComplete={field.autoComplete} inputMode={field.inputMode} pattern={field.pattern} required={field.name !== 'email'} value={formData[field.name]} onChange={handleChange} className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-base text-[color:var(--ink)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--ink-rgb)/0.2)]" />
           </label>)}
         </div>
-        <button type="submit" disabled={loading} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--ink)] px-6 py-4 font-semibold text-white hover:bg-[color:var(--ink-hover)] disabled:opacity-60">{loading ? <><Loader size={18} className="animate-spin" /> Илгээж байна...</> : <>Хүсэлт илгээх <AnimatedIcon icon={Send} motion="nudge" dir="ur" size="md" /></>}</button>
+        <button type="submit" disabled={loading} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--cta)] px-6 py-4 font-semibold text-white hover:bg-[color:var(--accent-ink)] disabled:opacity-60">{loading ? <><Loader size={18} className="animate-spin" /> Илгээж байна...</> : <>Хүсэлт илгээх <AnimatedIcon icon={Send} motion="nudge" dir="ur" size="md" /></>}</button>
       </form>
     </PublicPageShell>
   );

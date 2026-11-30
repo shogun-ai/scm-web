@@ -1,0 +1,137 @@
+{
+  "themes": [
+    {
+      "theme": "ember",
+      "pixels": {
+        "count": 22927,
+        "mean": [
+          203,
+          129,
+          113
+        ]
+      },
+      "art": {
+        "running": "true",
+        "paths": 53,
+        "left": 801.59375,
+        "right": 1304,
+        "copyRight": 793.59375,
+        "overflow": false
+      }
+    },
+    {
+      "theme": "sky",
+      "pixels": {
+        "count": 22832,
+        "mean": [
+          112,
+          157,
+          196
+        ]
+      },
+      "art": {
+        "running": "true",
+        "paths": 53,
+        "left": 801.59375,
+        "right": 1304,
+        "copyRight": 793.59375,
+        "overflow": false
+      }
+    },
+    {
+      "theme": "ocean",
+      "pixels": {
+        "count": 22838,
+        "mean": [
+          97,
+          163,
+          171
+        ]
+      },
+      "art": {
+        "running": "true",
+        "paths": 53,
+        "left": 801.59375,
+        "right": 1304,
+        "copyRight": 793.59375,
+        "overflow": false
+      }
+    },
+    {
+      "theme": "emerald",
+      "pixels": {
+        "count": 22819,
+        "mean": [
+          97,
+          166,
+          138
+        ]
+      },
+      "art": {
+        "running": "true",
+        "paths": 53,
+        "left": 801.59375,
+        "right": 1304,
+        "copyRight": 793.59375,
+        "overflow": false
+      }
+    },
+    {
+      "theme": "royal",
+      "pixels": {
+        "count": 22831,
+        "mean": [
+          140,
+          130,
+          204
+        ]
+      },
+      "art": {
+        "running": "true",
+        "paths": 53,
+        "left": 801.59375,
+        "right": 1304,
+        "copyRight": 793.59375,
+        "overflow": false
+      }
+    }
+  ],
+  "news": [
+    {
+      "state": "empty",
+      "route": "/news",
+      "theme": "royal"
+    },
+    {
+      "state": "error",
+      "route": "/news",
+      "theme": "royal"
+    },
+    {
+      "state": "published",
+      "route": "/news",
+      "theme": "royal"
+    }
+  ],
+  "responsive": [
+    {
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "overflow": false
+    }
+  ],
+  "writes": [],
+  "errors": [],
+  "checks": {
+    "animationAndPause": true,
+    "reducedMotion": true
+  },
+  "pass": true
+}

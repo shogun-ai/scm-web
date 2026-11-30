@@ -9,6 +9,7 @@ import GamblingWarning from './GamblingWarning';
 import { Magnetic, TiltCard } from '../design/Interactive';
 import { EASE_OUT } from '../design/tokens';
 import { INTRO_EVENT, introWillPlay, isIntroHolding, isIntroOpen } from '../design/intro/introState';
+import HeroLineArt from '../design/HeroLineArt';
 
 const HERO_VIDEO = '/media/hero.mp4';
 
@@ -198,7 +199,7 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
                     ) : current?.kind === 'safety' ? (
                         <SafetyNotices notices={notices} posterUrl={posterLinks.safety} />
                     ) : current?.kind === 'home' ? (
-                        <HomeSlide slide={current} hold={introHold} reducedMotion={reducedMotion} onProducts={onProducts} onRequest={onRequest} onContact={onContact} onCalculator={onCalculator} onTrustCalculator={onTrustCalculator} />
+                        <HomeSlide slide={current} hold={introHold} artPlaying={!introOpen && !paused && !hidden} reducedMotion={reducedMotion} onProducts={onProducts} onRequest={onRequest} onContact={onContact} onCalculator={onCalculator} onTrustCalculator={onTrustCalculator} />
                     ) : (
                         <PromoSlide slide={current} onOpen={onOpen} />
                     )}
@@ -229,14 +230,14 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
 
 const HERO_POINTS = ['Хурдан шийдэл', 'Ил тод нөхцөл', 'Найдвартай түнш'];
 
-function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, onTrustCalculator, animated, hold = false }) {
+function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, onTrustCalculator, animated, hold = false, artPlaying = true }) {
     const Wrap = animated ? Motion.div : 'div';
     const Word = animated ? Motion.span : 'span';
     const Item = animated ? Motion.div : 'div';
     const v = variants => (animated ? { variants } : {});
     return (
-        <div className={`sc-hero-layout mx-auto grid max-w-[1200px] items-center gap-10 px-5 pb-28 pt-32 text-white sm:px-8 lg:gap-14 lg:px-12 lg:pt-36 ${onCalculator || onTrustCalculator ? 'lg:grid-cols-[1.35fr_0.85fr]' : ''}`}>
-            <Wrap {...(animated ? { initial: 'hidden', animate: hold ? 'hidden' : 'show', variants: { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.25 } } } } : {})} className="min-w-0">
+        <div className={`sc-hero-layout mx-auto grid max-w-[1200px] items-center gap-10 px-5 pb-28 pt-32 text-white sm:px-8 lg:gap-14 lg:px-12 lg:pt-36 ${onCalculator || onTrustCalculator ? 'lg:grid-cols-[1.35fr_0.85fr]' : 'sc-hero-layout-art'}`}>
+            <Wrap {...(animated ? { initial: 'hidden', animate: hold ? 'hidden' : 'show', variants: { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.25 } } } } : {})} className="sc-hero-copy min-w-0">
                 <Item {...v(rise)} className="mb-7"><span className="sc-glass-dark sc-kicker sc-kicker-light rounded-full px-4 py-2">ТАНЫ САНХҮҮГИЙН ТҮНШ</span></Item>
                 <h1 className={`sc-hero-title font-semibold ${onCalculator || onTrustCalculator ? '' : 'max-w-4xl lg:text-[6rem]'}`}>
                     <span className="block">{words(slide.line1).map((part, index) => <Word key={`a${index}`} {...v(word)} className="mr-[0.22em] inline-block">{part}</Word>)}</span>
@@ -277,6 +278,11 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                     </ul>
                 </Item>
             </Wrap>
+            {!onCalculator && !onTrustCalculator && (
+                <Item className="sc-hero-line-art-slot" {...(animated ? { initial: { opacity: 0, y: 12 }, animate: hold ? { opacity: 0, y: 12 } : { opacity: 1, y: 0 }, transition: { duration: 1.4, delay: 0.45, ease: EASE_OUT } } : {})}>
+                    <HeroLineArt playing={artPlaying && !hold && animated} />
+                </Item>
+            )}
             {(onCalculator || onTrustCalculator) && (
                 <Item {...(animated ? { initial: { opacity: 0, y: 30, filter: 'blur(14px)' }, animate: hold ? { opacity: 0, y: 30, filter: 'blur(14px)' } : { opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }, transition: { duration: 1, delay: 0.55, ease: EASE_OUT } } : {})}>
                     <TiltCard as="aside" className="sc-glass-dark rounded-[28px] p-6 md:p-7" max={5}>
