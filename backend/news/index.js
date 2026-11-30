@@ -12,7 +12,8 @@ export const NEWS_TIMEZONE = 'Asia/Ulaanbaatar';
 export function createNewsModule({ mongoose, SiteConfig, openai, openaiModel, axios, Blog, env = process.env, logger = console }) {
   const NewsItem = defineNewsItemModel(mongoose);
   const store = createMongoStore(NewsItem);
-  const ai = createNewsAi({ openai, model: openaiModel });
+  // A stronger model can be used just for news/education by setting NEWS_OPENAI_MODEL; otherwise OPENAI_MODEL is used.
+  const ai = createNewsAi({ openai, model: String(env.NEWS_OPENAI_MODEL || '').trim() || openaiModel });
   const service = createNewsService({
     store, SiteConfig, ai, env, logger, fetchText: safeFetchText, fbPoster: createFacebookPoster({ axios, env }),
     getCompanyPosts: limit => Blog.find({ isCustom: true }).select('title contentSnippet imageUrl pubDate').sort({ pubDate: -1 }).limit(limit).lean(),
@@ -30,5 +31,5 @@ export function createNewsModule({ mongoose, SiteConfig, openai, openaiModel, ax
     return true;
   }
 
-  return { service, store, NewsItem, startScheduler };
+  return { service, store, NewsItem, ai, startScheduler };
 }

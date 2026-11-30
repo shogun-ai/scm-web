@@ -75,7 +75,15 @@ const SKIP_EXT = /\.(jpe?g|png|gif|webp|svg|pdf|docx?|xlsx?|pptx?|zip|rar|mp[34]
 
 // ---------- list pages ----------
 // -> [{ url, title }]. `selector` (optional) picks anchors (or elements containing an anchor); without it every anchor with a long title qualifies.
-export function extractLinks(html, baseUrl, { selector = '', allowedHosts, max = 40 } = {}) {
+// Admin-supplied "article path" pattern (matched against the URL path only, max 300 chars). null = no pattern / invalid pattern.
+export function compilePathPattern(pattern) {
+  const text = String(pattern || '').trim();
+  if (!text || text.length > 80) return null;
+  try { return new RegExp(text); } catch { return null; }
+}
+
+// `pathPattern` (RegExp): only URLs whose path matches count as articles (keeps service/contact/about pages out).
+export function extractLinks(html, baseUrl, { selector = '', allowedHosts, pathPattern = null, max = 40 } = {}) {
   const $ = cheerio.load(String(html || ''));
   const base = normalizeUrl(baseUrl);
   const found = new Map();
@@ -87,6 +95,7 @@ export function extractLinks(html, baseUrl, { selector = '', allowedHosts, max =
     const url = normalizeUrl(absolute);
     if (!url || url === base || SKIP_EXT.test(url)) return;
     if (allowedHosts && !allowedHosts.has(new URL(url).hostname.toLowerCase())) return;
+    if (pathPattern && !pathPattern.test(new URL(url).pathname.slice(0, 300))) return;
     const heading = $(anchor).find('h1,h2,h3,h4,h5').first().text();
     const title = oneLine(heading || $(anchor).text(), 300);
     if (requireLongTitle ? title.length <= 30 : title.length < 8) return;

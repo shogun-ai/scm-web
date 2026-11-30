@@ -1,5 +1,7 @@
 ﻿import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import axios from 'axios';
+import { Send } from 'lucide-react';
+import { AnimatedIcon, ChatCloseIcon } from '../design/icons';
 
 const INITIAL_OPTIONS = ['Зээл', 'Итгэлцэл', 'Тооцоолуур', 'Холбоо барих'];
 const DEFAULT_MENU_CARDS = [
@@ -652,10 +654,7 @@ const ChatBotWidget = () => {
                 aria-label="Илгээх"
                 className="p-2 text-[color:var(--ink)] transition-transform hover:scale-110 disabled:opacity-30"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="22" y1="2" x2="11" y2="13" />
-                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                </svg>
+                <AnimatedIcon icon={Send} motion="nudge" dir="ur" size="lg" stroke={2.25} />
               </button>
             </div>
           </div>
@@ -668,18 +667,10 @@ const ChatBotWidget = () => {
         aria-expanded={isOpen}
         className="group rounded-full border-2 border-white/20 bg-gradient-to-tr from-[var(--ink)] to-[var(--accent-ink)] p-5 text-white shadow-[0_20px_50px_rgb(var(--glow-b-rgb)/0.3)] transition-all hover:scale-110 active:scale-90"
       >
-        {isOpen ? (
-          <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
-        ) : (
-          <div className="relative">
-            <svg width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z" />
-            </svg>
-            <span className="absolute -top-1 -right-1 h-3 w-3 animate-pulse rounded-full border-2 border-white bg-red-500" />
-          </div>
-        )}
+        <span className="relative grid h-7 w-7 place-items-center">
+          <ChatCloseIcon open={isOpen} size={28} stroke={2} />
+          {!isOpen && <span aria-hidden="true" className="absolute -top-1 -right-1 h-3 w-3 animate-pulse rounded-full border-2 border-white bg-red-500" />}
+        </span>
       </button>
     </div>
   );

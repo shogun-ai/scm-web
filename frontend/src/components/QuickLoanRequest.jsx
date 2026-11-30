@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Landmark, Loader2, Paperclip, ShieldCheck, Trash2 } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { useAppContext } from '../context/AppContext';
 import ProductCoverflow from '../design/ProductCoverflow';
 import { LOAN_PRODUCTS } from '@shared/loanFormConfig';
@@ -122,9 +123,9 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
 
   return <main className="sc-public-page min-h-screen bg-transparent pb-20 pt-28 text-[color:var(--ink)] md:pt-32">
     <div className="mx-auto max-w-6xl px-5 md:px-8">
-      <button type="button" onClick={onBack} disabled={loading} className="mb-8 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600 hover:text-[color:var(--ink)]"><ArrowLeft size={17} aria-hidden="true" />Нүүр хуудас</button>
+      <button type="button" onClick={onBack} disabled={loading} className="mb-8 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600 hover:text-[color:var(--ink)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" size={17} />Нүүр хуудас</button>
       {reference ? <section ref={successRef} tabIndex={-1} className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 text-center md:p-12" role="status">
-        <CheckCircle2 size={48} className="mx-auto mb-6 text-[color:var(--ink)]" aria-hidden="true" /><h1 className="text-3xl font-semibold">Хүсэлт бүртгэгдлээ</h1>
+        <AnimatedIcon icon={CheckCircle2} size={48} stroke={1.5} className="mx-auto mb-6 text-[color:var(--ink)]" draw /><h1 className="text-3xl font-semibold">Хүсэлт бүртгэгдлээ</h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">Таны хүсэлт, хавсаргасан баримтууд бүртгэгдсэн. Ажилтан судалж, шаардлагатай нэмэлт мэдээллийн талаар тантай холбогдоно.</p>
         <p className="mt-7 rounded-xl bg-slate-50 p-4 text-sm">Хүсэлтийн дугаар <strong className="mt-2 block text-lg font-semibold tracking-wide">{reference}</strong></p>
         <button type="button" onClick={onBack} className="mt-8 rounded-xl bg-[color:var(--ink)] px-6 py-3 font-medium text-white">Нүүр хуудас руу буцах</button>
@@ -132,7 +133,7 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
         <div className="mb-10 max-w-3xl"><p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[color:var(--accent-ink)]">ЗЭЭЛИЙН ХҮСЭЛТ</p><h1 className="text-3xl font-semibold tracking-tight md:text-4xl">Хэрэгцээгээ хэлээрэй.<br />Бид хамт шийдэл хайя.</h1><p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600">Эхний хүсэлтэд үндсэн мэдээлэл хангалттай. Бэлэн байгаа баримтаа хавсаргаад илгээгээрэй.</p></div>
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_300px]">
           <div>
-            <ol className="mb-6 grid grid-cols-3 gap-3" aria-label="Хүсэлтийн алхмууд">{STEPS.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={`border-t-2 pt-3 text-xs leading-relaxed md:text-sm ${index <= step ? 'border-[color:var(--ink)] text-[color:var(--ink)]' : 'border-slate-200 text-slate-500'}`}><span className="mb-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs">{index < step ? <Check size={14} aria-hidden="true" /> : index + 1}</span>{label}</li>)}</ol>
+            <ol className="mb-6 grid grid-cols-3 gap-3" aria-label="Хүсэлтийн алхмууд">{STEPS.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined} className={`border-t-2 pt-3 text-xs leading-relaxed md:text-sm ${index <= step ? 'border-[color:var(--ink)] text-[color:var(--ink)]' : 'border-slate-200 text-slate-500'}`}><span className="mb-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs">{index < step ? <AnimatedIcon icon={Check} size="xs" stroke={2} draw /> : index + 1}</span>{label}</li>)}</ol>
             <form ref={formRef} onSubmit={submit} noValidate className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 md:p-8">
               <fieldset disabled={loading}>
                 <legend className="mb-6 text-xl font-semibold">{STEPS[step]}</legend>
@@ -165,7 +166,7 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
               </fieldset>
               {submitError && <p role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm leading-relaxed text-red-700">{submitError}</p>}
               {loading && <p role="status" className="mt-6 text-sm text-slate-600">{progress < 100 ? `Файл, мэдээлэл илгээж байна… ${progress}%` : 'Хүсэлт бүртгэж байна…'} Энэ дэлгэцийг нээлттэй байлгана уу.</p>}
-              <div className="mt-8 flex flex-wrap justify-between gap-4 border-t border-slate-200 pt-6"><button type="button" disabled={loading || step === 0} onClick={() => move(step - 1)} className="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm text-slate-600 disabled:opacity-30"><ArrowLeft size={16} aria-hidden="true" />Буцах</button><button type="submit" disabled={loading} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[color:var(--ink)] px-6 py-3 text-sm font-medium text-white transition hover:bg-[color:var(--ink-hover)] disabled:opacity-60">{loading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : null}{step === 2 ? 'Хүсэлт илгээх' : 'Үргэлжлүүлэх'}<ArrowRight size={17} aria-hidden="true" /></button></div>
+              <div className="mt-8 flex flex-wrap justify-between gap-4 border-t border-slate-200 pt-6"><button type="button" disabled={loading || step === 0} onClick={() => move(step - 1)} className="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 py-3 text-sm text-slate-600 disabled:opacity-30"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" />Буцах</button><button type="submit" disabled={loading} className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-[color:var(--ink)] px-6 py-3 text-sm font-medium text-white transition hover:bg-[color:var(--ink-hover)] disabled:opacity-60">{loading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : null}{step === 2 ? 'Хүсэлт илгээх' : 'Үргэлжлүүлэх'}<AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" size={17} /></button></div>
             </form>
           </div>
           <aside className="rounded-2xl bg-[color:var(--ink)] p-6 text-white lg:sticky lg:top-28"><ShieldCheck size={26} className="mb-4 text-[color:var(--accent-ink)]" aria-hidden="true" /><h2 className="text-lg font-semibold">Таны хүсэлтийн тойм</h2>
@@ -193,7 +194,7 @@ const stripUploadTokenFromUrl = () => {
 function ProductClosed({ name, message, onBack }) {
   return <main className="sc-public-page min-h-screen bg-transparent pb-20 pt-28 text-[color:var(--ink)] md:pt-32">
     <div className="mx-auto max-w-2xl px-5 md:px-8">
-      {onBack && <button type="button" onClick={onBack} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 hover:text-[color:var(--ink)]"><ArrowLeft size={16} aria-hidden="true" />Буцах</button>}
+      {onBack && <button type="button" onClick={onBack} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 hover:text-[color:var(--ink)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" />Буцах</button>}
       <section role="status" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
         {name && <p className="text-sm font-medium text-slate-500">{name}</p>}
         <h1 className="mt-1 text-2xl font-semibold">{message || 'Одоогоор хүсэлт хүлээн авахгүй байна'}</h1>
@@ -215,7 +216,7 @@ function ProductPicker({ products, onPick, onBack }) {
   });
   return <main className="sc-public-page min-h-screen overflow-x-clip bg-transparent pb-24 pt-32 text-[color:var(--ink)] md:pt-36">
     <div className="mx-auto max-w-6xl px-5 md:px-8">
-      {onBack && <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><ArrowLeft size={16} aria-hidden="true" />Буцах</button>}
+      {onBack && <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" />Буцах</button>}
       <span className="sc-kicker mb-5 flex">Зээлийн хүсэлт</span>
       <h1 className="sc-h2 sc-ink-gradient pb-1">Зээлийн хүсэлт</h1>
       <p className="sc-lead mt-3">Хүсэлт гаргах зээлийн бүтээгдэхүүнээ сонгоно уу.</p>
@@ -223,7 +224,7 @@ function ProductPicker({ products, onPick, onBack }) {
         <ProductCoverflow items={items} label="Зээлийн бүтээгдэхүүн сонгох" primaryLabel="Сонгох" onPrimary={item => onPick(item.key)} />
       </div>
       <ul className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Бүх бүтээгдэхүүн">
-        {products.map(product => <li key={product.productKey}><button type="button" onClick={() => onPick(product.productKey)} className="sc-btn sc-btn-ghost !min-h-11 text-sm">{product.name}<ArrowRight size={15} aria-hidden="true" /></button></li>)}
+        {products.map(product => <li key={product.productKey}><button type="button" onClick={() => onPick(product.productKey)} className="sc-btn sc-btn-ghost !min-h-11 text-sm">{product.name}<AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" size={15} /></button></li>)}
       </ul>
     </div>
   </main>;
@@ -235,11 +236,11 @@ const CAR_CHOICES = LOAN_PRODUCTS.filter(product => ['car_purchase_loan', 'car_c
 function CarLoanChoice({ onPick, onBack }) {
   return <main className="sc-public-page min-h-screen bg-transparent pb-20 pt-28 text-[color:var(--ink)] md:pt-32">
     <div className="mx-auto max-w-3xl px-5 md:px-8">
-      {onBack && <button type="button" onClick={onBack} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 hover:text-[color:var(--ink)]"><ArrowLeft size={16} aria-hidden="true" />Буцах</button>}
+      {onBack && <button type="button" onClick={onBack} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 hover:text-[color:var(--ink)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" />Буцах</button>}
       <h1 className="text-2xl font-semibold md:text-3xl">Автомашины зээл</h1>
       <p className="mt-2 text-slate-600">Аль зээлд хүсэлт гаргахаа сонгоно уу.</p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {CAR_CHOICES.map(product => <li key={product.id}><button type="button" onClick={() => onPick(product.id)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-left font-medium shadow-sm transition hover:border-[color:var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--ink-rgb)/0.3)]"><span>{product.name}</span><ArrowRight size={18} className="shrink-0 text-slate-400" aria-hidden="true" /></button></li>)}
+        {CAR_CHOICES.map(product => <li key={product.id}><button type="button" onClick={() => onPick(product.id)} className="flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-left font-medium shadow-sm transition hover:border-[color:var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--ink-rgb)/0.3)]"><span>{product.name}</span><AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" size="md" className="text-slate-400" /></button></li>)}
       </ul>
     </div>
   </main>;

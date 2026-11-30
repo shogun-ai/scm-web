@@ -5,7 +5,8 @@ import { errorMessage, getAuthHeaders } from '../../loanTask/api';
 const call = (method, apiUrl, path, data, extra = {}) => axios({ method, url: `${apiUrl}/api/admin/news${path}`, data, headers: getAuthHeaders(), timeout: 30000, ...extra }).then(response => response.data);
 
 export const CATEGORIES = ['Зээл', 'Хөрөнгийн зах зээл', 'Мөнгөний бодлого', 'Зохицуулалт', 'Эдийн засаг', 'Санхүүгийн боловсрол', 'Бусад'];
-export const STATUS_LABELS = { pending: 'Хүлээгдэж буй', published: 'Нийтлэгдсэн', rejected: 'Татгалзсан' };
+export const STATUS_LABELS = { pending: 'Хүлээгдэж буй', published: 'Нийтлэгдсэн', rejected: 'Татгалзсан', filtered: 'Шүүгдсэн' };
+export const NOTE_LABELS = { off_topic: 'Сэдэвт таараагүй', irrelevant: 'Хамааралгүй/сурталчилгаа', ai_rejected: 'AI гаралт шалгалтад унасан', ai_error: 'AI алдаа', too_short: 'Текст богино', deleted: 'Админ устгасан' };
 export const FB_LABELS = { none: 'Нийтлээгүй', posting: 'Нийтэлж байна', posted: 'Нийтэлсэн', failed: 'Амжилтгүй', skipped: 'Алгассан', unknown: 'Шалгах шаардлагатай' };
 
 export const fetchOverview = apiUrl => call('get', apiUrl, '/overview');

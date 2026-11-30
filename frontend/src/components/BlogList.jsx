@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion as Motion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, GraduationCap, Newspaper } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { TiltCard } from '../design/Interactive';
 import { staggerChild, staggerParent } from '../design/tokens';
 import { useAppContext } from '../context/AppContext';
@@ -43,7 +44,7 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
         <div className="mb-10">
             {onBack && (
                 <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]">
-                    <ArrowLeft size={16} aria-hidden="true" /> Буцах
+                    <AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Буцах
                 </button>
             )}
             <span className="sc-kicker mb-5">Мэдээ ба боловсрол</span>
@@ -86,14 +87,14 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
                     const education = post.type === 'education';
                     return (
                         <Motion.div key={post.id || post.slug} variants={staggerChild} className="h-full">
-                            <TiltCard as="article" max={4} className="sc-glass group relative flex h-full flex-col rounded-[26px] p-2">
+                            <TiltCard as="article" max={4} className="sc-glass sc-ai-host group relative flex h-full flex-col rounded-[26px] p-2">
                                 <div className="relative h-48 overflow-hidden rounded-[20px] bg-[color:var(--ink)]">
                                     {post.imageUrl ? (
                                         <img src={post.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
                                     ) : (
                                         <div className="sc-cf-art h-full w-full" style={{ '--hue': ART_HUES[idx % ART_HUES.length] }}>
                                             <div className="sc-cf-art-beam" />
-                                            {education ? <GraduationCap className="sc-cf-art-icon" strokeWidth={0.9} aria-hidden="true" /> : <Newspaper className="sc-cf-art-icon" strokeWidth={0.9} aria-hidden="true" />}
+                                            <AnimatedIcon icon={education ? GraduationCap : Newspaper} className="sc-cf-art-icon" size={24} stroke="art" motion="draw" draw="inview" inViewAmount={0.3} drawDelay={200 + (idx % 3) * 140} />
                                         </div>
                                     )}
                                     {education && <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[color:var(--ink)] shadow-sm"><GraduationCap size={13} aria-hidden="true" />Санхүүгийн боловсрол</span>}
@@ -113,7 +114,7 @@ const BlogList = ({ onBack, limit, embedded = false }) => {
                                     {post.summary && <p className="mb-4 line-clamp-3 text-sm leading-relaxed text-[color:var(--ink-3)]">{post.summary}</p>}
                                     {post.type === 'news' && post.sourceName && <p className="mb-4 text-xs text-[color:var(--ink-3)]">Эх сурвалж: <span className="font-semibold text-[color:var(--ink-2)]">{post.sourceName}</span></p>}
                                     <span aria-hidden="true" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-[color:var(--ink)] transition-colors group-hover:text-[color:var(--accent-ink)]">
-                                        Дэлгэрэнгүй унших <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                        Дэлгэрэнгүй унших <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size={15} />
                                     </span>
                                 </div>
                             </TiltCard>

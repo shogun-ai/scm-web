@@ -1,10 +1,11 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion as Motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, ChevronDown, Menu, X } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import logoColored from '../assets/logo-colored.png';
 import { useAppContext } from '../context/AppContext';
 import { Magnetic } from '../design/Interactive';
 import { EASE_OUT } from '../design/tokens';
+import { AnimatedIcon, ChevronIcon, MenuCloseIcon } from '../design/icons';
 import { useNews } from '../hooks/useNews';
 
 export default function Navbar() {
@@ -143,7 +144,7 @@ export default function Navbar() {
                   <Motion.span layoutId="nav-hover" className="absolute inset-0 rounded-full bg-[rgb(var(--ink-rgb)/0.06)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} aria-hidden="true" />
                 )}
                 <span className="relative">{entry.name}</span>
-                {entry.children && <ChevronDown size={14} aria-hidden="true" className={`relative transition-transform duration-300 ${openDropdown === entry.id ? 'rotate-180' : ''}`} />}
+                {entry.children && <ChevronIcon open={openDropdown === entry.id} size="xs" stroke={2} className="relative" />}
               </button>
               <AnimatePresence>
                 {entry.children && openDropdown === entry.id && (
@@ -165,7 +166,7 @@ export default function Navbar() {
                         className="group flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm leading-snug text-[color:var(--ink-2)] transition-colors hover:bg-white hover:text-[color:var(--ink)]"
                       >
                         {child.name}
-                        <ArrowUpRight size={15} aria-hidden="true" className="shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-60" />
+                        <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size={15} className="opacity-0 transition-opacity duration-300 group-hover:opacity-60 group-focus-visible:opacity-60" />
                       </Motion.button>
                     ))}
                   </Motion.div>
@@ -178,16 +179,12 @@ export default function Navbar() {
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <button type="button" onClick={() => go({ view: 'login' })} className="min-h-11 rounded-full px-4 text-sm font-medium text-[color:var(--ink-2)] transition-colors hover:text-[color:var(--ink)]">Нэвтрэх</button>
           <Magnetic strength={0.22}>
-            <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink !min-h-11">Хүсэлт гаргах <ArrowUpRight size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink !min-h-11">Хүсэлт гаргах <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button>
           </Magnetic>
         </div>
 
         <button type="button" ref={toggleRef} onClick={() => { setOpenDropdown(null); setMobileMenuOpen(!mobileMenuOpen); }} aria-label={mobileMenuOpen ? 'Цэс хаах' : 'Цэс нээх'} aria-expanded={mobileMenuOpen} aria-controls="mobile-menu" className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white xl:hidden">
-          <AnimatePresence mode="wait" initial={false}>
-            <Motion.span key={mobileMenuOpen ? 'x' : 'menu'} initial={{ opacity: 0, rotate: -40, scale: 0.7 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 40, scale: 0.7 }} transition={{ duration: 0.2 }} className="grid place-items-center">
-              {mobileMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
-            </Motion.span>
-          </AnimatePresence>
+          <MenuCloseIcon open={mobileMenuOpen} size="lg" />
         </button>
       </Motion.div>
 
@@ -198,7 +195,7 @@ export default function Navbar() {
               {items.map(entry => (
                 <Motion.div key={entry.id} className="border-b border-[rgb(var(--ink-rgb)/0.08)] py-1.5" variants={item}>
                   <button type="button" onClick={() => go(entry)} className="flex min-h-12 w-full items-center justify-between rounded-2xl px-3 text-left text-[1.35rem] font-semibold tracking-tight text-[color:var(--ink)] hover:bg-white/70">
-                    {entry.name}<ArrowUpRight size={18} aria-hidden="true" className="opacity-40" />
+                    {entry.name}<AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size="md" className="opacity-40" />
                   </button>
                   {entry.children && <div className="mb-2 ml-3 grid border-l border-[rgb(var(--ink-rgb)/0.1)] pl-3">
                     {entry.children.map((child, index) => <button type="button" key={index} onClick={() => go(child)} className="min-h-11 w-full rounded-xl px-3 py-2 text-left text-[0.95rem] leading-snug text-[color:var(--ink-3)] hover:bg-white/70 hover:text-[color:var(--ink)]">{child.name}</button>)}
@@ -206,7 +203,7 @@ export default function Navbar() {
                 </Motion.div>
               ))}
               <Motion.div className="mt-6 grid gap-2" variants={item}>
-                <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink w-full">Хүсэлт гаргах <ArrowUpRight size={18} aria-hidden="true" /></button>
+                <button type="button" onClick={() => go({ view: 'loan_request' })} className="sc-btn sc-btn-ink w-full">Хүсэлт гаргах <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size="md" /></button>
                 <button type="button" onClick={() => go({ view: 'login' })} className="sc-btn sc-btn-ghost w-full">Нэвтрэх</button>
               </Motion.div>
             </Motion.div>

@@ -1,7 +1,7 @@
 // "Солонго News": business logic — settings, fetch+AI ingest, education drafts, moderation, publishing (+ optional Facebook post), public views.
 // Everything external (OpenAI, HTTP fetch, Facebook, DB, clock) is injected, so tests run offline with mocks.
 import { CATEGORIES, EDUCATION_CATEGORY, NEWS_SETTINGS_KEY, defaultSettings, normalizeStoredSettings, validateSettings } from './settings.js';
-import { cleanText, extractArticle, extractLinks, httpUrlOrEmpty, httpsUrlOrEmpty, isCandidate, oneLine, slugify } from './content.js';
+import { cleanText, compilePathPattern, extractArticle, extractLinks, httpUrlOrEmpty, httpsUrlOrEmpty, isCandidate, oneLine, slugify } from './content.js';
 import { allowedHostsOf } from './safeFetch.js';
 import { DuplicateError, MAX_RETRIES } from './store.js';
 import { EDUCATION_DISCLAIMER, NewsAiError } from './ai.js';
@@ -87,17 +87,19 @@ export function createNewsService({
 
   // ---------- ingest (external news -> AI summary -> pending) ----------
   // Permanent: the article is simply not about our topics (or the admin deleted it).
-  const permanentTombstone = async (link, source, note) => {
+  const permanentTombstone = async (link, source, note, reason = '') => {
+    const why = oneLine(reason, 300);
     const existing = await store.findByUrl(link.url);
-    if (existing) { if (existing.status === 'ignored') await store.update(existing.id, { note }, { unset: ['retryAt'] }); return; }
-    try { await store.insert({ type: 'news', status: 'ignored', sourceUrl: link.url, sourceName: source.name, note }); } catch (error) { if (!(error instanceof DuplicateError)) throw error; }
+    if (existing) { if (existing.status === 'ignored') await store.update(existing.id, { note, ...(why ? { reason: why } : {}) }, { unset: ['retryAt'] }); return; }
+    try { await store.insert({ type: 'news', status: 'ignored', sourceUrl: link.url, sourceName: source.name, note, ...(why ? { reason: why } : {}) }); } catch (error) { if (!(error instanceof DuplicateError)) throw error; }
   };
   // Transient/validation failures: retried later, at most MAX_RETRIES times in total, then the URL stays ignored.
-  const retryTombstone = async (link, source, note) => {
+  const retryTombstone = async (link, source, note, reason = '') => {
     const existing = await store.findByUrl(link.url);
     if (existing && existing.status !== 'ignored') return;
     const attempts = (existing?.attempts || 0) + 1;
-    const patch = { status: 'ignored', note, attempts, sourceName: source.name, ...(attempts < MAX_RETRIES ? { retryAt: new Date(now().getTime() + attempts * RETRY_DELAY_MS) } : {}) };
+    const why = oneLine(reason, 300);
+    const patch = { status: 'ignored', note, attempts, sourceName: source.name, ...(why ? { reason: why } : {}), ...(attempts < MAX_RETRIES ? { retryAt: new Date(now().getTime() + attempts * RETRY_DELAY_MS) } : {}) };
     if (existing) await store.update(existing.id, patch, { unset: attempts >= MAX_RETRIES ? ['retryAt'] : [] });
     else { try { await store.insert({ type: 'news', sourceUrl: link.url, ...patch }); } catch (error) { if (!(error instanceof DuplicateError)) throw error; } }
   };
@@ -106,7 +108,7 @@ export function createNewsService({
     const existing = await store.findByUrl(link.url);
     if (!existing) return store.insert(doc);
     if (existing.status !== 'ignored') return null;
-    return store.update(existing.id, doc, { unset: ['retryAt', 'note'] });
+    return store.update(existing.id, doc, { unset: ['retryAt', 'note', 'reason'] });
   };
 
   async function prepareSource(source) {
@@ -115,13 +117,16 @@ export function createNewsService({
     const entry = { source, hosts, stats, queue: [] };
     let list;
     try { list = await fetchText(source.url, { allowedHosts: hosts }); } catch { stats.errors += 1; return entry; }
-    const links = extractLinks(list.text, list.url || source.url, { selector: source.linkSelector, allowedHosts: hosts, max: 40 });
+    const links = extractLinks(list.text, list.url || source.url, { selector: source.linkSelector, allowedHosts: hosts, pathPattern: compilePathPattern(source.articlePattern), max: 40 });
     stats.links = links.length;
     const known = await store.existingUrls(links.map(link => link.url), now());
     entry.queue = links.filter(link => !known.has(link.url)).slice(0, MAX_NEW_PER_SOURCE);
     stats.fresh = entry.queue.length;
     return entry;
   }
+
+  // Keeps the first few error messages per source so a failing run can be diagnosed (messages never contain secrets).
+  const noteError = (stats, message) => { stats.errors += 1; (stats.errorSamples ||= []).length < 3 && stats.errorSamples.push(oneLine(message, 160)); };
 
   // One article. Returns false when the whole run must stop (AI unavailable).
   async function processLink(entry, link, topics, budget) {
@@ -131,25 +136,27 @@ export function createNewsService({
       if (fetchDelayMs) await sleep(fetchDelayMs);
       const page = await fetchText(link.url, { allowedHosts: hosts });
       article = extractArticle(page.text, page.url || link.url);
-    } catch { stats.errors += 1; return true; }
+    } catch (error) { noteError(stats, `fetch ${new URL(link.url).pathname.slice(0, 40)}: ${error?.message}`); return true; }
     const title = article.title || link.title;
     const verdict = isCandidate({ title, text: article.text, topics });
-    if (!verdict.ok) { await permanentTombstone(link, source, 'off_topic'); stats.ignored += 1; return true; }
-    if (article.text.length < 200) { await retryTombstone(link, source, 'too_short'); stats.ignored += 1; return true; }
+    if (!verdict.ok) { await permanentTombstone(link, source, 'off_topic', 'Түлхүүр үгэнд таараагүй (гарчиг болон текст).'); stats.ignored += 1; return true; }
+    if (article.text.length < 200) { await retryTombstone(link, source, 'too_short', `Нийтлэлийн текст хэт богино (${article.text.length} тэмдэгт).`); stats.ignored += 1; return true; }
     budget.ai -= 1;
     try {
       const written = await ai.summarize({ sourceName: source.name, url: link.url, title, text: article.text });
       const saved = await saveCandidate(link, {
         type: 'news', status: 'pending', title: written.title, summary: written.summary, category: written.category,
         sourceName: source.name, sourceUrl: link.url, ...(article.publishedAt ? { sourcePublishedAt: article.publishedAt } : {}),
-        ...(article.imageUrl ? { imageUrl: article.imageUrl, imageCredit: source.name } : {}), aiModel: written.model, matchedTopics: verdict.topics.slice(0, 10),
+        ...(article.imageUrl ? { imageUrl: article.imageUrl, imageCredit: source.name } : {}), aiModel: written.model, relevance: written.relevance, matchedTopics: verdict.topics.slice(0, 10),
       });
       if (saved) stats.created += 1;
     } catch (error) {
       if (error instanceof DuplicateError) return true;
       if (error instanceof NewsAiError && error.code === 'unavailable') { stats.errors += 1; budget.ai = 0; return false; }
-      stats.errors += 1;
-      await retryTombstone(link, source, error instanceof NewsAiError && error.code === 'invalid' ? 'ai_rejected' : 'ai_error');
+      if (error instanceof NewsAiError && error.code === 'irrelevant') { await permanentTombstone(link, source, 'irrelevant', error.message); stats.ignored += 1; return true; }
+      const invalid = error instanceof NewsAiError && error.code === 'invalid';
+      if (!invalid) noteError(stats, `ai ${new URL(link.url).pathname.slice(0, 40)}: ${error?.message}`); else stats.errors += 1;
+      await retryTombstone(link, source, invalid ? 'ai_rejected' : 'ai_error', error?.message);
     }
     return true;
   }
@@ -187,7 +194,7 @@ export function createNewsService({
       const sources = entries.map(entry => entry.stats);
       const created = sources.reduce((sum, item) => sum + item.created, 0);
       logger.info?.(`[news] fetch done sources=${sources.length} created=${created}`);
-      lastFetch = { at: now(), created, errors: sources.reduce((sum, item) => sum + item.errors, 0) };
+      lastFetch = { at: now(), created, errors: sources.reduce((sum, item) => sum + item.errors, 0), errorSamples: sources.flatMap(item => (item.errorSamples || []).map(text => `${item.name}: ${text}`)).slice(0, 6) };
       return { status: 'done', created, sources };
     } finally { fetchRunning = false; }
   }
@@ -373,7 +380,7 @@ export function createNewsService({
   async function adminList({ status, type, page = 1, limit = 30 }) {
     const safeLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 30, 1), 100);
     const skip = (Math.max(Number.parseInt(page, 10) || 1, 1) - 1) * safeLimit;
-    const [rows, counts] = await Promise.all([store.list({ status, type, limit: safeLimit + 1, skip }), store.counts()]);
+    const [rows, counts] = await Promise.all([store.list({ status: status === 'filtered' ? 'ignored' : status, type, limit: safeLimit + 1, skip }), store.counts()]);
     return { items: rows.slice(0, safeLimit), page: Math.max(Number.parseInt(page, 10) || 1, 1), hasMore: rows.length > safeLimit, counts: { pending: counts.pending || 0, published: counts.published || 0, rejected: counts.rejected || 0 } };
   }
 

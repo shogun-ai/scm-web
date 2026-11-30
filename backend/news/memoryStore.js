@@ -23,8 +23,8 @@ export function createMemoryStore({ now = () => new Date() } = {}) {
     && ((candidate.sourceUrl && row.sourceUrl === candidate.sourceUrl) || (candidate.slug && row.slug === candidate.slug)));
   const publicView = (row, withBody = false) => {
     if (!row) return null;
-    const { matchedTopics, note, aiModel, publishedBy, fb, topic, body, attempts, retryAt, ...rest } = view(row);
-    void matchedTopics; void note; void aiModel; void publishedBy; void fb; void topic; void attempts; void retryAt;
+    const { matchedTopics, note, reason, relevance, aiModel, publishedBy, fb, topic, body, attempts, retryAt, ...rest } = view(row);
+    void matchedTopics; void note; void reason; void relevance; void aiModel; void publishedBy; void fb; void topic; void attempts; void retryAt;
     return { ...rest, ...(withBody ? { body } : {}), fb: { status: 'none', attempts: 0 } };
   };
   const byDateDesc = key => (a, b) => new Date(b[key] || 0) - new Date(a[key] || 0);

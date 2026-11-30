@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SPRING_CAROUSEL } from './tokens';
 import { Magnetic } from './Interactive';
 import RollingNumber from './RollingNumber';
+import { AnimatedIcon } from './icons';
 
 // Card hues come from the active theme (--hue-1…7).
 const HUES = ['var(--hue-1)', 'var(--hue-2)', 'var(--hue-3)', 'var(--hue-4)', 'var(--hue-5)', 'var(--hue-6)', 'var(--hue-7)'];
@@ -28,7 +29,7 @@ function useStageSize(ref) {
   return width;
 }
 
-function CardArt({ item, hue }) {
+function CardArt({ item, hue, active }) {
   const Icon = item.Icon;
   // A dead CMS URL falls back to the generated scene instead of an empty card.
   const [failedSrc, setFailedSrc] = useState(null);
@@ -38,14 +39,14 @@ function CardArt({ item, hue }) {
         <img src={item.image} alt="" draggable="false" decoding="async" className="sc-cf-img" onError={() => setFailedSrc(item.image)} />
         <div className="sc-cf-img-tint" style={{ '--hue': hue }} />
         <div className="sc-cf-img-scrim" />
-        {Icon && <Icon className="sc-cf-art-icon sc-cf-art-icon--photo" strokeWidth={0.9} aria-hidden="true" />}
+        {Icon && <AnimatedIcon icon={Icon} className="sc-cf-art-icon sc-cf-art-icon--photo" size={24} stroke="art" draw={active ? 'inview' : false} inViewAmount={0.3} />}
       </>
     );
   }
   return (
     <div className="sc-cf-art" style={{ '--hue': hue }}>
       <div className="sc-cf-art-beam" />
-      {Icon && <Icon className="sc-cf-art-icon" strokeWidth={0.9} aria-hidden="true" />}
+      {Icon && <AnimatedIcon icon={Icon} className="sc-cf-art-icon" size={24} stroke="art" draw={active ? 'inview' : false} inViewAmount={0.3} />}
     </div>
   );
 }
@@ -165,7 +166,7 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
             return (
               <Motion.div
                 key={item.key}
-                className={`sc-cf-card ${isActive ? 'is-active' : ''}`}
+                className={`sc-cf-card sc-ai-host ${isActive ? 'is-active' : ''}`}
                 style={{ width: cardW, height: cardH, marginLeft: -cardW / 2, zIndex: 50 - abs * 10, pointerEvents: visible ? 'auto' : 'none', transformPerspective: 1400 }}
                 initial={false}
                 animate={{
@@ -182,11 +183,11 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
                 aria-roledescription="слайд"
                 aria-label={`${i + 1} / ${n}: ${item.title}`}
               >
-                <CardArt item={item} hue={hue} />
+                <CardArt item={item} hue={hue} active={isActive} />
                 <Motion.div className="sc-cf-veil" initial={false} animate={{ opacity: isActive ? 0 : 0.28 }} transition={{ duration: 0.5 }} />
                 <div className="sc-cf-shade" />
                 <div className="sc-cf-top">
-                  {item.Icon && <span className="sc-cf-icon" aria-hidden="true"><item.Icon size={18} strokeWidth={1.4} /></span>}
+                  {item.Icon && <span className="sc-cf-icon" aria-hidden="true"><AnimatedIcon icon={item.Icon} motion="draw" size="md" stroke={1.4} /></span>}
                   {item.subtitle && <span className="sc-cf-chip">{item.subtitle}</span>}
                   {isActive && <span className="sc-cf-count tabular-nums">{String(i + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}</span>}
                 </div>
@@ -218,10 +219,10 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
       {/* Now-playing bar */}
       <div className="sc-cf-bar sc-glass" role="group" aria-label="Сонгосон бүтээгдэхүүн" aria-controls={regionId}>
         <div className="sc-cf-bar-row">
-          <button type="button" onClick={() => go(-1)} className="sc-icon-btn" aria-label="Өмнөх"><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={() => go(-1)} className="sc-icon-btn" aria-label="Өмнөх"><AnimatedIcon icon={ChevronLeft} motion="step" dir="l" size="md" /></button>
           <div className="sc-cf-now">
             <span className="sc-cf-thumb" style={{ '--hue': HUES[current % HUES.length] }} aria-hidden="true">
-              {active.image ? <img src={active.image} alt="" onError={event => { event.currentTarget.style.display = 'none'; }} /> : active.Icon ? <active.Icon size={18} strokeWidth={1.6} /> : null}
+              {active.image ? <img src={active.image} alt="" onError={event => { event.currentTarget.style.display = 'none'; }} /> : active.Icon ? <AnimatedIcon key={active.key} icon={active.Icon} size="md" stroke={1.6} draw /> : null}
             </span>
             <span className="min-w-0">
               <span className="sc-cf-now-title">{active.title}</span>
@@ -229,7 +230,7 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
             </span>
           </div>
           <span className="sc-cf-index" aria-hidden="true"><RollingNumber value={String(current + 1).padStart(2, '0')} /><span className="opacity-50">/{String(n).padStart(2, '0')}</span></span>
-          <button type="button" onClick={() => go(1)} className="sc-icon-btn" aria-label="Дараах"><ChevronRight size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={() => go(1)} className="sc-icon-btn" aria-label="Дараах"><AnimatedIcon icon={ChevronRight} motion="step" dir="r" size="md" /></button>
         </div>
         <div className="sc-cf-actions">
           {secondaryLabel && onSecondary && (
@@ -237,7 +238,7 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
           )}
           <Magnetic strength={0.18} className="sc-cf-primary-wrap">
             <button type="button" onClick={() => onPrimary?.(active)} className="sc-btn sc-btn-ink w-full">
-              {primaryLabel}<ArrowUpRight size={16} aria-hidden="true" />
+              {primaryLabel}<AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" />
             </button>
           </Magnetic>
         </div>

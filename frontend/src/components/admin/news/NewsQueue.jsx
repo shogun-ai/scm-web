@@ -7,7 +7,7 @@ import { Field, Input, Select, Textarea } from '../ui/Form';
 import { ConfirmDialog } from '../ui/Modal';
 import SideDrawer from '../ui/SideDrawer';
 import { DetailList, DrawerAction, DrawerSection } from '../ui/Drawer';
-import { CATEGORIES, FB_LABELS, STATUS_LABELS, actOnItem, deleteItem, errorMessage, fetchItems, resolveFacebook, retryFacebook, saveItem } from './newsApi';
+import { CATEGORIES, FB_LABELS, NOTE_LABELS, STATUS_LABELS, actOnItem, deleteItem, errorMessage, fetchItems, resolveFacebook, retryFacebook, saveItem } from './newsApi';
 
 const fmt = value => {
   const date = value ? new Date(value) : null;
@@ -106,6 +106,7 @@ function ItemDrawer({ apiUrl, item, caps, onClose, onChanged }) {
           { label: 'Эх сурвалжийн огноо', value: fmt(item.sourcePublishedAt) },
           { label: 'Нийтэлсэн', value: item.publishedAt ? `${fmt(item.publishedAt)}${item.publishedBy ? ` · ${item.publishedBy}` : ''}` : '—' },
           { label: 'AI загвар', value: item.aiModel || '—' },
+          item.relevance != null ? { label: 'AI хамаарал', value: `${item.relevance}/10` } : null,
           item.matchedTopics?.length ? { label: 'Таарсан сэдэв', value: item.matchedTopics.join(', ') } : null,
           item.sourceUrl ? { label: 'Эх хаяг', value: <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-[#8FF0C8] underline">{item.sourceUrl}</a> } : null,
         ]} />
@@ -159,6 +160,12 @@ export default function NewsQueue({ apiUrl, status, caps, refreshKey, onChanged 
     else if (updated) setOpened(updated);
   };
 
+  const filteredColumns = [
+    { key: 'url', header: 'Хаяг', cardWide: true, render: row => <div className="min-w-0 max-w-[30rem]"><p className="text-xs text-[var(--adm-ink-3)]">{row.sourceName}</p><a href={row.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-[#8FF0C8] underline">{row.sourceUrl}</a></div> },
+    { key: 'why', header: 'Шалтгаан', cardWide: true, render: row => <div className="max-w-[26rem]"><Pill hue={row.note === 'irrelevant' || row.note === 'off_topic' ? 'neutral' : 'gold'} dot={false}>{NOTE_LABELS[row.note] || row.note || '—'}</Pill><p className="mt-1 text-xs text-[var(--adm-ink-2)]">{row.reason || '—'}</p></div> },
+    { key: 'tries', header: 'Оролдлого', render: row => <span className="adm-tnum">{row.attempts || '—'}{row.retryAt ? ` · дахин ${fmt(row.retryAt)}` : ''}</span> },
+    { key: 'date', header: 'Огноо', render: row => <span className="adm-tnum">{fmt(row.updatedAt || row.createdAt)}</span> },
+  ];
   const columns = [
     { key: 'title', header: 'Гарчиг', cardWide: true, hideOnCard: true, render: row => <div className="min-w-0 max-w-[34rem]"><p className="line-clamp-2 font-semibold text-white">{row.title || 'Гарчиггүй'}</p><p className="mt-0.5 line-clamp-1 text-xs text-[var(--adm-ink-3)]">{row.type === 'education' ? `Сэдэв: ${row.topic || '—'}` : row.sourceName}</p></div> },
     { key: 'type', header: 'Төрөл', render: row => (row.type === 'education' ? <Pill hue="violet"><GraduationCap size={12} aria-hidden="true" />Боловсрол</Pill> : <Pill hue="cyan"><Newspaper size={12} aria-hidden="true" />{row.category || 'Мэдээ'}</Pill>) },
@@ -173,10 +180,12 @@ export default function NewsQueue({ apiUrl, status, caps, refreshKey, onChanged 
     </div>
     {state.error && <Notice kind="err">{state.error}</Notice>}
     {loading && !state.items.length && <p role="status" className="text-sm text-[var(--adm-ink-2)]">Ачаалж байна…</p>}
-    {!loading && !state.error && !state.items.length && <EmptyState icon={Newspaper} title={`${STATUS_LABELS[status]} мэдээ алга`} description={status === 'pending' ? 'Шинэ мэдээ тохиргооны дагуу автоматаар ирнэ. "Одоо татах" товчоор шууд шалгаж болно.' : 'Одоогоор энд мэдээ байхгүй байна.'} />}
-    {state.items.length > 0 && <DataTable caption={`${STATUS_LABELS[status]} мэдээ`} columns={columns} rows={state.items} rowKey={row => row.id}
-      cardTitle={row => <button type="button" onClick={() => setOpened(row)} className="text-left font-semibold text-white underline-offset-2 hover:underline">{row.title || 'Гарчиггүй'}</button>}
-      cardAside={row => (row.type === 'education' ? <Pill hue="violet" dot={false}>Боловсрол</Pill> : null)} />}
+    {!loading && !state.error && !state.items.length && <EmptyState icon={Newspaper} title={`${STATUS_LABELS[status]} мэдээ алга`} description={status === 'filtered' ? 'Автоматаар шүүгдсэн нийтлэлүүд энд шалтгаантайгаа харагдана (зөвхөн админд).' : status === 'pending' ? 'Шинэ мэдээ тохиргооны дагуу автоматаар ирнэ. "Одоо татах" товчоор шууд шалгаж болно.' : 'Одоогоор энд мэдээ байхгүй байна.'} />}
+    {state.items.length > 0 && <DataTable caption={`${STATUS_LABELS[status]} мэдээ`} columns={status === 'filtered' ? filteredColumns : columns} rows={state.items} rowKey={row => row.id}
+      {...(status === 'filtered' ? {} : {
+        cardTitle: row => <button type="button" onClick={() => setOpened(row)} className="text-left font-semibold text-white underline-offset-2 hover:underline">{row.title || 'Гарчиггүй'}</button>,
+        cardAside: row => (row.type === 'education' ? <Pill hue="violet" dot={false}>Боловсрол</Pill> : null),
+      })} />}
     {(page > 1 || state.hasMore) && <nav className="flex items-center justify-between gap-3" aria-label="Хуудаслалт">
       <Button variant="secondary" icon={<ChevronLeft size={16} aria-hidden="true" />} disabled={page <= 1 || loading} onClick={() => setPage(value => Math.max(1, value - 1))}>Өмнөх</Button>
       <span className="adm-tnum text-sm text-[var(--adm-ink-2)]" aria-live="polite">Хуудас {page}</span>

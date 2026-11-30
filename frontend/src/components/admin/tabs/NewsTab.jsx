@@ -56,6 +56,7 @@ export default function NewsTab({ API_URL }) {
     { id: 'pending', label: 'Хүлээгдэж буй', count: counts.pending ?? 0, dot: '#F3CB55' },
     { id: 'published', label: 'Нийтлэгдсэн', count: counts.published ?? 0, dot: '#34D399' },
     { id: 'rejected', label: 'Татгалзсан', count: counts.rejected ?? 0, dot: '#FF6B86' },
+    { id: 'filtered', label: 'Шүүгдсэн (оношилгоо)' },
     { id: 'sources', label: 'Эх сурвалж, сэдэв' },
     { id: 'education', label: 'Боловсролын нийтлэл' },
   ];
@@ -90,11 +91,12 @@ export default function NewsTab({ API_URL }) {
     {loadError && <Notice kind="err">{loadError}</Notice>}
     {fetchError && <Notice kind="err">{fetchError}</Notice>}
     {(fetching || waiting) && <Notice kind="info">Мэдээ татаж байна…</Notice>}
+    {!fetching && !waiting && lastFetch?.errorSamples?.length > 0 && <Notice kind="info">Сүүлийн таталтын алдаа: {lastFetch.errorSamples.join(' · ')}</Notice>}
     {!fetching && !waiting && lastFetch && <p className="text-xs text-[var(--adm-ink-3)]">Сүүлийн таталт: {new Date(lastFetch.at).toLocaleString('mn-MN')} · шинэ {lastFetch.created}{lastFetch.errors ? ` · алдаа ${lastFetch.errors}` : ''}</p>}
     {caps && !caps.aiEnabled && <Notice kind="info">OPENAI_API_KEY тохируулаагүй тул AI хураангуй болон автомат хуваарь ажиллахгүй. Хянах, засах, нийтлэх боломж хэвээр.</Notice>}
     <Tabs items={items} value={tab} onChange={setTab} label="Солонго News хэсгүүд" panelId={PANEL_ID} />
     <div id={PANEL_ID} role="tabpanel" className="space-y-4">
-      {['pending', 'published', 'rejected'].includes(tab) && <NewsQueue key={tab} apiUrl={API_URL} status={tab} caps={caps} refreshKey={refreshKey} onChanged={refreshAll} />}
+      {['pending', 'published', 'rejected', 'filtered'].includes(tab) && <NewsQueue key={tab} apiUrl={API_URL} status={tab} caps={caps} refreshKey={refreshKey} onChanged={refreshAll} />}
       {tab === 'sources' && (settingsReady ? <NewsSourcesPanel {...settingsProps} fetching={fetching || waiting} onFetchNow={fetchNow} /> : <p role="status" className="text-sm text-[var(--adm-ink-2)]">{settingsState.error || 'Ачаалж байна…'}</p>)}
       {tab === 'sources' && <LegacyBlogsCard apiUrl={API_URL} />}
       {tab === 'education' && (settingsReady ? <NewsEducationPanel {...settingsProps} apiUrl={API_URL} onDraftCreated={refreshAll} /> : <p role="status" className="text-sm text-[var(--adm-ink-2)]">{settingsState.error || 'Ачаалж байна…'}</p>)}

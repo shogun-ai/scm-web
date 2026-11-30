@@ -4,6 +4,7 @@ import BlogList from '../components/BlogList';
 import SectionTheme from '../design/SectionTheme';
 import { Magnetic, Reveal } from '../design/Interactive';
 import { useNews } from '../hooks/useNews';
+import { AnimatedIcon } from '../design/icons';
 
 // News on home: published news, financial-literacy articles and SCM's own posts; the whole section stays out of the page when there are none.
 export default function BlogSection({ getSectionTheme }) {
@@ -19,7 +20,7 @@ export default function BlogSection({ getSectionTheme }) {
           {posts.length > 3 && (
             <Reveal delay={0.1}>
               <Magnetic strength={0.2}>
-                <button type="button" onClick={() => navigateTo('blog_list')} className="sc-btn sc-btn-ghost">Бүх мэдээг харах <ArrowUpRight size={16} aria-hidden="true" /></button>
+                <button type="button" onClick={() => navigateTo('blog_list')} className="sc-btn sc-btn-ghost">Бүх мэдээг харах <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button>
               </Magnetic>
             </Reveal>
           )}

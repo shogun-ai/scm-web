@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { LayoutGroup, motion as Motion } from 'motion/react';
 import { ArrowUpRight, Check } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { Magnetic, TiltCard } from '../design/Interactive';
 import { EASE_OUT } from '../design/tokens';
 import { Helmet } from 'react-helmet-async';
@@ -108,7 +109,7 @@ const ProductDetailPage = () => {
                         initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE_OUT }}>
                         <div aria-hidden="true" className="sc-hero-art"><div className="sc-hero-art-pool sc-hero-art-pool-a" /><div className="sc-hero-art-grid" /></div>
                         <div className="relative flex min-h-[260px] flex-col justify-end">
-                            {ProductIcon && <span className="mb-auto grid h-14 w-14 place-items-center rounded-[17px] border border-white/15 bg-white/10 text-[color:var(--accent-soft)]"><ProductIcon size={24} strokeWidth={1.25} aria-hidden="true" /></span>}
+                            {ProductIcon && <span className="mb-auto grid h-14 w-14 place-items-center rounded-[17px] border border-white/15 bg-white/10 text-[color:var(--accent-soft)]"><AnimatedIcon icon={ProductIcon} size="xl" stroke="tile" draw="inview" drawDelay={350} /></span>}
                             <h1 className="mt-10 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">{product.title}</h1>
                             <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/80 md:text-lg">{product.description}</p>
                         </div>
@@ -133,7 +134,7 @@ const ProductDetailPage = () => {
                                      Бид таны мөнгөн хөрөнгийг найдвартай өсгөж, зах зээлийн өндөр өгөөжийг санал болгож байна.
                                  </p>
                                  <div className="flex flex-col justify-center gap-3 md:flex-row">
-                                     <Magnetic strength={0.2}><button type="button" onClick={() => navigateTo('trust_request')} className="sc-btn sc-btn-ink w-full md:w-auto">Итгэлцлийн хүсэлт илгээх <ArrowUpRight size={16} aria-hidden="true" /></button></Magnetic>
+                                     <Magnetic strength={0.2}><button type="button" onClick={() => navigateTo('trust_request')} className="sc-btn sc-btn-ink w-full md:w-auto">Итгэлцлийн хүсэлт илгээх <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button></Magnetic>
                                      <button type="button" onClick={() => navigateTo('trust_calculator')} className="sc-btn sc-btn-ghost">Тооцоолуур</button>
                                  </div>
                              </div>
@@ -166,7 +167,7 @@ const ProductDetailPage = () => {
                                             <h3 className="mb-5 text-lg font-semibold tracking-tight text-[color:var(--ink)]">Тавигдах шаардлага</h3>
                                             <ul className="space-y-3">
                                                 {(currentData.requirements || []).map((r, i) => (
-                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white"><Check size={12} strokeWidth={2.2} /></span> {r}</li>
+                                                    <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-[color:var(--ink-2)]"><span aria-hidden="true" className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Check} size={12} stroke={2.2} draw="inview" drawDelay={i * 80} /></span> {r}</li>
                                                 ))}
                                             </ul>
                                         </div>
@@ -178,7 +179,7 @@ const ProductDetailPage = () => {
                                 )}
 
                                 <div className="mt-10 flex flex-col gap-3 border-t border-[rgb(var(--ink-rgb)/0.08)] pt-8 md:flex-row">
-                                    <Magnetic strength={0.15} className="flex-1"><button type="button" onClick={() => navigateTo('loan_request', product)} className="sc-btn sc-btn-ink w-full">Зээлийн хүсэлт илгээх <ArrowUpRight size={16} aria-hidden="true" /></button></Magnetic>
+                                    <Magnetic strength={0.15} className="flex-1"><button type="button" onClick={() => navigateTo('loan_request', product)} className="sc-btn sc-btn-ink w-full">Зээлийн хүсэлт илгээх <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button></Magnetic>
                                     <button type="button" onClick={() => navigateTo('calculator')} className="sc-btn sc-btn-ghost flex-1">Зээлийн тооцоолуур</button>
                                 </div>
                              </>

@@ -7,7 +7,7 @@ import { LEGACY_PURGE_CONFIRM } from './legacyBlogs.js';
 import { NewsError } from './service.js';
 
 const ADMIN_BODY_LIMIT = '128kb';
-const LIST_STATUSES = ['pending', 'published', 'rejected'];
+const LIST_STATUSES = ['pending', 'published', 'rejected', 'filtered']; // 'filtered' = items the fetcher dropped (admin diagnostics)
 const TYPES = ['news', 'education'];
 
 // Mounted early in server.js (before the 50mb default parser) so every /api/admin/news body is capped.

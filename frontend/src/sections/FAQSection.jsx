@@ -1,8 +1,8 @@
 import { useState, useId } from 'react';
 import { motion as Motion } from 'motion/react';
-import { Plus } from 'lucide-react';
 import { Reveal } from '../design/Interactive';
 import { EASE_OUT, staggerChild, staggerParent } from '../design/tokens';
+import { PlusMinusIcon } from '../design/icons';
 
 const FAQ_ITEMS = [
   {
@@ -55,14 +55,12 @@ const FAQItem = ({ item, index, isOpen, onToggle }) => {
         <span className="flex-1 text-base font-semibold leading-snug tracking-tight text-[color:var(--ink)] md:text-lg">
           {item.question}
         </span>
-        <Motion.span
+        <span
           aria-hidden="true"
-          animate={{ rotate: isOpen ? 45 : 0 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 22 }}
           className={`grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-[color:var(--ink)] text-white' : 'bg-[rgb(var(--ink-rgb)/0.06)] text-[color:var(--ink)]'}`}
         >
-          <Plus size={16} strokeWidth={1.75} />
-        </Motion.span>
+          <PlusMinusIcon open={isOpen} />
+        </span>
       </button>
 
       <Motion.div

@@ -30,7 +30,8 @@ const EDU_BODY = Array.from({ length: 12 }, (_, i) => `Хэсэг ${i + 1}. ${'�
 
 function fakeOpenai({ news = { title: 'Төв банк бодлогын хүүгээ хэвээр барилаа', summary: SUMMARY, category: 'Мөнгөний бодлого' }, edu = { title: 'Төсвөө хэрхэн төлөвлөх вэ', summary: 'Төсөв төлөвлөлтийн энгийн зарчмууд.', body: EDU_BODY } } = {}) {
   const calls = [];
-  return { calls, responses: { async create(args) { calls.push(args); return { output_text: JSON.stringify(/санхүүгийн боловсролын нийтлэл/.test(args.instructions) ? edu : news) }; } } };
+  const verdict = { isArticle: true, promotional: false, relevance: 8, reason: 'Санхүүгийн зах зээлтэй холбоотой.' };
+  return { calls, responses: { async create(args) { calls.push(args); return { output_text: JSON.stringify(/санхүүгийн боловсролын нийтлэл/.test(args.instructions) ? edu : { ...verdict, ...news }) }; } } };
 }
 
 function fakeSiteConfig() {

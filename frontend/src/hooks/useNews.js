@@ -28,8 +28,20 @@ const fromLegacy = blog => (blog && blog.title && blog._id ? normalizeNewsItem({
   category: 'Компанийн мэдээ', sourceName: 'Солонго Капитал', imageUrl: blog.imageUrl, publishedAt: blog.pubDate,
 }) : null);
 
+// DEV-ONLY preview: `npm run dev` + `?newsPreview=1` (remembered in sessionStorage) shows sample items. `import.meta.env.DEV` is a build-time
+// constant, so in production builds this whole branch (and the dynamically imported fixture) is removed.
+const previewActive = () => {
+  if (!import.meta.env.DEV) return false;
+  try {
+    if (new URLSearchParams(window.location.search).get('newsPreview') === '1') sessionStorage.setItem('newsPreview', '1');
+    return sessionStorage.getItem('newsPreview') === '1';
+  } catch { return false; }
+};
+const loadPreview = async () => (import.meta.env.DEV ? (await import('./newsPreviewFixture.dev.js')).PREVIEW_NEWS.map(normalizeNewsItem).filter(Boolean) : []);
+
 const load = (force = false) => {
   if (!shared || force) {
+    if (previewActive()) { shared = loadPreview().then(posts => ({ status: 'done', posts })); return shared; }
     shared = axios.get(NEWS_URL, { timeout: 15000 })
       .then(response => ({ status: 'done', posts: (Array.isArray(response.data?.items) ? response.data.items : []).map(normalizeNewsItem).filter(Boolean) }))
       .catch(() => axios.get(LEGACY_URL, { timeout: 15000 })
@@ -41,6 +53,10 @@ const load = (force = false) => {
 
 // -> { status: 'done', item } | { status: 'notfound' } | { status: 'error' }
 export async function fetchNewsDetail(slug) {
+  if (previewActive()) {
+    const item = (await loadPreview()).find(post => post.slug === slug);
+    return item ? { status: 'done', item } : { status: 'notfound' };
+  }
   try {
     const response = await axios.get(`${API_BASE}/api/news/public/${encodeURIComponent(slug)}`, { timeout: 15000 });
     const item = normalizeNewsItem(response.data?.item);

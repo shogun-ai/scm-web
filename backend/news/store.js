@@ -26,6 +26,8 @@ export function defineNewsItemModel(connection = mongoose) {
     matchedTopics: { type: [String], default: undefined },
     aiModel: { type: String, maxlength: 60 },
     note: { type: String, maxlength: 200 },
+    relevance: { type: Number, min: 0, max: 10 }, // AI relevance score for SCM's audience (admin only)
+    reason: { type: String, maxlength: 300 }, // why an item was filtered/rejected (admin diagnostics only, never public)
     attempts: { type: Number, default: 0 },
     retryAt: { type: Date },
     publishedAt: { type: Date },
@@ -92,10 +94,10 @@ export function createMongoStore(NewsItem) {
     },
     async publicList({ limit = 30, type }) {
       const filter = { status: 'published', ...(type ? { type } : {}) };
-      return (await NewsItem.find(filter).select('-body -matchedTopics -note -aiModel -publishedBy -fb -topic -attempts -retryAt').sort({ publishedAt: -1 }).limit(limit).lean()).map(plain);
+      return (await NewsItem.find(filter).select('-body -matchedTopics -note -reason -relevance -aiModel -publishedBy -fb -topic -attempts -retryAt').sort({ publishedAt: -1 }).limit(limit).lean()).map(plain);
     },
     async publicBySlug(slug) {
-      return plain(await NewsItem.findOne({ status: 'published', slug }).select('-matchedTopics -note -aiModel -publishedBy -fb -topic -attempts -retryAt').lean());
+      return plain(await NewsItem.findOne({ status: 'published', slug }).select('-matchedTopics -note -reason -relevance -aiModel -publishedBy -fb -topic -attempts -retryAt').lean());
     },
     async slugExists(slug) { return Boolean(await NewsItem.exists({ slug })); },
     async recentEducation(since) {

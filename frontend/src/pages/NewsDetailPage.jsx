@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion as Motion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, GraduationCap, Info } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { EASE_OUT } from '../design/tokens';
 import { useAppContext } from '../context/AppContext';
 import { fetchNewsDetail } from '../hooks/useNews';
@@ -26,7 +27,7 @@ const NewsDetailPage = () => {
     const education = item?.type === 'education';
     const back = (
         <button type="button" onClick={() => navigateTo('blog_list')} className="sc-link mb-6 text-[color:var(--ink-3)]">
-            <ArrowLeft size={16} aria-hidden="true" /> Бүх мэдээ
+            <AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Бүх мэдээ
         </button>
     );
 
@@ -87,7 +88,7 @@ const NewsDetailPage = () => {
                                     <p className="text-sm leading-relaxed text-[color:var(--ink-3)]">Энэхүү хураангуйг Солонго Капитал эх нийтлэлд тулгуурлан өөрийн үгээр бэлтгэсэн болно. Бүрэн мэдээллийг эх сурвалжаас уншина уу.</p>
                                     {item.sourceUrl ? (
                                         <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="sc-btn sc-btn-ink mt-4 inline-flex">
-                                            Эх сурвалж: {item.sourceName || 'эх нийтлэл'} — эх нийтлэлийг унших <ArrowUpRight size={16} aria-hidden="true" />
+                                            Эх сурвалж: {item.sourceName || 'эх нийтлэл'} — эх нийтлэлийг унших <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" />
                                         </a>
                                     ) : item.sourceName && <p className="mt-3 text-sm font-semibold text-[color:var(--ink-2)]">Эх сурвалж: {item.sourceName}</p>}
                                 </div>

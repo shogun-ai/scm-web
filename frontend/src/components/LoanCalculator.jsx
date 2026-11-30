@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Calculator, ArrowLeft, Banknote, Info, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calculator, ArrowLeft, Banknote, Info, Calendar } from 'lucide-react';
+import { AnimatedIcon, ChevronIcon } from '../design/icons';
 import { DEFAULT_LOAN_APR_CONFIG, LOAN_APR_CONFIG_KEY, normalizeLoanAprConfig } from '../../../shared/loanAprConfig.js';
 import { calculateAnnuityPayment } from '../../../shared/loanApr.js';
 import { LoanAprFields, LoanAprResult, LoanAprExplanation } from './LoanAprDetails';
@@ -179,10 +180,10 @@ const LoanCalculator = ({ onBack }) => {
   return (
     <div className="sc-public-page relative min-h-screen pb-24 font-sans text-[color:var(--ink)]">
       <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
-         <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас</button>
+         <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Нүүр хуудас</button>
          <span className="sc-kicker mb-5 flex">Тооцоолуур</span>
          <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
-            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><Calculator size={24} strokeWidth={1.25} aria-hidden="true" /></span>
+            <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Calculator} size="xl" stroke="tile" draw="inview" drawDelay={300} /></span>
             Зээлийн тооцоолуур
          </h1>
          <p className="sc-lead mt-4 max-w-2xl text-base">
@@ -283,7 +284,7 @@ const LoanCalculator = ({ onBack }) => {
                         <button type="button" disabled={!result} onClick={() => setShowSchedule(!showSchedule)} aria-expanded={showSchedule}
                             className="sc-btn sc-btn-glass-dark mt-8 w-full disabled:opacity-50">
                             {showSchedule ? 'Хуваарь хаах' : 'Төлбөрийн хуваарь харах'}
-                            {showSchedule ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                            <ChevronIcon open={showSchedule} />
                         </button>
                     </div>
                 </div>
@@ -300,7 +301,7 @@ const LoanCalculator = ({ onBack }) => {
                 />
 
                 <div className="sc-glass flex items-start gap-4 rounded-[26px] p-6">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[color:var(--ink)] text-white"><Banknote size={19} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Banknote} size={19} stroke="tile" draw="inview" /></span>
                     <div>
                         <h4 className="mb-1 text-base font-semibold">Шаардлагатай сарын орлого</h4>
                         <p className="mb-3 text-sm text-[color:var(--ink-3)]">ӨОХ {Math.round(dti * 100)}%-д барихын тулд доод тал нь:</p>

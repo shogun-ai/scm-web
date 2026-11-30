@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import RollingNumber from '../design/RollingNumber';
-import { TrendingUp, ArrowLeft, PiggyBank, Coins, Info, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
+import { TrendingUp, ArrowLeft, PiggyBank, Coins, Info, Calendar } from 'lucide-react';
+import { AnimatedIcon, ChevronIcon } from '../design/icons';
 
 const TrustCalculator = ({ onBack }) => {
   // --- STATE ---
@@ -106,10 +107,10 @@ const TrustCalculator = ({ onBack }) => {
 
       {/* 2. HEADER */}
       <div className="relative z-10 mx-auto max-w-6xl px-5 pb-10 pt-36 md:px-6 md:pt-40">
-        <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас</button>
+        <button type="button" onClick={onBack} className="sc-link mb-6 text-[color:var(--ink-3)]"><AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Нүүр хуудас</button>
         <span className="sc-kicker mb-5 flex">Хөрөнгө оруулалт</span>
         <h1 className="sc-h2 sc-ink-gradient flex flex-wrap items-center gap-4 pb-1">
-           <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><TrendingUp size={24} strokeWidth={1.25} aria-hidden="true" /></span> Итгэлцлийн тооцоолуур
+           <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={TrendingUp} size="xl" stroke="tile" draw="inview" drawDelay={300} /></span> Итгэлцлийн тооцоолуур
         </h1>
         <p className="sc-lead mt-4 max-w-2xl text-base">
             Таны мөнгө сар бүр хэрхэн өсөхийг тооцоолж үзээрэй.
@@ -216,7 +217,7 @@ const TrustCalculator = ({ onBack }) => {
                             <p className="text-white/75 text-xs uppercase tracking-wider mb-2">Нийт хүлээж авах дүн</p>
                             <p className="text-4xl font-semibold tracking-[-0.03em] text-white md:text-5xl"><RollingNumber value={formatMoney(result?.netBalance)} stagger={0.02} /></p>
                         </div>
-                        <PiggyBank size={48} strokeWidth={1} className="relative text-[rgb(var(--accent-soft-rgb)/0.6)]" aria-hidden="true" />
+                        <AnimatedIcon icon={PiggyBank} size={48} stroke={1} className="relative text-[rgb(var(--accent-soft-rgb)/0.6)]" draw="inview" />
                     </div>
                     
                     <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -241,7 +242,7 @@ const TrustCalculator = ({ onBack }) => {
                             className="w-full py-3 bg-slate-50 hover:bg-slate-100 border border-gray-200 rounded-xl text-[color:var(--ink)] font-bold text-sm flex items-center justify-center gap-2 transition-all"
                         >
                             {showSchedule ? 'Хуваарь хаах' : 'Өсөлтийн хуваарь харах'}
-                            {showSchedule ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
+                            <ChevronIcon open={showSchedule} />
                         </button>
                     </div>
                 </div>

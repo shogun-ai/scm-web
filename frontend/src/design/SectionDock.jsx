@@ -2,18 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion as Motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { BarChart3, HelpCircle, Home, Info, Landmark, LayoutGrid, ListChecks, Newspaper, Phone } from 'lucide-react';
 import { useNews } from '../hooks/useNews';
+import { AnimatedIcon } from './icons';
 import { useAppContext } from '../context/AppContext';
 
 const ITEMS = [
-  { id: 'home', label: 'Нүүр', Icon: Home },
-  { id: 'products', label: 'Бүтээгдэхүүн', Icon: LayoutGrid },
-  { id: 'how', label: 'Хэрхэн хүсэлт гаргах вэ', Icon: ListChecks },
-  { id: 'about-intro', label: 'Бидний тухай', Icon: Info },
-  { id: 'financials', label: 'Санхүүгийн үзүүлэлтүүд', Icon: BarChart3 },
-  { id: 'governance', label: 'Компанийн засаглал', Icon: Landmark },
-  { id: 'blog', label: 'Мэдээ, мэдээлэл', Icon: Newspaper },
-  { id: 'faq', label: 'Түгээмэл асуулт', Icon: HelpCircle },
-  { id: 'contact', label: 'Холбоо барих', Icon: Phone },
+  { id: 'home', label: 'Нүүр', Icon: Home, motion: 'pop' },
+  { id: 'products', label: 'Бүтээгдэхүүн', Icon: LayoutGrid, motion: 'stagger' },
+  { id: 'how', label: 'Хэрхэн хүсэлт гаргах вэ', Icon: ListChecks, motion: 'draw' },
+  { id: 'about-intro', label: 'Бидний тухай', Icon: Info, motion: 'pop' },
+  { id: 'financials', label: 'Санхүүгийн үзүүлэлтүүд', Icon: BarChart3, motion: 'bars' },
+  { id: 'governance', label: 'Компанийн засаглал', Icon: Landmark, motion: 'stagger' },
+  { id: 'blog', label: 'Мэдээ, мэдээлэл', Icon: Newspaper, motion: 'draw' },
+  { id: 'faq', label: 'Түгээмэл асуулт', Icon: HelpCircle, motion: 'wiggle' },
+  { id: 'contact', label: 'Холбоо барих', Icon: Phone, motion: 'ring' },
 ];
 
 function DockItem({ item, mouseY, active, onSelect }) {
@@ -27,7 +28,6 @@ function DockItem({ item, mouseY, active, onSelect }) {
   });
   const sizeTarget = useTransform(distance, [-110, 0, 110], [40, 54, 40]);
   const size = useSpring(sizeTarget, { stiffness: 320, damping: 24, mass: 0.4 });
-  const Icon = item.Icon;
 
   return (
     <Motion.button
@@ -44,7 +44,7 @@ function DockItem({ item, mouseY, active, onSelect }) {
       style={reduced ? undefined : { width: size, height: size }}
     >
       {active && <Motion.span layoutId="dock-active" className="absolute inset-0 rounded-[14px] bg-[color:var(--ink)]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-      <Icon size={18} strokeWidth={1.7} aria-hidden="true" className={`relative ${active ? 'text-white' : ''}`} />
+      <AnimatedIcon icon={item.Icon} motion={item.motion} size="md" className={`relative ${active ? 'text-white' : ''}`} />
       <AnimatePresence>
         {hint && (
           <Motion.span

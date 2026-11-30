@@ -1,5 +1,6 @@
 import { motion as Motion } from 'motion/react';
 import { ArrowUpRight, Compass, Gem, Target } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { useAppContext } from '../context/AppContext';
 import { FINANCIAL_DATE } from '../data/constants';
 import SectionTheme from '../design/SectionTheme';
@@ -54,9 +55,9 @@ export default function AboutSection({ governanceItems, handleGovernanceClick, g
               const Icon = VALUE_ICONS[i];
               return (
                 <Motion.div key={title} variants={staggerChild}>
-                  <TiltCard className="sc-glass flex h-full flex-col rounded-[28px] p-6 md:p-7" max={5}>
+                  <TiltCard className="sc-glass sc-ai-host flex h-full flex-col rounded-[28px] p-6 md:p-7" max={5}>
                     <div className="mb-10 flex items-start justify-between">
-                      <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-[color:var(--ink)] text-white"><Icon size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                      <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-[color:var(--ink)] text-white"><AnimatedIcon icon={Icon} motion="draw" size="lg" stroke="tile" draw="inview" drawDelay={200 + i * 180} /></span>
                       <span className="text-xs font-semibold tabular-nums text-[color:var(--ink-3)]">0{i + 1}</span>
                     </div>
                     <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
@@ -82,7 +83,7 @@ export default function AboutSection({ governanceItems, handleGovernanceClick, g
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[color:var(--accent)]" />{cfg.financial_date || FINANCIAL_DATE}
                 </p>
                 <Magnetic strength={0.2} className="mt-8 lg:mt-auto lg:pt-8">
-                  <button type="button" onClick={() => navigateTo('financials')} className="sc-btn sc-btn-ink">Санхүүгийн тайлан <ArrowUpRight size={16} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => navigateTo('financials')} className="sc-btn sc-btn-ink">Санхүүгийн тайлан <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" /></button>
                 </Magnetic>
               </div>
               <Motion.dl className="grid grid-cols-2 gap-3 md:grid-cols-3" variants={staggerParent(0.06)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.2 }}>
@@ -112,10 +113,10 @@ export default function AboutSection({ governanceItems, handleGovernanceClick, g
                 <Motion.div key={idx} variants={staggerChild}>
                   <TiltCard as="button" type="button" onClick={() => handleGovernanceClick(item)} max={4}
                     className="sc-glass group flex min-h-[88px] w-full items-center gap-4 rounded-[24px] p-4 pr-5 text-left">
-                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] border border-[rgb(var(--ink-rgb)/0.1)] bg-white/70 text-[color:var(--accent-ink)]"><Icon size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[15px] border border-[rgb(var(--ink-rgb)/0.1)] bg-white/70 text-[color:var(--accent-ink)]"><AnimatedIcon icon={Icon} motion="draw" size="lg" stroke="tile" /></span>
                     <span className="flex-1 text-[0.95rem] font-semibold leading-snug">{item.title}</span>
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[rgb(var(--ink-rgb)/0.06)] transition-all duration-300 group-hover:bg-[color:var(--ink)] group-hover:text-white">
-                      <ArrowUpRight size={16} aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-45" />
+                      <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" />
                     </span>
                   </TiltCard>
                 </Motion.div>

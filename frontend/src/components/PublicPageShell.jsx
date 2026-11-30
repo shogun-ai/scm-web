@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
+import { AnimatedIcon } from '../design/icons';
 import { motion as Motion } from 'motion/react';
 import { EASE_OUT } from '../design/tokens';
 
@@ -14,7 +15,7 @@ export default function PublicPageShell({ title, description, eyebrow = 'Мэд�
         >
           {onBack && (
             <Motion.button variants={rise} type="button" onClick={onBack} className="sc-link mb-6 !min-h-11 text-[color:var(--ink-3)]">
-              <ArrowLeft size={16} aria-hidden="true" /> Нүүр хуудас
+              <AnimatedIcon icon={ArrowLeft} motion="nudge" dir="l" /> Нүүр хуудас
             </Motion.button>
           )}
           <Motion.p variants={rise} className="sc-kicker mb-5">{eyebrow}</Motion.p>

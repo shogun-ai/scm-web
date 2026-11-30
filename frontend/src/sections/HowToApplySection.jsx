@@ -3,6 +3,7 @@ import { ArrowRight, FileCheck2, LayoutGrid, MessagesSquare } from 'lucide-react
 import { useAppContext } from '../context/AppContext';
 import { Magnetic, Reveal, TiltCard } from '../design/Interactive';
 import { EASE_OUT, staggerChild, staggerParent } from '../design/tokens';
+import { AnimatedIcon } from '../design/icons';
 
 // Three neutral process steps; descriptions reuse copy that already exists on the site
 // (products section, loan request intro, loan request summary). No timing or approval claims.
@@ -24,7 +25,7 @@ export default function HowToApplySection() {
           </Reveal>
           <Reveal delay={0.1}>
             <Magnetic strength={0.2}>
-              <button type="button" onClick={() => navigateTo('loan_request')} className="sc-btn sc-btn-ink">Зээл хүсэх <ArrowRight size={16} aria-hidden="true" /></button>
+              <button type="button" onClick={() => navigateTo('loan_request')} className="sc-btn sc-btn-ink">Зээл хүсэх <AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" /></button>
             </Magnetic>
           </Reveal>
         </div>
@@ -35,18 +36,18 @@ export default function HowToApplySection() {
               initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.6 }} transition={{ duration: 1.4, ease: EASE_OUT, delay: 0.2 }} />
           </svg>
           <Motion.ol className="relative grid gap-4 md:grid-cols-3" variants={staggerParent(0.12)} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.25 }}>
-            {STEPS.map(({ title, text, Icon }, index) => { const StepIcon = Icon; return (
+            {STEPS.map(({ title, text, Icon }, index) => (
               <Motion.li key={title} variants={staggerChild}>
-                <TiltCard className="sc-glass flex h-full flex-col rounded-[28px] p-6 md:p-7" max={5}>
+                <TiltCard className="sc-glass sc-ai-host flex h-full flex-col rounded-[28px] p-6 md:p-7" max={5}>
                   <div className="mb-8 flex items-center justify-between">
-                    <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white shadow-[0_14px_30px_-14px_rgb(var(--ink-rgb)/0.7)]"><StepIcon size={22} strokeWidth={1.25} aria-hidden="true" /></span>
+                    <span className="grid h-14 w-14 place-items-center rounded-[17px] bg-[color:var(--ink)] text-white shadow-[0_14px_30px_-14px_rgb(var(--ink-rgb)/0.7)]"><AnimatedIcon icon={Icon} motion="draw" size={22} stroke="tile" draw="inview" drawDelay={250 + index * 220} /></span>
                     <span className="text-sm font-semibold tabular-nums text-[color:var(--ink-3)]">0{index + 1}</span>
                   </div>
                   <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-[color:var(--ink-3)]">{text}</p>
                 </TiltCard>
               </Motion.li>
-            ); })}
+            ))}
           </Motion.ol>
         </div>
       </div>

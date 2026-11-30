@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion as Motion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Calculator, MoveUpRight, TrendingUp } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Calculator, MoveUpRight, TrendingUp } from 'lucide-react';
+import { AnimatedIcon, PlayPauseIcon } from '../design/icons';
 import { requestSafetyNotices } from '../safetyNoticesApi';
 import { normalizeHeroSliderInterval } from '../../../shared/heroSliderConfig.js';
 import SafetyNotices from './SafetyNotices';
@@ -215,9 +216,9 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
                                 <span key={`${activeIndex}-${slides.length}`} className={`is-running ${autoplayRunning ? '' : 'is-paused'}`} style={{ animationDuration: `${duration}s` }} />
                             </span>
                         )}
-                        <button type="button" onClick={() => go(-1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Өмнөх слайд"><ChevronLeft size={18} aria-hidden="true" /></button>
-                        <button type="button" onClick={() => go(1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Дараах слайд"><ChevronRight size={18} aria-hidden="true" /></button>
-                        {duration > 0 && !reducedMotion && <button type="button" onClick={() => setPaused(value => !value)} className="sc-icon-btn sc-icon-btn-dark" aria-label={paused ? 'Слайдын автомат шилжилтийг үргэлжлүүлэх' : 'Слайдын автомат шилжилтийг түр зогсоох'} aria-pressed={paused}>{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}</button>}
+                        <button type="button" onClick={() => go(-1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Өмнөх слайд"><AnimatedIcon icon={ChevronLeft} motion="step" dir="l" size="md" /></button>
+                        <button type="button" onClick={() => go(1)} className="sc-icon-btn sc-icon-btn-dark" aria-label="Дараах слайд"><AnimatedIcon icon={ChevronRight} motion="step" dir="r" size="md" /></button>
+                        {duration > 0 && !reducedMotion && <button type="button" onClick={() => setPaused(value => !value)} className="sc-icon-btn sc-icon-btn-dark" aria-label={paused ? 'Слайдын автомат шилжилтийг үргэлжлүүлэх' : 'Слайдын автомат шилжилтийг түр зогсоох'} aria-pressed={paused}><PlayPauseIcon playing={!paused} size={15} stroke={2} /></button>}
                     </div>
                 </div>
                 </>
@@ -249,19 +250,19 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                     {onRequest ? (
                         <>
                             <Magnetic strength={0.25}>
-                                <button type="button" onClick={onRequest} className="sc-btn sc-btn-light !min-h-[54px] !px-7 text-[0.95rem]">Зээл хүсэх<ArrowRight size={18} aria-hidden="true" /></button>
+                                <button type="button" onClick={onRequest} className="sc-btn sc-btn-light !min-h-[54px] !px-7 text-[0.95rem]">Зээл хүсэх<AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" size="md" /></button>
                             </Magnetic>
                             <Magnetic strength={0.2}>
-                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-glass-dark !min-h-[54px]">{slide.button}<MoveUpRight size={16} aria-hidden="true" /></button>
+                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-glass-dark !min-h-[54px]">{slide.button}<AnimatedIcon icon={MoveUpRight} motion="nudge" dir="ur" /></button>
                             </Magnetic>
                         </>
                     ) : (
                         <>
                             <Magnetic strength={0.25}>
-                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-light">{slide.button}<ArrowRight size={18} aria-hidden="true" /></button>
+                                <button type="button" onClick={onProducts} className="sc-btn sc-btn-light">{slide.button}<AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" size="md" /></button>
                             </Magnetic>
                             <Magnetic strength={0.2}>
-                                <button type="button" onClick={onContact || (() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }))} className="sc-btn sc-btn-glass-dark">Холбоо барих<MoveUpRight size={16} aria-hidden="true" /></button>
+                                <button type="button" onClick={onContact || (() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }))} className="sc-btn sc-btn-glass-dark">Холбоо барих<AnimatedIcon icon={MoveUpRight} motion="nudge" dir="ur" /></button>
                             </Magnetic>
                         </>
                     )}
@@ -280,7 +281,7 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                 <Item {...(animated ? { initial: { opacity: 0, y: 30, filter: 'blur(14px)' }, animate: hold ? { opacity: 0, y: 30, filter: 'blur(14px)' } : { opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }, transition: { duration: 1, delay: 0.55, ease: EASE_OUT } } : {})}>
                     <TiltCard as="aside" className="sc-glass-dark rounded-[28px] p-6 md:p-7" max={5}>
                         <div className="mb-5 flex items-center justify-between">
-                            <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-white/15 bg-white/10"><TrendingUp size={20} strokeWidth={1.25} aria-hidden="true" /></span>
+                            <span className="grid h-11 w-11 place-items-center rounded-[14px] border border-white/15 bg-white/10"><AnimatedIcon icon={TrendingUp} size="lg" stroke="tile" draw="inview" drawDelay={700} /></span>
                             <svg aria-hidden="true" viewBox="0 0 120 36" className="h-9 w-28 text-[color:var(--accent-soft)]">
                                 <path className="sc-spark" d="M2 30 C 22 28, 30 22, 44 22 S 66 10, 80 12 S 104 4, 118 3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                             </svg>
@@ -288,8 +289,8 @@ function HomeSlideBody({ slide, onProducts, onRequest, onContact, onCalculator, 
                         <p className="sc-kicker sc-kicker-light mb-3">ТООЦООЛЛОО ХИЙНЭ ҮҮ</p>
                         <h2 className="text-2xl font-semibold leading-snug tracking-tight">Зээлийн нөхцөлөө<br className="hidden lg:block" /> урьдчилан тооцоол</h2>
                         <p className="mb-6 mt-3 text-sm leading-relaxed text-white/75">Сарын төлбөр, нийт зардал болон бодит өртгийг шалгаарай.</p>
-                        {onCalculator && <button type="button" onClick={onCalculator} className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--accent-wash)]"><span className="flex items-center gap-3"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Зээлийн тооцоолуур</span><MoveUpRight size={16} aria-hidden="true" className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></button>}
-                        {onTrustCalculator && <button type="button" onClick={onTrustCalculator} className="group mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/15 px-5 text-left text-sm font-medium text-white transition-colors hover:bg-white/10"><Calculator size={18} strokeWidth={1.5} aria-hidden="true" />Итгэлцлийн тооцоолуур<MoveUpRight size={16} className="ml-auto transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" /></button>}
+                        {onCalculator && <button type="button" onClick={onCalculator} className="group flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-white px-5 text-left text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--accent-wash)]"><span className="flex items-center gap-3"><AnimatedIcon icon={Calculator} motion="stagger" size="md" stroke={1.5} />Зээлийн тооцоолуур</span><AnimatedIcon icon={MoveUpRight} motion="nudge" dir="ur" /></button>}
+                        {onTrustCalculator && <button type="button" onClick={onTrustCalculator} className="group mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/15 px-5 text-left text-sm font-medium text-white transition-colors hover:bg-white/10"><AnimatedIcon icon={Calculator} motion="stagger" size="md" stroke={1.5} />Итгэлцлийн тооцоолуур<AnimatedIcon icon={MoveUpRight} motion="nudge" dir="ur" className="ml-auto" /></button>}
                     </TiltCard>
                 </Item>
             )}
@@ -310,7 +311,7 @@ function PromoSlide({ slide, onOpen }) {
                     <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">{slide.title}</h1>
                     {slide.excerpt && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80 md:text-xl">{slide.excerpt}</p>}
                     <Magnetic strength={0.22} className="mt-9">
-                        <button type="button" onClick={() => onOpen(slide)} className="sc-btn sc-btn-light">{slide.ctaLabel || 'Дэлгэрэнгүй'} <ArrowRight size={16} aria-hidden="true" /></button>
+                        <button type="button" onClick={() => onOpen(slide)} className="sc-btn sc-btn-light">{slide.ctaLabel || 'Дэлгэрэнгүй'} <AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" /></button>
                     </Magnetic>
                 </div>
                 {slide.backgroundImageUrl && (

@@ -42,6 +42,7 @@ export function NewsSourcesPanel({ settings, caps, onChange, onSave, saving, err
             <Field label="Нэр" required>{({ id }) => <Input id={id} value={source.name} maxLength={60} onChange={event => patchSource(index, { name: event.target.value })} />}</Field>
             <Field label="Жагсаалтын хуудасны хаяг" required>{({ id }) => <Input id={id} inputMode="url" value={source.url} maxLength={300} onChange={event => patchSource(index, { url: event.target.value })} />}</Field>
             <Field label="Холбоосын CSS сонгогч (заавал биш)" hint='Жишээ: a[href^="/news/"]'>{({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} value={source.linkSelector} maxLength={100} onChange={event => patchSource(index, { linkSelector: event.target.value })} />}</Field>
+            <Field label="Нийтлэлийн замын загвар (заавал биш)" hint={'Зөвхөн энэ загварт таарсан хаягийг нийтлэл гэж үзнэ (үйлчилгээ, холбоо барих хуудас орохгүй). Жишээ: ^/news/'}>{({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} value={source.articlePattern || ''} maxLength={80} onChange={event => patchSource(index, { articlePattern: event.target.value })} />}</Field>
             <div className="flex items-end justify-between gap-3">
               <Toggle checked={source.enabled} onChange={value => patchSource(index, { enabled: value })} label={source.enabled ? 'Идэвхтэй' : 'Идэвхгүй'} />
               <Button variant="danger" icon={<Trash2 size={15} aria-hidden="true" />} onClick={() => onChange({ ...settings, sources: settings.sources.filter((_, i) => i !== index) })} aria-label={`${source.name || 'Эх сурвалж'} хасах`}>Хасах</Button>
@@ -50,7 +51,7 @@ export function NewsSourcesPanel({ settings, caps, onChange, onSave, saving, err
         </li>)}
       </ul>
       {invalid && <Notice kind="err" className="mt-3">Бүх эх сурвалжийн нэр болон http(s):// хаяг заавал байх ёстой.</Notice>}
-      <div className="mt-3"><Button variant="secondary" icon={<Plus size={16} aria-hidden="true" />} disabled={settings.sources.length >= MAX_SOURCES} onClick={() => onChange({ ...settings, sources: [...settings.sources, { id: newId(), name: '', url: '', linkSelector: '', enabled: true }] })}>Эх сурвалж нэмэх</Button></div>
+      <div className="mt-3"><Button variant="secondary" icon={<Plus size={16} aria-hidden="true" />} disabled={settings.sources.length >= MAX_SOURCES} onClick={() => onChange({ ...settings, sources: [...settings.sources, { id: newId(), name: '', url: '', linkSelector: '', articlePattern: '', enabled: true }] })}>Эх сурвалж нэмэх</Button></div>
     </SettingsCard>
 
     <SettingsCard id="news-topics-title" icon={Tags} title="Сэдвийн түлхүүр үг" description="Гарчигт (эсвэл текстэд хоёр өөр түлхүүр үг) таарсан мэдээг л сонгоно. Мөр бүрт нэг түлхүүр үг, хамгийн багадаа 3 тэмдэгт.">

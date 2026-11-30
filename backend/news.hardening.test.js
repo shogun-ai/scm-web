@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createNewsAi, foreignContacts, inventedNumbers } from './news/ai.js';
-import { cleanText, extractArticle, extractLinks, httpsUrlOrEmpty, oneLine } from './news/content.js';
+import { cleanText, compilePathPattern, extractArticle, extractLinks, httpsUrlOrEmpty, oneLine } from './news/content.js';
 import { createFacebookPoster } from './news/facebook.js';
 import { createMemoryStore } from './news/memoryStore.js';
 import { assertSafeUrl, isPrivateIp } from './news/safeFetch.js';
@@ -38,7 +38,7 @@ function fakeSiteConfig({ failReads = false } = {}) {
 async function build({ pages = {}, sources, settings = {}, env = {}, reply, poster, siteConfig = fakeSiteConfig(), clock = { t: new Date('2026-11-30T05:00:00Z').getTime() } } = {}) {
   const store = createMemoryStore({ now: () => new Date(clock.t) });
   let calls = 0;
-  const openai = { responses: { create: async () => { calls += 1; const out = typeof reply === 'function' ? reply(calls) : reply; if (out instanceof Error) throw out; return { output_text: JSON.stringify(out) }; } } };
+  const openai = { responses: { create: async () => { calls += 1; const out = typeof reply === 'function' ? reply(calls) : reply; if (out instanceof Error) throw out; return { output_text: JSON.stringify(out && !Array.isArray(out) && 'summary' in out && !('relevance' in out) ? { isArticle: true, promotional: false, relevance: 8, reason: 'ok', ...out } : out) }; } } };
   const fbCalls = [];
   const service = createNewsService({
     store, SiteConfig: siteConfig, ai: createNewsAi({ openai: reply === null ? null : openai, model: 'm' }), env, logger: quiet, fetchDelayMs: 0, now: () => new Date(clock.t), publicBaseUrl: 'https://www.scm.mn',
@@ -200,23 +200,23 @@ test('validation/transient failures are retried up to MAX_RETRIES with growing d
   const h = await build({ pages, reply: () => (mode === 'bad' ? { title: 'Т', summary: 'Богино.', category: 'Зээл' } : GOOD) });
   const rowOf = url => [...h.store.rows.values()].find(row => row.sourceUrl === url);
   await h.service.runFetch({ manual: true });
-  assert.equal(h.aiCalls, 1);
+  assert.equal(h.aiCalls, 2, 'one call + one automatic retry with feedback');
   assert.deepEqual([rowOf('https://news.example.mn/a/1').attempts, rowOf('https://news.example.mn/a/2').note], [1, 'off_topic']);
   assert.equal(rowOf('https://news.example.mn/a/2').retryAt, undefined, 'off_topic has no retry');
   await h.service.runFetch({ manual: true });
-  assert.equal(h.aiCalls, 1, 'not retried before the delay');
+  assert.equal(h.aiCalls, 2, 'not retried before the delay');
   h.clock.t += 13 * 3600 * 1000;
   await h.service.runFetch({ manual: true });
-  assert.equal(h.aiCalls, 2);
+  assert.equal(h.aiCalls, 4);
   assert.equal(rowOf('https://news.example.mn/a/1').attempts, 2);
   h.clock.t += 25 * 3600 * 1000;
   await h.service.runFetch({ manual: true });
-  assert.equal(h.aiCalls, 3);
+  assert.equal(h.aiCalls, 6);
   assert.equal(rowOf('https://news.example.mn/a/1').attempts, MAX_RETRIES);
   assert.equal(rowOf('https://news.example.mn/a/1').retryAt, undefined);
   h.clock.t += 30 * 24 * 3600 * 1000;
   await h.service.runFetch({ manual: true });
-  assert.equal(h.aiCalls, 3, 'after MAX_RETRIES the URL is permanently ignored');
+  assert.equal(h.aiCalls, 6, 'after MAX_RETRIES the URL is permanently ignored');
   assert.equal(rowOf('https://news.example.mn/a/2').status, 'ignored');
 
   // A retry that finally succeeds revives the same row as a normal pending item.
@@ -443,4 +443,154 @@ test('Mongo store: insert maps duplicate-key errors to DuplicateError', async ()
   const failing = recordingModel();
   failing.create = async () => { throw new Error('other'); };
   await assert.rejects(createMongoStore(failing).insert({}), /other/);
+});
+
+// ---------- dry-run follow-ups ----------
+const EDU_SECTION = 'Санхүүгийн мэдлэгээ тогтмол дээшлүүлэх нь төсвөө төлөвлөхөд тус дөхөм болдог тул орлого зарлагаа бичиж тэмдэглэх хэрэгтэй. Ингэснээр шийдвэр гаргахдаа тайван байх боломж бүрдэнэ.';
+const eduBody = sections => Array.from({ length: sections }, (_, i) => `Хэсэг ${i + 1}\n\n${EDU_SECTION}`).join('\n\n');
+
+test('education: one automatic retry with length feedback; the hard minimum is 250 words', async () => {
+  const inputs = [];
+  const replies = [{ title: 'Т', summary: 'С', body: eduBody(5) }, { title: 'Төсөв', summary: 'Товч тайлбар.', body: eduBody(18) }];
+  const openai = { responses: { create: async args => { inputs.push(args.input); return { output_text: JSON.stringify(replies[Math.min(inputs.length - 1, 1)]) }; } } };
+  const ai = createNewsAi({ openai, model: 'm' });
+  const short = (await import('./news/ai.js')).wordCount(eduBody(5));
+  assert.ok(short < 250, `fixture must be too short (${short})`);
+  const ok = await ai.writeEducation({ topic: 'Төсвөө хэрхэн төлөвлөх вэ' });
+  assert.equal(inputs.length, 2);
+  assert.match(inputs[0], /^Сэдэв:/);
+  assert.match(inputs[1], /ӨМНӨХ ХАРИУ ШАЛГАЛТАД УНАСАН/);
+  assert.match(inputs[1], /урт зохисгүй байна \(\d+ үг/);
+  assert.match(inputs[1], /500–650/);
+  assert.ok(ok.body.length > 1000);
+  // 278 words (the failure seen in the real run) is now accepted without a retry
+  const inside = eduBody(11);
+  const words = (await import('./news/ai.js')).wordCount(inside);
+  assert.ok(words >= 250 && words < 300, `fixture ${words}`);
+  let calls = 0;
+  const single = createNewsAi({ openai: { responses: { create: async () => { calls += 1; return { output_text: JSON.stringify({ title: 'Т', summary: 'С', body: inside }) }; } } }, model: 'm' });
+  await single.writeEducation({ topic: 'Төсвөө хэрхэн төлөвлөх вэ' });
+  assert.equal(calls, 2, "thin but valid draft (275 words): one more request, the first draft is kept when the second is not longer");
+  // still too short after the retry -> invalid
+  const never = createNewsAi({ openai: { responses: { create: async () => ({ output_text: JSON.stringify({ title: 'Т', summary: 'С', body: eduBody(2) }) }) } }, model: 'm' });
+  await assert.rejects(never.writeEducation({ topic: 'Төсвөө хэрхэн төлөвлөх вэ' }), error => error.code === 'invalid');
+});
+
+test('summaries: non-articles, promotional pages and low relevance are rejected as irrelevant (no retry)', async () => {
+  const text = `${P1} ${P2}`;
+  const make = reply => { let calls = 0; return { ai: createNewsAi({ openai: { responses: { create: async () => { calls += 1; return { output_text: JSON.stringify(reply) }; } } }, model: 'm' }), calls: () => calls }; };
+  const good = { isArticle: true, promotional: false, relevance: 8, reason: 'ok', ...GOOD };
+  const cases = [
+    [{ ...good, isArticle: false, reason: 'Үйлчилгээний хуудас' }, /нийтлэл биш/i],
+    [{ ...good, promotional: true, reason: 'IPO андеррайтингийн сурталчилгаа' }, /Сурталчилгаа/],
+    [{ ...good, relevance: 3, reason: 'Төмөр замын мэдээ' }, /Хамаарал бага \(3\/10\)/],
+    [{ ...good, relevance: 'high' }, /Хамаарал бага/],
+    [{ ...good, relevance: undefined }, /Хамаарал бага/],
+  ];
+  for (const [reply, pattern] of cases) {
+    const { ai, calls } = make(reply);
+    await assert.rejects(ai.summarize({ sourceName: 'X', url: 'https://x.mn/a', title: 'Бодлогын хүү', text }), error => error.code === 'irrelevant' && pattern.test(error.message));
+    assert.equal(calls(), 1, 'irrelevant is not retried');
+  }
+  const { ai } = make({ ...good, relevance: 6 });
+  assert.equal((await ai.summarize({ sourceName: 'X', url: 'https://x.mn/a', title: 'Бодлогын хүү', text })).relevance, 6);
+});
+
+test('summaries: one retry with the validation message when the first answer breaks the rules', async () => {
+  const inputs = [];
+  const text = `${P1} ${P2}`;
+  const good = { isArticle: true, promotional: false, relevance: 8, reason: 'ok', ...GOOD };
+  const replies = [{ ...good, summary: `${SUMMARY} Хүү 99 хувь болно.` }, good];
+  const openai = { responses: { create: async args => { inputs.push(args.input); return { output_text: JSON.stringify(replies[inputs.length - 1]) }; } } };
+  const out = await createNewsAi({ openai, model: 'm' }).summarize({ sourceName: 'X', url: 'https://x.mn/a', title: 'Бодлогын хүү', text });
+  assert.equal(inputs.length, 2);
+  assert.match(inputs[1], /байхгүй тоо орсон байна/);
+  assert.match(inputs[1], /99/);
+  assert.equal(out.relevance, 8);
+});
+
+test('ingest: irrelevant/promotional pages become permanent tombstones with an admin-only reason; nothing public leaks it', async () => {
+  const pages = {
+    'https://news.example.mn/list': '<html><body><a href="/n/1">Бодлогын хүүг хэвээр барилаа гэж Монголбанк мэдэгдэв</a><a href="/n/2">Зээлийн хүүгийн талаарх шинэ үйлчилгээний танилцуулга хуудас</a></body></html>',
+    'https://news.example.mn/n/1': article('Бодлогын хүү хэвээр', [P1, P2]),
+    'https://news.example.mn/n/2': article('Зээлийн хүүгийн үйлчилгээ', [P1, P2]),
+  };
+  const h = await build({ pages, reply: n => (n === 1 ? { isArticle: false, promotional: true, relevance: 2, reason: 'Үйлчилгээний сурталчилгаа', ...GOOD } : GOOD) });
+  const result = await h.service.runFetch({ manual: true });
+  assert.equal(result.created, 1);
+  const rows = [...h.store.rows.values()];
+  const tomb = rows.find(row => row.status === 'ignored');
+  assert.deepEqual([tomb.note, tomb.attempts, tomb.retryAt], ['irrelevant', undefined, undefined], 'permanent: no retry schedule');
+  assert.match(tomb.reason, /нийтлэл биш/i);
+  h.clock.t += 40 * 24 * 3600 * 1000;
+  const before = h.aiCalls;
+  await h.service.runFetch({ manual: true });
+  assert.equal(h.aiCalls, before, 'irrelevant URLs are never re-sent to the AI');
+  const filtered = await h.service.adminList({ status: 'filtered', limit: 10 });
+  assert.equal(filtered.items.length, 1);
+  assert.match(filtered.items[0].reason, /нийтлэл биш/i);
+  assert.equal((await h.service.adminList({ status: 'pending', limit: 10 })).items.some(item => item.reason), false);
+  const pending = rows.find(row => row.status === 'pending');
+  await h.service.transition(pending.id, 'published', ADMIN);
+  const json = JSON.stringify(await h.service.publicList({}));
+  assert.ok(!/reason|relevance|Нийтлэл биш/.test(json));
+});
+
+test('ingest: off_topic and validation tombstones record why; non-article URLs are never fetched (articlePattern)', async () => {
+  const pages = {
+    'https://news.example.mn/list': '<html><body><a href="/underwriter">Хувьцааны санхүжилт IPO андеррайтинг үйлчилгээ зээл</a><a href="/33p">Зээлийн хүү буурсан тухай урт гарчигтай мэдээ</a><a href="/33q">Цаг агаарын мэдээ маргааш бороо орно гэсэн урт гарчиг</a></body></html>',
+    'https://news.example.mn/33p': article('Зээлийн хүү', [P1, P2]),
+    'https://news.example.mn/33q': article('Цаг агаар', ['Маргааш өдөртөө ихэнх нутгаар бороо орж, салхи баруунаас зүүн тийш үлээнэ гэж цаг уурын мэргэжилтнүүд мэдээлж байна.', 'Шөнийн хүйтэн буурч, замын хөдөлгөөнд ямар нэгэн саад учрахгүй гэж дүгнэж байна гэдгийг онцолсон.']),
+  };
+  const fetched = [];
+  const sources = [{ id: 'ex', name: 'Жишээ', url: 'https://news.example.mn/list', linkSelector: '', articlePattern: String.raw`^/\d+[a-z]$`, enabled: true }];
+  const h = await build({ pages: new Proxy(pages, { has(target, key) { fetched.push(key); return key in target; } }), sources, reply: { isArticle: true, promotional: false, relevance: 8, reason: 'ok', title: 'Т', summary: 'Богино.', category: 'Зээл' } });
+  await h.service.runFetch({ manual: true });
+  assert.ok(!fetched.some(url => url.endsWith('/underwriter')), 'service page filtered out by the article pattern');
+  const rows = [...h.store.rows.values()];
+  assert.match(rows.find(row => row.sourceUrl.endsWith('/33q')).reason, /Түлхүүр үгэнд таараагүй/);
+  const rejected = rows.find(row => row.sourceUrl.endsWith('/33p'));
+  assert.deepEqual([rejected.note, rejected.attempts], ['ai_rejected', 1]);
+  assert.match(rejected.reason, /хэт богино/);
+  assert.equal(validateSettings({ ...defaultSettings(), sources: [{ id: 'x', name: 'X', url: 'https://a.mn/', linkSelector: '', articlePattern: '(', enabled: true }] }).error?.includes('загвар'), true);
+  assert.equal(defaultSettings().sources.find(source => source.id === 'golomt-capital').articlePattern.length > 0, true);
+});
+
+test('real-world link patterns: Golomt service pages are excluded, articles kept; defaults compile', () => {
+  const golomt = defaultSettings().sources.find(source => source.id === 'golomt-capital');
+  const html = '<a href="/underwriter">Хувьцааны санхүүжилт /IPO, FPO/ үйлчилгээ</a><a href="/contact3">Компанид хөрөнгө оруулалт татах мэргэжилтэн</a><a href="/33p">Илон Маск АНУ-ын хүүхэд бүрд SpaceX-ийн хувьцаа бэлэглэх үү</a><a href="/33l">Голомт банк хувьцаа эзэмшигчдийн хурлын зар мэдээ</a>';
+  const links = extractLinks(html, golomt.url, { allowedHosts: new Set(['golomtcapital.com']), pathPattern: compilePathPattern(golomt.articlePattern) });
+  assert.deepEqual(links.map(link => new URL(link.url).pathname), ['/33p', '/33l']);
+  for (const source of defaultSettings().sources) assert.doesNotThrow(() => source.articlePattern === undefined || compilePathPattern(source.articlePattern) || (() => { throw new Error(source.id); })());
+  assert.equal(compilePathPattern('x'.repeat(81)), null);
+  assert.equal(compilePathPattern('('), null);
+});
+
+test('NEWS_OPENAI_MODEL overrides OPENAI_MODEL for news/education only', async () => {
+  const { createNewsModule } = await import('./news/index.js');
+  const base = { mongoose, SiteConfig: {}, openai: {}, openaiModel: 'gpt-4o-mini', axios: {}, Blog: {}, logger: quiet };
+  assert.equal(createNewsModule({ ...base, env: { NEWS_OPENAI_MODEL: ' gpt-4.1 ' } }).ai.model, 'gpt-4.1');
+  assert.equal(createNewsModule({ ...base, env: {} }).ai.model, 'gpt-4o-mini');
+  assert.equal(createNewsModule({ ...base, env: { NEWS_OPENAI_MODEL: '' } }).ai.model, 'gpt-4o-mini');
+});
+
+test('copy check: amounts count as one token; very short sources allow a longer overlap', async () => {
+  const { copiesSource, wordCount } = await import('./news/ai.js');
+  const source = 'Энэ өдөр нийт 198,984,774,217 төгрөгийн үнийн дүн бүхий арилжаа зохион байгуулав. 54 хувьцаат компанийн 887,645 ширхэг хувьцаа арилжаалагдсан.';
+  const summary = 'Арилжаагаар 198,984,774,217 төгрөгийн үнийн дүнтэй 887,645 ширхэг хувьцаа солигдсон байна.';
+  assert.equal(copiesSource(summary, source), false, 'number groups are not words');
+  const long = 'Монголбанк өнөөдөр бодлогын хүүг 12 хувьд хэвээр барихаар шийдвэрлэлээ гэж мэдэгдэв';
+  assert.equal(copiesSource(long, long), true);
+  assert.ok(wordCount(source) < 200);
+});
+
+test('education: a thin valid draft is extended by one more request when that returns a longer text', async () => {
+  const replies = [eduBody(11), eduBody(20)];
+  let calls = 0;
+  const ai = createNewsAi({ openai: { responses: { create: async () => { calls += 1; return { output_text: JSON.stringify({ title: 'Т', summary: 'С', body: replies[calls - 1] }) }; } } }, model: 'm' });
+  const out = await ai.writeEducation({ topic: 'Төсвөө хэрхэн төлөвлөх вэ' });
+  assert.equal(calls, 2);
+  assert.equal(out.body, replies[1]);
+  const failing = createNewsAi({ openai: { responses: { create: async () => { calls += 1; if (calls % 2 === 1) return { output_text: JSON.stringify({ title: 'Т', summary: 'С', body: replies[0] }) }; throw new Error('boom'); } } }, model: 'm' });
+  assert.equal((await failing.writeEducation({ topic: 'Төсвөө хэрхэн төлөвлөх вэ' })).body, replies[0], 'a failing second request never loses the first draft');
 });
