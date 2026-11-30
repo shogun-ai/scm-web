@@ -86,7 +86,7 @@
     /* Light glass is tinted toward the theme wash instead of a fixed warm white. */
     --glass-lo: color-mix(in srgb, var(--accent-wash) 62%, transparent);
     --glass-lo-strong: color-mix(in srgb, var(--accent-wash) 84%, transparent);
-    --font-ui: 'Inter Variable', 'Inter', 'Montserrat', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+    --font-ui: var(--site-font, 'Inter Variable', 'Inter', 'Montserrat', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif);
     /* Legacy tokens referenced by untouched views */
     --sc-navy: #062842; --sc-deep: #041621; --sc-gold: #d4af37; --sc-green: #00a651;
   }
@@ -115,14 +115,14 @@
   :where(html:not([data-surface='public'])) body,
   :where(html:not([data-surface='public'])) #root {
     color-scheme: dark;
-    font-family: 'Montserrat', Arial, Helvetica, sans-serif;
+    font-family: var(--site-font, 'Montserrat', Arial, Helvetica, sans-serif);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100%;
     background: radial-gradient(circle at top left, rgba(0, 166, 81, 0.16), transparent 28rem), linear-gradient(135deg, var(--sc-deep), var(--sc-navy));
     scroll-behavior: smooth;
   }
-  :where(html:not([data-surface='public'])) :where(h1, h2, h3, h4, h5, h6) { font-family: 'Montserrat', sans-serif; font-variant-numeric: lining-nums; letter-spacing: 0; }
+  :where(html:not([data-surface='public'])) :where(h1, h2, h3, h4, h5, h6) { font-family: var(--site-font, 'Montserrat', sans-serif); font-variant-numeric: lining-nums; letter-spacing: 0; }
   :where(html:not([data-surface='public'])) :is(button, a):focus-visible { outline: 2px solid rgba(212, 175, 55, 0.9); outline-offset: 4px; }
 
   button, a { -webkit-tap-highlight-color: transparent; }
@@ -283,6 +283,15 @@
   .sc-secondary-button { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3); }
 
   /* ---------- Navigation ---------- */
+  /* Admin logo_scale: navbar logo grows, the pill grows with it (mobile uses the clamped --logo-scale-m). */
+  .sc-nav-logo { height: calc(3rem * var(--logo-scale-m, 1)); max-width: calc(170px * var(--logo-scale-m, 1)); width: auto; object-fit: contain; }
+  .sc-foot-logo { height: calc(2rem * var(--logo-scale-m, 1)); width: auto; max-width: 100%; }
+  @media (min-width: 768px) {
+    .sc-nav-logo { height: calc(56px * var(--logo-scale, 1)); max-width: calc(190px * var(--logo-scale, 1)); }
+    .sc-foot-logo { height: calc(2rem * var(--logo-scale, 1)); }
+  }
+  .sc-nav-pill { min-height: max(4rem, calc(3rem * var(--logo-scale-m, 1) + 1rem)); }
+  @media (min-width: 768px) { .sc-nav-pill { min-height: max(4rem, calc(56px * var(--logo-scale, 1) + 1rem)); } }
   .sc-nav-pill {
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.82), color-mix(in srgb, var(--accent-wash) 70%, transparent));
     border: 1px solid rgba(255, 255, 255, 0.7);
@@ -488,7 +497,7 @@
      The lockup sits in the lower half of the dust emblem (≈ +0.29 r), the tagline below it (≈ +0.7 r). */
   .ij-brand {
     --ij-r: min(44vw, 38vh, 440px);
-    --ij-lockup-w: max(240px, calc(var(--ij-r) * 1.42));
+    --ij-lockup-w: calc(max(240px, calc(var(--ij-r) * 1.42)) * var(--logo-scale-intro, 1));
     position: absolute; left: 0; right: 0; top: calc(46% + var(--ij-r) * 0.29); margin-top: calc(var(--ij-lockup-w) * -0.1975);
     display: flex; flex-direction: column; align-items: center; pointer-events: none; text-align: center;
     will-change: opacity, transform, filter;

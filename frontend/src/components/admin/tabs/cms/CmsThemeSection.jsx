@@ -1,7 +1,11 @@
 import axios from 'axios';
+import { useEffect } from 'react';
 import { Moon, Save, Sun } from 'lucide-react';
 import Button from '../../ui/Button';
 import { ImageField, Panel, SubCard } from './editorKit';
+import { FONT_PREVIEW_TEXT, LOGO_SCALE_MAX, LOGO_SCALE_MIN, LOGO_SCALE_STEP, SITE_FONTS, resolveLogoScale, resolveSiteFont, siteFontStack } from '../../../../design/siteSettings';
+import { loadSiteFont } from '../../../../design/siteFonts';
+import logoColored from '../../../../assets/logo-colored.png';
 
 // Public-site palette (site content, not admin chrome) — shown as swatches only.
 const RAINBOW_COLORS = [
@@ -28,11 +32,12 @@ const SITE_THEMES = [{ val: 'ember', label: 'Ember', desc: 'Улбар' }, { val
 const TYPES = [{ val: 'default', label: 'Анхны зураг', desc: 'Одоогийн' }, { val: 'color', label: 'Өнгө', desc: 'Хатуу өнгө' }, { val: 'image', label: 'Зураг', desc: 'Өөрийн зураг' }];
 
 // Segmented option card (aria-pressed) — keyboard reachable, replaces the old clickable divs.
-function Choice({ selected, onSelect, label, desc, icon: Icon, center = false }) {
+function Choice({ selected, onSelect, label, desc, icon: Icon, center = false, sample, sampleStyle }) {
   return <button type="button" aria-pressed={selected} onClick={onSelect}
     className={`min-h-[68px] rounded-xl px-4 py-3 text-left ring-1 ring-inset transition-[background-color,box-shadow] duration-200 ${center ? 'text-center' : ''} ${selected ? 'bg-[linear-gradient(180deg,color-mix(in_srgb,var(--hue)_20%,transparent),color-mix(in_srgb,var(--hue)_8%,transparent))] ring-[color-mix(in_srgb,var(--hue)_55%,transparent)] shadow-[0_10px_28px_-16px_var(--hue)]' : 'bg-white/[0.03] ring-white/[0.08] hover:bg-white/[0.06] hover:ring-white/[0.16]'}`}>
     <span className={`flex items-center gap-2 text-sm font-semibold text-white ${center ? 'justify-center' : ''}`}>{Icon && <Icon size={15} aria-hidden="true" />}{label}</span>
     <span className="mt-0.5 block text-xs text-[var(--adm-ink-3)]">{desc}</span>
+    {sample && <span className="mt-2 block text-sm leading-snug text-[var(--adm-ink-2)]" style={sampleStyle}>{sample}</span>}
   </button>;
 }
 
@@ -41,6 +46,10 @@ export default function CmsThemeSection({ API_URL, cmsSaving, configEdits, fetch
   const themeMode = configEdits['theme_mode'] ?? siteConfig.theme?.theme_mode?.value ?? 'dark';
   const themeType = configEdits['theme_type'] ?? siteConfig.theme?.theme_type?.value ?? 'default';
   const themeColor = configEdits['theme_color'] ?? siteConfig.theme?.theme_color?.value ?? '#003B5C';
+  const siteFont = resolveSiteFont(configEdits['site_font'] ?? siteConfig.theme?.site_font?.value);
+  const logoScale = resolveLogoScale(configEdits['logo_scale'] ?? siteConfig.theme?.logo_scale?.value);
+  // Fonts are lazy: the admin loads them all here so each choice previews in its own face.
+  useEffect(() => { SITE_FONTS.forEach(f => loadSiteFont(f.id)); }, []);
   const themeImage = configEdits['theme_image'] ?? siteConfig.theme?.theme_image?.value ?? '';
   const sectionThemeImages = Object.fromEntries(
     SECTION_IMAGE_FIELDS.map(({ key }) => [
@@ -66,6 +75,8 @@ export default function CmsThemeSection({ API_URL, cmsSaving, configEdits, fetch
         theme_mode: themeMode,
         theme_type: themeType,
         theme_color: themeColor,
+        site_font: siteFont,
+        logo_scale: String(logoScale),
         theme_image: themeImage,
         ...sectionThemeImages,
       });
@@ -95,6 +106,28 @@ export default function CmsThemeSection({ API_URL, cmsSaving, configEdits, fetch
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
             {SITE_THEMES.map(t => <Choice key={t.val} center selected={(SITE_THEMES.some(x => x.val === themeColor) ? themeColor : 'ember') === t.val} onSelect={() => setConfigEdits(p => ({ ...p, theme_color: t.val }))} label={t.label} desc={t.desc} />)}
           </div>
+        </div>
+      </Panel>
+
+      <Panel title="Фонт ба лого" description="Бүх сайт болон админ самбарт нэг дор үйлчилнэ. Бүгд ө, ү үсгийг бүрэн дэмжинэ.">
+        <div role="group" aria-labelledby="site-font-label">
+          <p id="site-font-label" className="adm-label mb-2">Сайтын фонт</p>
+          <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+            {SITE_FONTS.map(f => <Choice key={f.id} selected={siteFont === f.id} onSelect={() => setConfigEdits(p => ({ ...p, site_font: f.id }))} label={f.label} desc={f.desc} sample={FONT_PREVIEW_TEXT} sampleStyle={{ fontFamily: siteFontStack(f.id) }} />)}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <label htmlFor="logo-scale" className="adm-label">Логоны хэмжээ</label>
+            <span className="text-sm font-semibold text-white tabular-nums">{logoScale}%</span>
+          </div>
+          <input id="logo-scale" type="range" min={LOGO_SCALE_MIN} max={LOGO_SCALE_MAX} step={LOGO_SCALE_STEP} value={logoScale}
+            onChange={e => setConfigEdits(p => ({ ...p, logo_scale: String(resolveLogoScale(e.target.value)) }))}
+            className="w-full accent-[var(--hue)]" />
+          <div className="mt-3 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-white/90 ring-1 ring-inset ring-white/10">
+            <img src={logoColored} alt="Логоны урьдчилсан харагдац" style={{ height: `${56 * logoScale / 100}px` }} className="w-auto max-w-full object-contain" />
+          </div>
+          <p className="mt-1.5 text-xs text-[var(--adm-ink-3)]">Утсан дээр хамгийн ихдээ 115% хүртэл томорно.</p>
         </div>
       </Panel>
 

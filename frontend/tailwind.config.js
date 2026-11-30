@@ -8,8 +8,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Montserrat', 'Arial', 'Helvetica', 'sans-serif'],
-        display: ['Montserrat', 'Arial', 'Helvetica', 'sans-serif'],
+        sans: ['var(--site-font, Montserrat)', 'Arial', 'Helvetica', 'sans-serif'],
+        display: ['var(--site-font, Montserrat)', 'Arial', 'Helvetica', 'sans-serif'],
       },
       colors: {
         primary: "#00A651",

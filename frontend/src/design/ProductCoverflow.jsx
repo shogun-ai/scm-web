@@ -66,6 +66,10 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
   const dragX = useMotionValue(0);
   const drag = useRef({ active: false, startX: 0, startY: 0, moved: false, pointerId: null });
   const wheelLock = useRef(0);
+  // Hover-to-focus (mouse only): a short intent delay, then a lock while the cards glide so a card
+  // sliding under a resting cursor doesn't trigger a chain of switches.
+  const hover = useRef({ timer: 0, lockUntil: 0 });
+  useEffect(() => () => clearTimeout(hover.current.timer), []);
   const reduced = useReducedMotion();
   const regionId = useId();
 
@@ -126,6 +130,25 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
       drag.current.moved = false;
     }
   };
+  const cancelHover = () => clearTimeout(hover.current.timer);
+  const hoverCard = (event, i, isActive) => {
+    if (event.pointerType !== 'mouse' || isActive || drag.current.active) return;
+    // event.timeStamp shares performance.now()'s clock.
+    const at = event.timeStamp;
+    if (at < hover.current.lockUntil) return;
+    // A card that slid under a resting cursor is not intent: require the mouse to have moved since the last switch.
+    const last = hover.current.pos;
+    if (last && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 6) return;
+    cancelHover();
+    hover.current.timer = setTimeout(() => {
+      hover.current.timer = 0;
+      if (drag.current.active) return;
+      hover.current.lockUntil = at + 260 + 650;
+      hover.current.pos = hover.current.cursor || { x: event.clientX, y: event.clientY };
+      setIndex(i);
+    }, 260);
+  };
+
   const onWheel = event => {
     if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 12) return;
     const now = performance.now();
@@ -178,7 +201,13 @@ export default function ProductCoverflow({ items, label, primaryLabel, onPrimary
                 }}
                 transition={SPRING_CAROUSEL}
                 aria-hidden={!isActive}
-                onClick={() => { if (isActive) onPrimary?.(item); else setIndex(i); }}
+                onClick={() => { cancelHover(); if (isActive) onPrimary?.(item); else setIndex(i); }}
+                onPointerMove={event => {
+                  hover.current.cursor = { x: event.clientX, y: event.clientY };
+                  if (!isActive && !hover.current.timer) hoverCard(event, i, isActive);
+                }}
+                onPointerEnter={event => hoverCard(event, i, isActive)}
+                onPointerLeave={() => { cancelHover(); hover.current.timer = 0; }}
                 role="group"
                 aria-roledescription="слайд"
                 aria-label={`${i + 1} / ${n}: ${item.title}`}

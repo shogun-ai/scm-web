@@ -269,7 +269,7 @@ test('education: parallel/duplicate requests are rejected; a failed scheduled ru
   const h = await build({ reply: calls => (calls === 1 ? gate.then(() => edu) : edu) });
   // reply may be a promise only through build's sync path, so drive the guard through two overlapping calls instead
   const slow = createNewsService({
-    store: h.store, SiteConfig: h.siteConfig, logger: quiet, env: {}, fetchText: async () => { throw new Error('x'); },
+    store: h.store, SiteConfig: h.siteConfig, logger: quiet, env: {}, now: () => new Date(h.clock.t), fetchText: async () => { throw new Error('x'); },
     ai: { available: () => true, writeEducation: async () => { await gate; return { ...edu, model: 'm' }; } },
   });
   const first = slow.generateEducation({ topic });

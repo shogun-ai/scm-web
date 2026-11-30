@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig } from 'motion/react';
-import '@fontsource-variable/inter';
+import { resolveSiteFont, siteCssVars } from './design/siteSettings';
+import { loadSiteFont } from './design/siteFonts';
 // 1. ICON-уудыг import хийх
 import {
   Users, TrendingUp, ShieldCheck, PieChart, Briefcase, CreditCard,
@@ -391,6 +392,13 @@ function App() {
     root.dataset.surface = showAdmin ? 'admin' : 'public';
     root.dataset.scTheme = siteTheme;
   }, [showAdmin, siteTheme]);
+  // CMS site_font + logo_scale -> CSS variables on <html> (validated; shared by the public site and the admin panel).
+  const siteFont = resolveSiteFont(cfg.site_font);
+  useLayoutEffect(() => {
+    const vars = siteCssVars({ site_font: siteFont, logo_scale: cfg.logo_scale });
+    Object.entries(vars).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
+  }, [siteFont, cfg.logo_scale]);
+  useEffect(() => { loadSiteFont(siteFont); }, [siteFont]);
   useGlowTracking(!showAdmin);
   // One back control per page: only views without their own back link get the floating "Нүүр" pill.
   const showGlobalBack = ['promotion_detail', 'privacy_policy', 'terms'].includes(currentView); // product detail uses its breadcrumb

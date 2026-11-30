@@ -6812,7 +6812,7 @@ app.put('/api/config/:key', authenticateUser, requireAdmin, async (req, res) => 
 const KEY_GROUP_MAP = {
     [LOAN_APR_CONFIG_KEY]: 'rates',
     hero_slider_interval: 'hero',
-    theme_mode: 'theme', theme_type: 'theme', theme_color: 'theme', theme_image: 'theme',
+    theme_mode: 'theme', theme_type: 'theme', theme_color: 'theme', theme_image: 'theme', site_font: 'theme', logo_scale: 'theme',
     theme_image_home: 'theme', theme_image_about: 'theme', theme_image_financials: 'theme',
     theme_image_governance: 'theme', theme_image_products: 'theme', theme_image_blog: 'theme',
     theme_image_contact: 'theme',

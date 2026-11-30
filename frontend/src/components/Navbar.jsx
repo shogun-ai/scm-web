@@ -110,13 +110,13 @@ export default function Navbar() {
   return (
     <nav ref={navRef} aria-label="Үндсэн цэс" className="sc-public-nav fixed inset-x-0 top-0 z-50 px-3 pt-3 text-[color:var(--ink)] md:px-5 md:pt-4">
       <Motion.div
-        className={`sc-nav-pill mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 rounded-full pl-5 pr-2.5 ${scrolled || currentView !== 'home' ? 'is-scrolled' : ''}`}
+        className={`sc-nav-pill mx-auto flex max-w-[1180px] items-center justify-between gap-4 rounded-full pl-5 pr-2.5 ${scrolled || currentView !== 'home' ? 'is-scrolled' : ''}`}
         initial={{ opacity: 0, y: -18, filter: 'blur(10px)' }}
         animate={{ opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
         transition={{ duration: 0.8, ease: EASE_OUT, delay: 0.1 }}
       >
         <button type="button" onClick={() => go({ view: 'home' })} aria-label="Нүүр хуудас" className="shrink-0 rounded-full">
-          <img src={logoColored} alt="Solongo Capital" className="-ml-2 h-12 w-auto max-w-[170px] object-contain md:h-[56px] md:max-w-[190px]" />
+          <img src={logoColored} alt="Solongo Capital" className="sc-nav-logo -ml-2" />
         </button>
 
         <LayoutGroup id="nav">

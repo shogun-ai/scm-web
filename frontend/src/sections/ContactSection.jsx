@@ -75,7 +75,7 @@ export default function ContactSection({ getSectionTheme }) {
 
         <footer className="sc-footer sc-dark mt-4 flex flex-col gap-5 rounded-[26px] px-5 py-5 text-xs text-[color:var(--ink-3)] md:flex-row md:items-center md:justify-between md:px-7">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <img src={logoWhite} alt="Solongo Capital" className="h-8 w-auto" />
+            <img src={logoWhite} alt="Solongo Capital" className="sc-foot-logo" />
             <span>&copy; {new Date().getFullYear()} Солонго Капитал ББСБ</span>
             {cfg.license_number && <span>СЗХ лиценз: {cfg.license_number}</span>}
             {cfg.founded_year && <span>{cfg.founded_year} онд байгуулагдсан</span>}
