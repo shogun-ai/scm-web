@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeLoanStats, computeTrustStats, lastDayKeys, ubDayKey, registerDashboardStatsRoute, CACHE_MS } from './dashboardStats.js';
+import { computeLoanStats, computeTrustStats, amountOf, lastDayKeys, ubDayKey, registerDashboardStatsRoute, CACHE_MS } from './dashboardStats.js';
 
 const NOW = new Date('2026-11-25T02:00:00Z'); // 10:00 in Ulaanbaatar
 const ago = (days, hours = 0) => new Date(NOW.getTime() - days * 86400000 - hours * 3600000).toISOString();
@@ -60,6 +60,68 @@ test('computeTrustStats counts open/resolved/unassigned', () => {
   ], NOW);
   assert.equal(stats.total, 4); assert.equal(stats.open, 2); assert.equal(stats.resolved, 2); assert.equal(stats.unassigned, 1);
   assert.equal(stats.createdPerDay.reduce((s, d) => s + d.count, 0), 3);
+});
+
+test('amountOf ignores bad values', () => {
+  assert.equal(amountOf({ amount: 1500 }), 1500);
+  assert.equal(amountOf({ amount: '2500' }), 2500);
+  for (const bad of [-5, 0, NaN, Infinity, 'abc', '', null, undefined, true, 1e13 + 1, {}]) assert.equal(amountOf({ amount: bad }), 0);
+  assert.equal(amountOf({ amount: 1e13 }), 1e13);
+  assert.equal(amountOf(null), 0);
+});
+
+test('computeLoanStats aggregates amounts: totals, 30d, average, product, group, per day', () => {
+  const rows = [
+    { createdAt: ago(0, 1), status: 'pending', selectedProduct: 'cons_loan', amount: 1000000 },
+    { createdAt: ago(5), taskStatus: 'resolved', selectedProduct: 'cons_loan', amount: 3000000 },
+    { createdAt: ago(5, 1), taskStatus: 'rejected', selectedProduct: 'biz_loan', amount: 2000000 },
+    { createdAt: ago(40), taskStatus: 'in_review', selectedProduct: 'biz_loan', amount: 4000000 },
+    { createdAt: ago(1), selectedProduct: 'biz_loan', amount: -100 },
+    { createdAt: ago(1), amount: NaN },
+    { createdAt: ago(1), amount: 1e15 },
+    { createdAt: ago(1) },
+  ];
+  const s = computeLoanStats(rows, NOW, { productNames: { cons_loan: 'Хэрэглээний', biz_loan: 'Бизнес' } });
+  assert.equal(s.amounts.total, 10000000);
+  assert.equal(s.amounts.count, 4);
+  assert.equal(s.amounts.last30, 6000000);
+  assert.equal(s.amounts.average, 2500000);
+  assert.deepEqual(s.amounts.byGroup, { open: 5000000, resolved: 3000000, rejected: 2000000 });
+  assert.equal(s.byProduct.find(p => p.productKey === 'cons_loan').amount, 4000000);
+  assert.equal(s.byProduct.find(p => p.productKey === 'biz_loan').amount, 6000000);
+  assert.equal(s.byProduct.find(p => p.productKey === 'other').amount, 0);
+  assert.equal(s.createdAmountPerDay.length, 30);
+  assert.equal(s.createdAmountPerDay[29].amount, 1000000);
+  assert.equal(s.createdAmountPerDay[24].amount, 5000000);
+  assert.equal(s.createdAmountPerDay.reduce((x, d) => x + d.amount, 0), s.amounts.last30);
+});
+
+test('amount stats are zero for empty input', () => {
+  const s = computeLoanStats([], NOW);
+  assert.deepEqual(s.amounts, { total: 0, last30: 0, average: 0, count: 0, byGroup: { open: 0, resolved: 0, rejected: 0 } });
+  assert.equal(s.createdAmountPerDay.length, 30);
+});
+
+test('computeTrustStats aggregates amounts by open/resolved/rejected', () => {
+  const s = computeTrustStats([
+    { createdAt: ago(0), status: 'pending', amount: 500 },
+    { createdAt: ago(1), status: 'Resolved', amount: 1500 },
+    { createdAt: ago(2), status: 'rejected', amount: 1000 },
+    { createdAt: ago(60), status: 'pending', amount: 3000 },
+    { createdAt: ago(1), status: 'pending', amount: -1 },
+    { createdAt: ago(1), status: 'pending', amount: 'x' },
+  ], NOW);
+  assert.equal(s.amounts.total, 6000);
+  assert.equal(s.amounts.last30, 3000);
+  assert.equal(s.amounts.average, 1500);
+  assert.deepEqual(s.amounts.byGroup, { open: 3500, resolved: 1500, rejected: 1000 });
+  assert.equal(s.createdAmountPerDay[29].amount, 500);
+});
+
+test('route: response carries amounts for permitted sections only', async () => {
+  const r = await harness(['loan_requests.view_assigned']).invoke();
+  assert.ok(r.data.loans.amounts);
+  assert.equal(r.data.trusts, null);
 });
 
 function harness(perms, { user = { _id: 'u1' } } = {}) {

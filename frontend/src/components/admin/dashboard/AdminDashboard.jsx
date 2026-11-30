@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ClipboardList, Handshake, Hourglass, Inbox, Minus, Paperclip, UserCheck, UserX } from 'lucide-react';
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Banknote, CheckCircle2, ClipboardList, Coins, Handshake, Hourglass, Inbox, Minus, Paperclip, TrendingUp, UserCheck, UserX } from 'lucide-react';
 import { TASK_STATUSES, TASK_STATUS_LABELS } from '@shared/loanTaskStatus';
 import GlassCard from '../theme/GlassCard';
 import { SPECTRUM } from '../theme/spectrum';
 import { useCountUp } from '../theme/hooks';
 import { fetchDashboardStats, fetchTaskSummary } from '../../loanTask/api';
 import { AreaChart, Donut, Gauge, Sparkline, StackedBar } from './charts';
-import { dailySeries, greeting, isPending, isResolved, isUsableStats, loanKpis, productMix, recentActivity, resolutionRate, seriesDelta, statsChannels, statsProductMix, statsSeries, weekDelta } from './dashboardData';
+import { amountKpis, amountSeries, dailySeries, formatMnt, formatMntAxis, formatMntFull, greeting, isPending, isResolved, isUsableStats, loanKpis, productMix, recentActivity, resolutionRate, seriesDelta, statsChannels, statsProductAmounts, statsProductMix, statsSeries, weekDelta } from './dashboardData';
 
 const PRODUCT_HUES = ['indigo', 'cyan', 'green', 'gold', 'amber', 'rose', 'violet'];
 const STATUS_HUES = { new: 'cyan', assigned: 'indigo', additional_docs: 'gold', in_review: 'violet', rejected: 'rose', resolved: 'green' };
@@ -34,7 +34,7 @@ function Delta({ diff }) {
   </span>;
 }
 
-function KpiCard({ hue, icon, label, value, diff, spark, note, index, total }) {
+function KpiCard({ hue, icon, label, value, valueText, valueTitle, diff, spark, note, index, total }) {
   const Icon = icon;
   const shown = useCountUp(value);
   return <GlassCard hue={hue} glint className={`adm-rise p-4 sm:p-5 ${index === total - 1 && total % 2 === 1 ? 'col-span-2 sm:col-span-1' : ''}`} style={{ '--d': index + 1 }}>
@@ -45,7 +45,7 @@ function KpiCard({ hue, icon, label, value, diff, spark, note, index, total }) {
       {diff != null && <Delta diff={diff} />}
     </div>
     <p className="mt-5 text-[13px] font-semibold text-[var(--adm-ink-2)]">{label}</p>
-    <p className="adm-tnum mt-1 text-[28px] font-bold leading-none tracking-tight text-white sm:text-[34px]">{shown}</p>
+    <p className={`adm-tnum mt-1 font-bold leading-none tracking-tight text-white ${valueText ? 'text-[22px] sm:text-[26px]' : 'text-[28px] sm:text-[34px]'}`} title={valueTitle}>{valueText ?? shown}</p>
     {spark && <div className="mt-4 -mx-1"><Sparkline values={spark} color={SPECTRUM[hue]} /></div>}
     {spark && <p className="mt-1 text-[11px] text-[var(--adm-ink-3)]">Сүүлийн 14 хоног</p>}
     {note && <p className="mt-4 text-[11px] text-[var(--adm-ink-3)]">{note}</p>}
@@ -72,6 +72,7 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
   const [now] = useState(() => new Date());
   const [summary, setSummary] = useState(null);
   const [stats, setStats] = useState(null);
+  const [chartMode, setChartMode] = useState('count');
 
   useEffect(() => {
     if (!loanTasksEnabled) return undefined;
@@ -100,6 +101,8 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
     const trustSeries = statsSeries(stats?.trusts?.createdPerDay);
     const resolvedSeries = statsSeries(sLoans?.resolvedPerDay);
     const tail = values => values.slice(-14);
+    const amountLoans = amountSeries(sLoans?.createdAmountPerDay);
+    const amountTrusts = amountSeries(stats?.trusts?.createdAmountPerDay);
     const mixRows = sLoans ? statsProductMix(sLoans.byProduct, productNames) : productMix(requests, productNames).map(row => ({ key: row.key, label: row.label, value: row.count }));
     return {
       dates: (loanSeries || trustSeries)?.dates || loans30.map(point => point.date),
@@ -117,6 +120,9 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
         resolved: resolvedSeries ? seriesDelta(resolvedSeries.values) : weekDelta(requests, now, isResolved).diff,
         trusts: trustSeries ? seriesDelta(trustSeries.values) : weekDelta(trusts, now).diff,
       },
+      amountChart: amountLoans || amountTrusts ? { dates: (amountLoans || amountTrusts).dates, loans: amountLoans ? amountLoans.values : null, trusts: amountTrusts ? amountTrusts.values : null } : null,
+      amountSpark: amountLoans ? amountLoans.values.slice(-14) : null,
+      amountMix: sLoans ? statsProductAmounts(sLoans.byProduct, productNames).map(row => ({ ...row, color: colorFor(row.key) })) : [],
       mix: mixRows.map(row => ({ ...row, color: colorFor(row.key) })),
       channels: sLoans ? statsChannels(sLoans.byChannel).map(row => ({ ...row, color: CHANNEL_COLORS[row.key] })) : null,
       rate: resolutionRate(requests),
@@ -155,6 +161,23 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
       : { hue: 'violet', icon: Handshake, label: 'Итгэлцлийн хүсэлт', value: trusts.length, diff: data.delta.trusts, spark: data.spark.trusts },
     ...(showOnboarding ? [{ hue: 'cyan', icon: UserCheck, label: 'Харилцагч бүртгэл', value: onboardingCount, note: 'Нийт илгээсэн бүртгэл' }] : []),
   ];
+  const ak = amountKpis(stats);
+  const amountKpiList = [
+    ...(ak.hasLoan ? [
+      { hue: 'green', icon: Banknote, label: 'Нийт хүссэн зээлийн дүн', value: ak.loanTotal, valueText: formatMnt(ak.loanTotal), valueTitle: formatMntFull(ak.loanTotal), note: 'Бүх хугацааны нийлбэр' },
+      { hue: 'cyan', icon: TrendingUp, label: 'Сүүлийн 30 хоногт', value: ak.loanLast30, valueText: formatMnt(ak.loanLast30), valueTitle: formatMntFull(ak.loanLast30), spark: data.amountSpark },
+      { hue: 'indigo', icon: Coins, label: 'Дундаж хүсэлт', value: ak.loanAverage, valueText: formatMnt(ak.loanAverage), valueTitle: formatMntFull(ak.loanAverage), note: 'Дүн заасан хүсэлт тутамд' },
+    ] : []),
+    ...(ak.hasTrust ? [{ hue: 'violet', icon: Handshake, label: 'Итгэлцлийн нийт дүн', value: ak.trustTotal, valueText: formatMnt(ak.trustTotal), valueTitle: formatMntFull(ak.trustTotal), note: 'Бүх хугацааны нийлбэр' }] : []),
+  ];
+  const groupAmounts = sLoans?.amounts?.byGroup;
+  const groupSegments = groupAmounts ? [
+    { key: 'open', label: 'Хүлээгдэж буй', value: Number(groupAmounts.open) || 0, color: SPECTRUM.gold },
+    { key: 'resolved', label: 'Шийдсэн', value: Number(groupAmounts.resolved) || 0, color: SPECTRUM.green },
+    { key: 'rejected', label: 'Татгалзсан', value: Number(groupAmounts.rejected) || 0, color: SPECTRUM.rose },
+  ].map(row => ({ ...row, title: formatMntFull(row.value) })) : null;
+  const amountMode = chartMode === 'amount' && data.amountChart;
+  const amountTotalMix = data.amountMix.reduce((sum, row) => sum + row.value, 0);
   const showSkeleton = loading && !stats && requests.length === 0 && trusts.length === 0;
 
   return <div className="adm-dash mx-auto max-w-[1440px] space-y-5">
@@ -175,6 +198,10 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
         : <KpiCard key={kpi.label} index={index} total={kpis.length} {...kpi} />)}
     </section>
 
+    {amountKpiList.length > 0 && !showSkeleton && <section aria-label="Хүссэн дүн" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {amountKpiList.map((kpi, index) => <KpiCard key={kpi.label} index={index} total={amountKpiList.length} {...kpi} />)}
+    </section>}
+
     {pipeline && <GlassCard hue="cyan" tilt={false} className="adm-rise p-5 md:p-6" style={{ '--d': 5 }}>
       <CardHeader eyebrow="Ажлын урсгал" title="Зээлийн хүсэлтийн шат" action={<span className="adm-tnum text-sm text-[var(--adm-ink-3)]">нийт <b className="text-white">{statusTotal || pipeline.reduce((sum, row) => sum + row.value, 0)}</b></span>} />
       <StackedBar segments={pipeline} />
@@ -185,12 +212,28 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
         <CardHeader
           eyebrow="30 хоног"
           title="Хүсэлтийн урсгал"
-          action={<div className="flex flex-wrap items-center gap-4 text-[12.5px] text-[var(--adm-ink-2)]">
+          action={<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 text-[12.5px] text-[var(--adm-ink-2)]">
+            {data.amountChart && <div role="group" aria-label="Графикийн утга" className="flex rounded-lg border border-white/10 bg-white/[0.04] p-0.5">
+              {[['count', 'Тоо'], ['amount', 'Дүн']].map(([mode, text]) => <button key={mode} type="button" aria-pressed={chartMode === mode} onClick={() => setChartMode(mode)} className={`min-h-8 rounded-md px-3 text-[12.5px] font-semibold transition-colors ${chartMode === mode ? 'bg-white/[0.12] text-white' : 'text-[var(--adm-ink-3)] hover:text-white'}`}>{text}</button>)}
+            </div>}
             <span className="flex items-center gap-2"><span className="h-[3px] w-5 rounded-full" style={{ background: `linear-gradient(90deg, ${SPECTRUM.cyan}, ${SPECTRUM.green})` }} aria-hidden="true" />Зээл</span>
             <span className="flex items-center gap-2"><span className="h-[3px] w-5 rounded-full" style={{ background: `linear-gradient(90deg, ${SPECTRUM.gold}, ${SPECTRUM.amber})` }} aria-hidden="true" />Итгэлцэл</span>
           </div>}
         />
-        {showSkeleton ? <div className="adm-skeleton h-[300px] w-full" /> : <AreaChart
+        {showSkeleton ? <div className="adm-skeleton h-[300px] w-full" /> : amountMode ? <AreaChart
+          key="amount"
+          label="Сүүлийн 30 хоногийн хүссэн дүн"
+          height={300}
+          dates={data.amountChart.dates}
+          format={formatMntFull}
+          axisFormat={formatMntAxis}
+          axisWidth={76}
+          series={[
+            ...(data.amountChart.loans ? [{ id: 'loans', label: 'Зээл', values: data.amountChart.loans, colors: [SPECTRUM.cyan, SPECTRUM.green] }] : []),
+            ...(data.amountChart.trusts ? [{ id: 'trusts', label: 'Итгэлцэл', values: data.amountChart.trusts, colors: [SPECTRUM.gold, SPECTRUM.amber] }] : []),
+          ]}
+        /> : <AreaChart
+          key="count"
           label="Сүүлийн 30 хоногийн хүсэлт"
           height={300}
           dates={data.dates}
@@ -206,6 +249,28 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
         <Donut segments={data.mix} centerLabel="хүсэлт" />
       </GlassCard>
     </div>
+
+    {sLoans && (data.amountMix.length > 0 || groupSegments) && <div className="grid gap-4 lg:grid-cols-3">
+      <GlassCard hue="green" tilt={false} className="adm-rise p-5 md:p-6 lg:col-span-2" style={{ '--d': 7 }}>
+        <CardHeader eyebrow="Хүссэн дүн" title="Бүтээгдэхүүнээр" action={<span className="adm-tnum text-sm text-[var(--adm-ink-3)]" title={formatMntFull(amountTotalMix)}>нийт <b className="text-white">{formatMnt(amountTotalMix)}</b></span>} />
+        {data.amountMix.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-[var(--adm-ink-3)]">Дүн заасан хүсэлт алга.</p>}
+        <ul className="space-y-3">
+          {data.amountMix.map(row => <li key={row.key}>
+            <div className="mb-1.5 flex items-center justify-between gap-3 text-[13px]">
+              <span className="flex min-w-0 items-center gap-2 text-[var(--adm-ink-2)]"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: row.color, boxShadow: `0 0 10px ${row.color}80` }} aria-hidden="true" /><span className="truncate">{row.label}</span></span>
+              <span className="adm-tnum shrink-0 font-semibold text-white" title={formatMntFull(row.value)}>{formatMnt(row.value)} <span className="ml-1 text-[var(--adm-ink-3)]">{amountTotalMix ? Math.round((row.value / amountTotalMix) * 100) : 0}%</span></span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.05]" role="img" aria-label={`${row.label}: ${formatMntFull(row.value)}`}>
+              <span className="adm-bar-grow block h-full rounded-full" style={{ width: `${amountTotalMix ? Math.max(2, (row.value / amountTotalMix) * 100) : 0}%`, background: `linear-gradient(90deg, ${row.color}, ${row.color}B3)`, boxShadow: `0 0 12px ${row.color}55` }} />
+            </div>
+          </li>)}
+        </ul>
+      </GlassCard>
+      {groupSegments && <GlassCard hue="gold" tilt={false} className="adm-rise p-5 md:p-6" style={{ '--d': 8 }}>
+        <CardHeader eyebrow="Хүссэн дүн" title="Төлөвөөр" />
+        <StackedBar segments={groupSegments} format={formatMnt} ariaFormat={formatMntFull} />
+      </GlassCard>}
+    </div>}
 
     {sLoans && data.channels && <div className="grid gap-4 lg:grid-cols-3">
       <GlassCard hue="indigo" tilt={false} className="adm-rise p-5 md:p-6" style={{ '--d': 8 }}>

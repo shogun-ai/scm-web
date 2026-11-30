@@ -34,7 +34,7 @@ export function Sparkline({ values, color, height = 36 }) {
 // ---------------------------------------------------------------------------
 // AreaChart — multi-series smooth area with crosshair + keyboard navigation
 // ---------------------------------------------------------------------------
-export function AreaChart({ series, dates, height = 240, label }) {
+export function AreaChart({ series, dates, height = 240, label, format = String, axisFormat = value => Math.round(value), axisWidth = 32 }) {
   const uid = useId().replace(/:/g, '');
   const [hover, setHover] = useState(null);
   const n = dates.length;
@@ -64,8 +64,8 @@ export function AreaChart({ series, dates, height = 240, label }) {
 
   return <div className="relative">
     <div className="relative flex">
-      <div className="relative w-8 shrink-0 text-[11px] text-[var(--adm-ink-3)] adm-tnum" style={{ height }} aria-hidden="true">
-        {ticks.map(tick => <span key={tick} className="absolute right-2 -translate-y-1/2" style={{ top: `${(yFor(max * (1 - tick)) / height) * 100}%` }}>{Math.round(max * (1 - tick))}</span>)}
+      <div className="relative shrink-0 text-[11px] text-[var(--adm-ink-3)] adm-tnum" style={{ height, width: axisWidth }} aria-hidden="true">
+        {ticks.map(tick => <span key={tick} className="absolute right-2 -translate-y-1/2 whitespace-nowrap" style={{ top: `${(yFor(max * (1 - tick)) / height) * 100}%` }}>{axisFormat(max * (1 - tick))}</span>)}
       </div>
       <div className="relative flex-1" style={{ height }}>
         {ticks.map(tick => <span key={tick} aria-hidden="true" className="absolute inset-x-0 border-t border-dashed border-white/[0.07]" style={{ top: `${(yFor(max * (1 - tick)) / height) * 100}%` }} />)}
@@ -93,7 +93,7 @@ export function AreaChart({ series, dates, height = 240, label }) {
           <p className="mb-1.5 font-semibold text-white">{fmtLong(dates[hover])}</p>
           {paths.map(item => <p key={item.id} className="flex items-center justify-between gap-4 text-[var(--adm-ink-2)]">
             <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: item.colors[1] || item.colors[0] }} />{item.label}</span>
-            <span className="adm-tnum font-bold text-white">{item.values[hover]}</span>
+            <span className="adm-tnum font-bold text-white">{format(item.values[hover])}</span>
           </p>)}
         </div>}
 
@@ -101,7 +101,7 @@ export function AreaChart({ series, dates, height = 240, label }) {
           className="absolute inset-0 cursor-crosshair rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
           tabIndex={0}
           role="img"
-          aria-label={`${label}. ${series.map((item, index) => `${item.label}: нийт ${totals[index]}`).join(', ')}. Сум товчоор өдөр сонгоно.`}
+          aria-label={`${label}. ${series.map((item, index) => `${item.label}: нийт ${format(totals[index])}`).join(', ')}. Сум товчоор өдөр сонгоно.`}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
           onKeyDown={onKey}
@@ -109,7 +109,7 @@ export function AreaChart({ series, dates, height = 240, label }) {
         />
       </div>
     </div>
-    <div className="relative ml-8 mt-2 h-4 text-[11px] text-[var(--adm-ink-3)] adm-tnum" aria-hidden="true">
+    <div className="relative mt-2 h-4 text-[11px] text-[var(--adm-ink-3)] adm-tnum" style={{ marginLeft: axisWidth }} aria-hidden="true">
       {xTicks.map((index, position) => <span key={index} className="absolute" style={{ left: `${(xFor(index) / W) * 100}%`, transform: position === 0 ? 'none' : position === xTicks.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)' }}>{dates[index] ? fmtShort(dates[index]) : ''}</span>)}
     </div>
   </div>;
@@ -210,16 +210,16 @@ export function Gauge({ value, from, to, label }) {
 // ---------------------------------------------------------------------------
 // StackedBar — pipeline distribution
 // ---------------------------------------------------------------------------
-export function StackedBar({ segments }) {
+export function StackedBar({ segments, format = String, ariaFormat }) {
   const total = segments.reduce((sum, item) => sum + item.value, 0);
   return <div>
-    <div className="adm-bar-grow flex h-3 w-full gap-[3px] overflow-hidden rounded-full bg-white/[0.05]" role="img" aria-label={segments.map(item => `${item.label} ${item.value}`).join(', ')}>
+    <div className="adm-bar-grow flex h-3 w-full gap-[3px] overflow-hidden rounded-full bg-white/[0.05]" role="img" aria-label={segments.map(item => `${item.label} ${(ariaFormat || format)(item.value)}`).join(', ')}>
       {total > 0 && segments.filter(item => item.value > 0).map(item => <span key={item.key} className="h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: item.value, background: `linear-gradient(180deg, ${item.color}, ${item.color}B3)`, boxShadow: `0 0 12px ${item.color}55` }} />)}
     </div>
     <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
       {segments.map(item => <li key={item.key} className="min-w-0">
         <p className="flex items-center gap-2 truncate text-[12px] text-[var(--adm-ink-3)]"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden="true" />{item.label}</p>
-        <p className="adm-tnum mt-0.5 text-lg font-bold text-white">{item.value}</p>
+        <p className="adm-tnum mt-0.5 text-lg font-bold text-white" title={item.title}>{format(item.value)}</p>
       </li>)}
     </ul>
   </div>;

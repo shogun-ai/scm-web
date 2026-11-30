@@ -188,3 +188,54 @@ export function seriesDelta(values) {
   const sum = items => items.reduce((total, value) => total + value, 0);
   return sum(list.slice(-7)) - sum(list.slice(-14, -7));
 }
+
+// ---------------------------------------------------------------------------
+// Requested amounts (MNT) from stats.loans.amounts / stats.trusts.amounts.
+// ---------------------------------------------------------------------------
+const trimZeros = text => text.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+const UNITS = [[1e12, 'их наяд', 2], [1e9, 'тэрбум', 2], [1e6, 'сая', 1], [1e3, 'мянга', 1]];
+
+// 1250000000 -> "1.25 тэрбум ₮", 350400000 -> "350.4 сая ₮". Below 1000 the plain number is shown.
+export function formatMnt(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) return '0 ₮';
+  for (const [size, unit, digits] of UNITS) {
+    if (amount >= size) return `${trimZeros((amount / size).toFixed(digits))} ${unit} ₮`;
+  }
+  return `${Math.round(amount)} ₮`;
+}
+
+// Unit-less short form for chart axes: "350 сая", "1.2 тэрбум".
+export const formatMntAxis = value => formatMnt(value).replace(/ ₮$/, '');
+
+// Full value with thousands separators for tooltips: "1,250,000,000 ₮".
+export const formatMntFull = value => `${Math.round(Number.isFinite(Number(value)) ? Number(value) : 0).toLocaleString('en-US')} ₮`;
+
+// Aligned dates/values for a per-day [{ date, amount }] series. Returns null when malformed.
+export function amountSeries(perDay) {
+  if (!Array.isArray(perDay) || !perDay.length) return null;
+  const dates = perDay.map(point => statsDate(point?.date));
+  if (dates.some(date => Number.isNaN(date.getTime()))) return null;
+  return { dates, values: perDay.map(point => num(point.amount)) };
+}
+
+export function amountKpis(stats) {
+  const loan = stats?.loans?.amounts;
+  const trust = stats?.trusts?.amounts;
+  return {
+    loanTotal: num(loan?.total),
+    loanLast30: num(loan?.last30),
+    loanAverage: num(loan?.average),
+    trustTotal: num(trust?.total),
+    hasLoan: isObject(loan),
+    hasTrust: isObject(trust),
+  };
+}
+
+// Product rows by requested amount (desc). Zero-amount products are dropped.
+export function statsProductAmounts(byProduct, names = {}) {
+  return (Array.isArray(byProduct) ? byProduct : [])
+    .filter(row => row && num(row.amount) > 0)
+    .map(row => ({ key: String(row.productKey || 'other'), label: row.productKey === 'other' ? 'Бусад' : (names[row.productKey] || row.name || row.productKey), value: num(row.amount) }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}

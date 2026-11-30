@@ -33,7 +33,36 @@ function perDay(rows, keys, pick) {
   return keys.map(date => ({ date, count: counts.get(date) }));
 }
 
-const hasAssignee = row => { const id = row?.assignee?.userId; return id !== undefined && id !== null && id !== ''; };
+// Requested amounts (MNT). Non-finite, non-positive or absurd values (> 1e13) are ignored.
+export const MAX_AMOUNT = 1e13;
+export const amountOf = row => {
+  const raw = row?.amount;
+  if (raw === null || raw === undefined || typeof raw === 'boolean' || (typeof raw === 'string' && raw.trim() === '')) return 0;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 && value <= MAX_AMOUNT ? value : 0;
+};
+
+function amountPerDay(rows, keys, pick) {
+  const sums = new Map(keys.map(key => [key, 0]));
+  for (const row of rows) {
+    const amount = amountOf(row);
+    const key = ubDayKey(pick(row));
+    if (amount && sums.has(key)) sums.set(key, sums.get(key) + amount);
+  }
+  return keys.map(date => ({ date, amount: sums.get(date) }));
+}
+
+function amountSummary(total, count, byGroup, perDayAmount) {
+  return {
+    total,
+    last30: perDayAmount.reduce((sum, point) => sum + point.amount, 0),
+    average: count ? Math.round(total / count) : 0,
+    count,
+    byGroup,
+  };
+}
+
+const hasAssignee =row => { const id = row?.assignee?.userId; return id !== undefined && id !== null && id !== ''; };
 const channelOf = row => (row?.channel === 'messenger' || row?.channel === 'webchat' ? row.channel : 'web');
 
 export function computeLoanStats(rows = [], now = new Date(), { productNames = PRODUCTS_MAP } = {}) {
@@ -43,6 +72,10 @@ export function computeLoanStats(rows = [], now = new Date(), { productNames = P
   const byTaskStatus = Object.fromEntries(TASK_STATUSES.map(status => [status, 0]));
   const byChannel = { web: 0, messenger: 0, webchat: 0 };
   const products = new Map();
+  const productAmounts = new Map();
+  const amountByGroup = { open: 0, resolved: 0, rejected: 0 };
+  let amountTotal = 0;
+  let amountCount = 0;
   const resolved = [];
   let unassignedCount = 0;
   let overdueAssigned = 0;
@@ -54,6 +87,12 @@ export function computeLoanStats(rows = [], now = new Date(), { productNames = P
     byChannel[channelOf(row)] += 1;
     const productKey = typeof row.selectedProduct === 'string' && row.selectedProduct ? row.selectedProduct : 'other';
     products.set(productKey, (products.get(productKey) || 0) + 1);
+    const amount = amountOf(row);
+    if (amount) {
+      amountTotal += amount; amountCount += 1;
+      productAmounts.set(productKey, (productAmounts.get(productKey) || 0) + amount);
+      amountByGroup[taskStatus === 'resolved' ? 'resolved' : taskStatus === 'rejected' ? 'rejected' : 'open'] += amount;
+    }
     const terminal = TERMINAL_TASK_STATUSES.includes(taskStatus);
     if (taskStatus === 'resolved') resolved.push(row);
     if (!terminal) {
@@ -69,10 +108,13 @@ export function computeLoanStats(rows = [], now = new Date(), { productNames = P
     if (Number.isFinite(created) && Number.isFinite(touch) && touch >= created) { responseSum += touch - created; responseCount += 1; }
   }
   const byProduct = [...products.entries()]
-    .map(([productKey, count]) => ({ productKey, name: productKey === 'other' ? 'Бусад' : (productNames?.[productKey] || productKey), count }))
+    .map(([productKey, count]) => ({ productKey, name: productKey === 'other' ? 'Бусад' : (productNames?.[productKey] || productKey), count, amount: productAmounts.get(productKey) || 0 }))
     .sort((a, b) => b.count - a.count || a.productKey.localeCompare(b.productKey));
+  const perDayAmount = amountPerDay(list, keys, row => row.createdAt);
   return {
     total: list.length,
+    amounts: amountSummary(amountTotal, amountCount, amountByGroup, perDayAmount),
+    createdAmountPerDay: perDayAmount,
     byTaskStatus,
     byChannel,
     byProduct,
@@ -88,8 +130,20 @@ export function computeTrustStats(rows = [], now = new Date()) {
   const list = Array.isArray(rows) ? rows.filter(Boolean) : [];
   const closed = row => TRUST_CLOSED_STATUSES.includes(String(row.status || '').toLowerCase());
   const open = list.filter(row => !closed(row));
+  const byGroup = { open: 0, resolved: 0, rejected: 0 };
+  let amountTotal = 0;
+  let amountCount = 0;
+  for (const row of list) {
+    const amount = amountOf(row);
+    if (!amount) continue;
+    amountTotal += amount; amountCount += 1;
+    byGroup[!closed(row) ? 'open' : String(row.status || '').toLowerCase() === 'rejected' ? 'rejected' : 'resolved'] += amount;
+  }
+  const perDayAmount = amountPerDay(list, lastDayKeys(now), row => row.createdAt);
   return {
     total: list.length,
+    amounts: amountSummary(amountTotal, amountCount, byGroup, perDayAmount),
+    createdAmountPerDay: perDayAmount,
     open: open.length,
     resolved: list.length - open.length,
     createdPerDay: perDay(list, lastDayKeys(now), row => row.createdAt),
@@ -98,7 +152,7 @@ export function computeTrustStats(rows = [], now = new Date()) {
 }
 
 const LOAN_PROJECT = {
-  _id: 0, createdAt: 1, status: 1, taskStatus: 1, taskOutcome: { code: '$taskOutcome.code' }, channel: 1, selectedProduct: 1, taskUpdatedAt: 1,
+  _id: 0, createdAt: 1, status: 1, taskStatus: 1, taskOutcome: { code: '$taskOutcome.code' }, channel: 1, selectedProduct: 1, taskUpdatedAt: 1, amount: 1,
   assignee: { userId: '$assignee.userId' },
   firstTouchAt: {
     $let: {
@@ -107,7 +161,7 @@ const LOAN_PROJECT = {
     },
   },
 };
-const TRUST_PROJECT = { _id: 0, createdAt: 1, status: 1, assignee: { userId: '$assignee.userId' } };
+const TRUST_PROJECT = { _id: 0, createdAt: 1, status: 1, amount: 1, assignee: { userId: '$assignee.userId' } };
 
 export function registerDashboardStatsRoute({
   app, LoanRequest, TrustRequest, authenticateUser, getPermissions = async user => resolvePermissions(user), now = () => new Date(), logger = console,

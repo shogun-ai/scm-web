@@ -88,3 +88,22 @@ test('seriesDelta compares last 7 to previous 7', () => {
   assert.equal(seriesDelta([3]), 3);
   assert.equal(seriesDelta(null), 0);
 });
+
+test('formatMnt uses Mongolian units and trims zeros', async () => {
+  const { formatMnt, formatMntAxis, formatMntFull, amountSeries, amountKpis, statsProductAmounts } = await import('./dashboardData.js');
+  assert.equal(formatMnt(1250000000), '1.25 тэрбум ₮');
+  assert.equal(formatMnt(350400000), '350.4 сая ₮');
+  assert.equal(formatMnt(2000000), '2 сая ₮');
+  assert.equal(formatMnt(45000), '45 мянга ₮');
+  assert.equal(formatMnt(500), '500 ₮');
+  assert.equal(formatMnt(3.5e12), '3.5 их наяд ₮');
+  assert.equal(formatMnt(NaN), '0 ₮');
+  assert.equal(formatMnt(-4), '0 ₮');
+  assert.equal(formatMntAxis(1250000000), '1.25 тэрбум');
+  assert.equal(formatMntFull(1250000000), '1,250,000,000 ₮');
+  assert.equal(amountSeries([{ date: 'bad', amount: 1 }]), null);
+  assert.deepEqual(amountSeries([{ date: '2026-11-24', amount: 5 }, { date: '2026-11-25', amount: 'x' }]).values, [5, 0]);
+  assert.equal(amountKpis({ loans: { amounts: { total: 9, last30: 3, average: 3 } } }).hasTrust, false);
+  assert.equal(amountKpis({ loans: { amounts: { total: 9, last30: 3, average: 3 } } }).loanTotal, 9);
+  assert.deepEqual(statsProductAmounts([{ productKey: 'a', name: 'A', amount: 5 }, { productKey: 'b', amount: 0 }, { productKey: 'other', amount: 9 }]).map(r => r.label), ['Бусад', 'A']);
+});
