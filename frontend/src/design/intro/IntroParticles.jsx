@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import emblemSource from '../../assets/logo-white.png';
 
-// Загвар 3 intro particle field — ported from design/zagvar-1 (JourneyParticles.jsx), recoloured.
-// Dust drifts in from a wide field, gathers into the SCM emblem, holds, then bursts outward and fades.
+// Загвар 3 intro particle field (same approach as concept/ParticleScene.jsx, neutral palette).
+// White / grey dust drifts in from a wide field, gathers into a LARGE Solongo emblem, holds, then bursts outward.
 // Driven imperatively through `stateRef.current = { gather: 0..1, scatter: 0..1 }` — no React state per frame.
-// Colours come from CSS variables on an ancestor (--ij-deep-rgb / --ij-aura-rgb): ember → apricot → white.
+// Monochrome on every theme (the reference look): only brightness/alpha vary with depth and a per-particle tone.
 // Production rules: batched draws per depth level, DPR cap, fewer particles on small / low-end devices,
 // paused on a hidden tab, stops drawing once the scatter has finished.
 
@@ -29,7 +29,7 @@ function createParticles(count) {
     logo: [(random() - 0.5) * 1.6, (random() - 0.5) * 1.6, (random() - 0.5) * 0.12],
     start: [(random() - 0.5) * 6, (random() - 0.5) * 4.5, (random() - 0.5) * 4],
     burst: [0, 0, 0],
-    size: 0.55 + random() * 0.9,
+    size: 0.55 + random() * 0.95,
     light: random(),
     seed: random() * TAU,
     lag: random() * 0.22,
@@ -77,19 +77,36 @@ function sampleEmblem(image, particles) {
   const extent = Math.max(width * ratio, height);
   particles.forEach(particle => {
     const point = points[Math.floor(rnd() * points.length)];
+    // Soft, dusty edges: a small triangular-distributed jitter around each sampled pixel.
+    const jx = (rnd() + rnd() - 1) * 0.045;
+    const jy = (rnd() + rnd() - 1) * 0.045;
     particle.logo = [
-      ((point[0] - (left + right) / 2) * ratio / extent) * 2,
-      ((point[1] - (top + bottom) / 2) / extent) * 2,
-      (rnd() - 0.5) * 0.12,
+      ((point[0] + rnd() - (left + right) / 2) * ratio / extent) * 2 + jx,
+      ((point[1] + rnd() - (top + bottom) / 2) / extent) * 2 + jy,
+      (rnd() - 0.5) * 0.1,
     ];
   });
   return true;
 }
 
-const parseRgb = (value, fallback) => {
-  const parts = String(value || '').trim().split(/[\s,/]+/).filter(Boolean).slice(0, 3).map(Number);
-  return parts.length === 3 && parts.every(Number.isFinite) ? parts : fallback;
-};
+// Pre-built fill styles: DEPTH_LEVELS × 2 tones × ALPHA_STEPS, so the frame loop never builds colour strings.
+const ALPHA_STEPS = 24;
+const STYLES = (() => {
+  const table = [];
+  for (let level = 0; level < DEPTH_LEVELS; level += 1) {
+    const depthN = level / (DEPTH_LEVELS - 1);
+    for (let tone = 0; tone < 2; tone += 1) {
+      const grey = Math.round(tone ? mix(255, 205, depthN) : mix(206, 150, depthN));
+      const warm = Math.round(grey * 0.985);
+      for (let step = 0; step <= ALPHA_STEPS; step += 1) {
+        const alpha = (tone ? 0.5 + (1 - depthN) * 0.48 : 0.3 + (1 - depthN) * 0.5) * (step / ALPHA_STEPS);
+        table.push(`rgba(${grey},${grey},${warm},${alpha.toFixed(3)})`);
+      }
+    }
+  }
+  return table;
+})();
+const styleFor = (bucket, fade) => STYLES[bucket * (ALPHA_STEPS + 1) + Math.round(clamp(fade) * ALPHA_STEPS)];
 
 export default function IntroParticles({ stateRef, className = '' }) {
   const canvasRef = useRef(null);
@@ -101,7 +118,7 @@ export default function IntroParticles({ stateRef, className = '' }) {
 
     const small = window.innerWidth < 700;
     const lowEnd = (navigator.hardwareConcurrency || 8) <= 4;
-    const count = Math.round((small ? 1100 : 2400) * (lowEnd ? 0.6 : 1));
+    const count = Math.round((small ? 1900 : 4200) * (lowEnd ? 0.6 : 1));
     const particles = createParticles(count);
     const px = new Float32Array(count);
     const py = new Float32Array(count);
@@ -110,34 +127,25 @@ export default function IntroParticles({ stateRef, className = '' }) {
     const bucketItems = Array.from({ length: DEPTH_LEVELS * 2 }, () => new Uint16Array(count));
 
     let width = 0; let height = 0; let frame = 0; let disposed = false;
-    let emblemReady = false; let colorAge = 0;
-    let aura = [255, 196, 168]; let deep = [229, 88, 63];
-    const hi = [255, 255, 255];
-
-    const readColors = () => {
-      const styles = getComputedStyle(canvas);
-      aura = parseRgb(styles.getPropertyValue('--ij-aura-rgb'), aura);
-      deep = parseRgb(styles.getPropertyValue('--ij-deep-rgb'), deep);
-    };
+    let emblemReady = false;
 
     const draw = time => {
       frame = 0;
       if (disposed || document.hidden || !width || !height) return;
       if (!emblemReady) { frame = requestAnimationFrame(draw); return; }
-      if ((colorAge -= 1) <= 0) { readColors(); colorAge = 45; }
       const state = stateRef?.current || {};
       const gather = clamp(state.gather ?? 0);
       const scatter = clamp(state.scatter ?? 0);
       if (scatter >= 1) { context.clearRect(0, 0, width, height); return; }
       const elapsed = time / 1000;
 
-      const chroma = smooth((gather - 0.35) / 0.55);
-      const fade = clamp(gather * 4 + 0.08) * (1 - scatter) ** 1.15;
-      const radius = Math.min(width * 0.25, height * 0.27, 300);
+      const fade = clamp(gather * 3 + 0.12) * (1 - scatter) ** 1.15;
+      // Large emblem: ~70 % of the viewport height on desktop, ~88 % of the width on phones.
+      const radius = Math.min(width * 0.44, height * 0.38, 440);
       const centerX = width / 2;
       const centerY = height * 0.46;
-      const angle = Math.sin(elapsed * 0.6) * 0.14 * smooth(gather);
-      const tilt = 0.04 + Math.sin(elapsed * 0.5) * 0.04;
+      const angle = Math.sin(elapsed * 0.6) * 0.05 * smooth(gather);
+      const tilt = 0.02 + Math.sin(elapsed * 0.5) * 0.02;
       const cosY = Math.cos(angle); const sinY = Math.sin(angle);
       const cosX = Math.cos(tilt); const sinX = Math.sin(tilt);
 
@@ -161,25 +169,18 @@ export default function IntroParticles({ stateRef, className = '' }) {
         py[i] = centerY + ry * radius * persp;
         ps[i] = p.size * persp * (small ? 0.9 : 1);
         const level = Math.floor(clamp((rz + 1.6) / 3.2) * (DEPTH_LEVELS - 1));
-        const bucket = level * 2 + (p.light > 0.78 ? 1 : 0);
+        const bucket = level * 2 + (p.light > 0.72 ? 1 : 0);
         bucketItems[bucket][bucketCount[bucket]++] = i;
       }
 
       context.clearRect(0, 0, width, height);
       context.globalCompositeOperation = 'lighter';
       for (let level = DEPTH_LEVELS - 1; level >= 0; level -= 1) {
-        const depthN = level / (DEPTH_LEVELS - 1);
         for (let highlight = 0; highlight < 2; highlight += 1) {
           const bucket = level * 2 + highlight;
           const n = bucketCount[bucket];
           if (!n) continue;
-          const shade = depthN * 0.55;
-          const lift = highlight ? (1 - depthN) * 0.8 : 0;
-          const r = Math.round(mix(196, mix(mix(aura[0], deep[0], shade * 1.4), hi[0], lift), chroma));
-          const g = Math.round(mix(186, mix(mix(aura[1], deep[1], shade * 1.4), hi[1], lift), chroma));
-          const b = Math.round(mix(178, mix(mix(aura[2], deep[2], shade * 1.4), hi[2], lift), chroma));
-          const alpha = (0.18 + (1 - depthN) * 0.7) * fade;
-          context.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+          context.fillStyle = styleFor(bucket, fade);
           context.beginPath();
           const items = bucketItems[bucket];
           for (let k = 0; k < n; k += 1) {
@@ -213,7 +214,6 @@ export default function IntroParticles({ stateRef, className = '' }) {
       if (disposed) return;
       emblemReady = sampleEmblem(image, particles);
       if (emblemReady) assignBurst(particles);
-      readColors();
       schedule();
     };
     image.src = emblemSource;

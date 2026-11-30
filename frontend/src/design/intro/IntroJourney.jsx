@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { AnimatedIcon } from '../icons';
 import IntroParticles from './IntroParticles';
+import lockupSource from '../../assets/logo-white.png';
 import { INTRO_EVENT, INTRO_HOLD_CLASS, INTRO_OPEN_CLASS, introWillPlay, writeIntroSeen } from './introState';
 
-// Opening sequence (ported from design/zagvar-1, restyled for Загвар 3): a fixed overlay over the real hero.
+// Opening sequence: a fixed near-black overlay (same on every theme) over the real hero.
+// White dust gathers into a LARGE Solongo emblem; the crisp official lockup + tagline blur in on top.
 // Beats (ms): 0–1500 dust gathers into the emblem · 1500–2500 hold · 2500–3500 burst outward + fade ·
 // curtain lifts 2700–3700, the hero copy is released at 2600. Total 3.7 s, then the overlay unmounts.
 // Plays once per session (sessionStorage), only when the visit starts on the home page without a hash.
@@ -68,13 +71,15 @@ export default function IntroJourney() {
       if (t >= HERO_RELEASE) release();
 
       if (brandRef.current) {
-        const show = smooth((t - 900) / 600) * (1 - smooth((t - SCATTER_START) / 350));
-        brandRef.current.style.opacity = String(show);
-        brandRef.current.style.transform = `translate3d(0, ${(1 - smooth((t - 900) / 600)) * 8}px, 0)`;
+        const enter = smooth((t - 850) / 650);
+        const leave = smooth((t - SCATTER_START) / 420);
+        brandRef.current.style.opacity = String(enter * (1 - leave));
+        brandRef.current.style.transform = `scale(${(0.94 + enter * 0.06 + leave * 0.05).toFixed(4)})`;
+        brandRef.current.style.filter = `blur(${((1 - enter) * 10 + leave * 8).toFixed(2)}px)`;
       }
       if (bloomRef.current) {
         const hold = smooth((t - 1100) / 500) * (1 - smooth((t - SCATTER_START) / 700));
-        bloomRef.current.style.opacity = String(0.5 + hold * 0.5);
+        bloomRef.current.style.opacity = String(0.4 + hold * 0.6);
         bloomRef.current.style.transform = `translate(-50%, -50%) scale(${0.92 + hold * 0.08 + state.scatter * 0.25})`;
       }
       if (curtainRef.current) curtainRef.current.style.opacity = String(1 - smooth((t - CURTAIN_START) / (TOTAL - CURTAIN_START)));
@@ -112,11 +117,11 @@ export default function IntroJourney() {
         <IntroParticles stateRef={stateRef} />
       </div>
       <div ref={brandRef} className="ij-brand" aria-hidden="true" style={{ opacity: 0 }}>
-        <span className="ij-brand__name">Solongo Capital</span>
+        <img className="ij-brand__lockup" src={lockupSource} alt="" draggable="false" decoding="async" />
         <span className="ij-brand__line">Итгэлээс бүтэх ирээдүй</span>
       </div>
       <button type="button" className="ij-skip sc-btn sc-btn-glass-dark !min-h-11 text-xs" onClick={() => skipRef.current()}>
-        Алгасах <ArrowUpRight size={14} aria-hidden="true" />
+        Алгасах <AnimatedIcon icon={ArrowUpRight} motion="nudge" dir="ur" size="xs" />
       </button>
     </div>
   );
