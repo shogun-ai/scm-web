@@ -1,0 +1,165 @@
+import { chromium } from 'playwright-core';
+import { PNG } from 'pngjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const shots = 'C:/ShogunAI/repos/scm-web/docs/design/zagvar-3/shots/product-crop';
+fs.mkdirSync(shots, { recursive: true });
+const here = process.cwd();
+const BASE = 'http://localhost:5391';
+
+const png = new PNG({ width: 2400, height: 1600 });
+for (let y = 0; y < 1600; y++) for (let x = 0; x < 2400; x++) {
+  const i = (y * 2400 + x) << 2;
+  png.data[i] = Math.round(x / 2400 * 255); png.data[i + 1] = Math.round(y / 1600 * 255); png.data[i + 2] = ((x >> 7) + (y >> 7)) % 2 ? 200 : 60; png.data[i + 3] = 255;
+}
+const imgPath = path.join(here, 'test-photo.png');
+fs.writeFileSync(imgPath, PNG.sync.write(png));
+
+const product = { _id: 'p1', productKey: 'business_loan', title: 'Бизнесийн зээл', shortDesc: 'Богино тайлбар', description: 'Тайлбар', bgImageUrl: '', headerImageUrl: '', order: 1 };
+const browser = await chromium.launch({ executablePath: 'C:/Users/Otgonbileg/AppData/Local/ms-playwright/chromium-1243/chrome-win64/chrome.exe', headless: true });
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(() => { localStorage.setItem('scm_auth', JSON.stringify({ user: { id: 'u1', username: 'qa', name: 'QA', role: 'admin', roles: ['admin'] }, token: 'fake-local-token' })); });
+const page = await ctx.newPage();
+const uploads = []; const blocked = []; const uploadedUrl = 'https://res.cloudinary.example/fake/uploaded-card.webp';
+const logs = [];
+page.on('pageerror', e => logs.push('pageerror ' + e.message));
+await page.route(/^https?:\/\/(localhost:5000|scm-okjs\.onrender\.com)\//, async route => {
+  const req = route.request(); const p = new URL(req.url()).pathname;
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+  if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+  if (req.method() === 'POST' && p === '/api/upload') { uploads.push({ buf: req.postDataBuffer() }); return json({ url: uploadedUrl }); }
+  if (req.method() !== 'GET') { blocked.push(req.method() + ' ' + p); return json({}); }
+  if (p === '/api/products/content') return json([product]);
+  if (p === '/api/config') return json({});
+  if (/^\/api\/me\/permissions/.test(p)) return json({});
+  return json([]);
+});
+await page.route('https://res.cloudinary.example/**', route => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(imgPath) }));
+await page.route('https://nocors.example/**', route => route.abort('failed'));
+await page.route('https://nocors2.example/**', route => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(imgPath) }));
+
+await page.goto(BASE + '/admin');
+await page.waitForTimeout(1500);
+await page.locator('nav button', { hasText: 'Контент засах' }).first().click({ force: true });
+await page.getByRole('tab', { name: /Бүтээгдэхүүн/ }).click();
+await page.getByRole('button', { name: /Бизнесийн зээл засах/ }).click();
+await page.screenshot({ path: path.join(shots, '01-editor.png') });
+
+// 1) choose file -> cropper
+await page.locator('input[type=file]').first().setInputFiles(imgPath);
+const dialog = page.getByRole('dialog', { name: 'Зураг тайрах' });
+await dialog.waitFor();
+await page.waitForSelector('[data-testid=crop-frame] img');
+assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-testid')), 'crop-frame', 'frame focused');
+await page.screenshot({ path: path.join(shots, '02-cropper-open.png') });
+
+const frame = page.getByTestId('crop-frame'); const box = await frame.boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.wheel(0, -400);
+await page.waitForTimeout(150);
+const pct1 = await page.getByTestId('crop-zoom-pct').textContent();
+assert.ok(parseInt(pct1) > 100, 'wheel zoom ' + pct1);
+await dialog.getByRole('slider').fill('2.2');
+assert.equal(await page.getByTestId('crop-zoom-pct').textContent(), '220%');
+const tr0 = await frame.locator('img').evaluate(i => i.style.transform);
+await page.mouse.move(box.x + 100, box.y + 100); await page.mouse.down(); await page.mouse.move(box.x + 160, box.y + 140, { steps: 5 }); await page.mouse.up();
+const tr1 = await frame.locator('img').evaluate(i => i.style.transform);
+assert.notEqual(tr0, tr1, 'drag pans');
+await frame.focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
+assert.notEqual(tr1, await frame.locator('img').evaluate(i => i.style.transform), 'arrow pans');
+await page.keyboard.press('-'); await page.keyboard.press('+'); await page.keyboard.press('+');
+await page.screenshot({ path: path.join(shots, '03-cropper-zoomed-panned.png') });
+await dialog.getByRole('button', { name: 'Анхны' }).click();
+assert.equal(await page.getByTestId('crop-zoom-pct').textContent(), '100%');
+for (let i = 0; i < 14; i++) await page.keyboard.press('Tab');
+assert.ok(await page.evaluate(() => !!document.activeElement.closest('[role=dialog]')), 'focus trapped');
+for (let i = 0; i < 14; i++) await page.keyboard.press('Shift+Tab');
+assert.ok(await page.evaluate(() => !!document.activeElement.closest('[role=dialog]')), 'focus trapped (reverse)');
+await page.keyboard.press('Escape');
+await dialog.waitFor({ state: 'detached' });
+assert.equal(uploads.length, 0, 'no upload on cancel');
+
+// 2) confirm crop
+await page.locator('input[type=file]').first().setInputFiles(imgPath);
+await dialog.waitFor(); await page.waitForSelector('[data-testid=crop-frame] img');
+await dialog.getByRole('slider').fill('1.8');
+await frame.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+await dialog.getByRole('button', { name: /Тайрч оруулах/ }).click();
+await dialog.waitFor({ state: 'detached' });
+assert.equal(uploads.length, 1, 'one upload');
+const body = uploads[0].buf; const start = body.indexOf('\r\n\r\n') + 4; const end = body.lastIndexOf('\r\n--');
+const head = body.slice(0, start).toString('latin1');
+const imgBytes = body.slice(start, end);
+const dims = await page.evaluate(async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const bmp = await createImageBitmap(new Blob([bin])); return { w: bmp.width, h: bmp.height, size: bin.length }; }, imgBytes.toString('base64'));
+const mime = /Content-Type: (\S+)/.exec(head)?.[1];
+console.log('UPLOAD', { field: /name="(\w+)"/.exec(head)?.[1], filename: /filename="([^"]+)"/.exec(head)?.[1], mime, ...dims });
+assert.equal(/name="(\w+)"/.exec(head)[1], 'file');
+assert.equal(mime, 'image/webp');
+assert.equal(dims.h, 889, 'no upscaling: 1600/1.8'); assert.equal(dims.w, 654);
+await page.waitForTimeout(200);
+assert.equal(await page.getByLabel('Дэвсгэр зураг').inputValue(), uploadedUrl);
+await page.screenshot({ path: path.join(shots, '04-after-confirm.png') });
+
+// 3) edit existing (CORS ok)
+await page.getByRole('button', { name: 'Засах/Crop' }).click();
+await dialog.waitFor(); await page.waitForSelector('[data-testid=crop-frame] img');
+assert.equal(await dialog.getByRole('button', { name: 'Тайрахгүйгээр оруулах' }).count(), 0, 'no original btn for URL source');
+await page.screenshot({ path: path.join(shots, '05-edit-existing.png') });
+await dialog.getByRole('button', { name: /Тайрч оруулах/ }).click();
+await dialog.waitFor({ state: 'detached' });
+assert.equal(uploads.length, 2, 'second upload (existing URL re-crop)');
+{
+  const b2 = uploads[1].buf; const CRLF = String.fromCharCode(13,10); const s2 = b2.indexOf(CRLF+CRLF) + 4; const e2 = b2.lastIndexOf(CRLF+'--');
+  const d2 = await page.evaluate(async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); const bmp = await createImageBitmap(new Blob([bin])); return { w: bmp.width, h: bmp.height }; }, b2.slice(s2, e2).toString('base64'));
+  console.log('RECROP zoom1', d2);
+  assert.deepEqual(d2, { w: 882, h: 1200 });
+}
+
+// 4) CORS failure
+await page.getByLabel('Дэвсгэр зураг').fill('https://nocors.example/x.png');
+await page.getByRole('button', { name: 'Засах/Crop' }).click();
+await page.getByRole('alert').waitFor({ timeout: 5000 }).catch(async e => { await page.screenshot({ path: 'dbg.png' }); throw e; });
+await page.screenshot({ path: path.join(shots, '06-cors-failure.png') });
+console.log('CORS msg:', await page.getByRole('alert').textContent());
+await page.keyboard.press('Escape');
+await dialog.waitFor({ state: 'detached' });
+// 4b) export failure (tainted canvas simulated by toBlob throwing SecurityError)
+await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = () => { throw new DOMException('tainted', 'SecurityError'); }; });
+await page.getByLabel('Дэвсгэр зураг').fill('https://nocors2.example/x.png');
+await page.getByRole('button', { name: 'Засах/Crop' }).click();
+await page.waitForSelector('[data-testid=crop-frame] img');
+await dialog.getByRole('button', { name: /Тайрч оруулах/ }).click();
+await page.getByRole('alert').waitFor({ timeout: 5000 });
+console.log('EXPORT-FAIL msg:', await page.getByRole('alert').textContent());
+assert.equal(uploads.length, 2, 'no upload after export failure');
+await page.screenshot({ path: path.join(shots, '06b-export-failure.png') });
+await page.keyboard.press('Escape');
+await dialog.waitFor({ state: 'detached' });
+await page.reload();
+await page.locator('nav button', { hasText: 'Контент засах' }).first().click({ force: true });
+await page.getByRole('tab', { name: /Бүтээгдэхүүн/ }).click();
+await page.getByRole('button', { name: /Бизнесийн зээл засах/ }).click();
+
+// 5) original option
+await page.locator('input[type=file]').first().setInputFiles(imgPath);
+await dialog.waitFor(); await page.waitForSelector('[data-testid=crop-frame] img');
+await dialog.getByRole('button', { name: 'Тайрахгүйгээр оруулах' }).click();
+await dialog.waitFor({ state: 'detached' });
+assert.equal(uploads.length, 3);
+const ohead = uploads[2].buf.toString('latin1'); // disk-backed File parts are not inlined by CDP postData, so check filename/mime only
+assert.ok(/filename="test-photo.png"/.test(ohead) && /image\/png/.test(ohead), 'original file part (unmodified name/mime)');
+
+// 6) mobile
+await page.setViewportSize({ width: 390, height: 780 });
+await page.locator('input[type=file]').first().setInputFiles(imgPath);
+await dialog.waitFor(); await page.waitForSelector('[data-testid=crop-frame] img');
+await page.waitForTimeout(900); await page.screenshot({ path: path.join(shots, '07-mobile.png') });
+await page.keyboard.press('Escape');
+
+assert.deepEqual(blocked, [], 'no non-upload writes: ' + blocked);
+assert.deepEqual(logs, [], logs.join('|'));
+console.log('ALL OK; uploads:', uploads.length);
+await browser.close();

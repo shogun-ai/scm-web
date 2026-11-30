@@ -1,14 +1,18 @@
-import { Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { Crop, Package, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import ProductTermsEditor from '../../../ProductTermsEditor';
 import axios from 'axios';
 import { copyProductContent, pruneNewEmptyTerms } from '../../../../utils/productTerms.mjs';
 import Button from '../../ui/Button';
 import { Field, Input, Select, Textarea } from '../../ui/Form';
 import { EmptyState } from '../../ui/Feedback';
+import ImageCropModal from './ImageCropModal';
 import { IconButton, ImageField, Panel, SUBCARD, SubCard } from './editorKit';
 
 // Бүтээгдэхүүн. Create / copy / terms / save / delete logic unchanged (same endpoints, validation and alerts).
 export default function CmsProductsSection({ API_URL, cmsSaving, editingProduct, fetchCMSData, products, setCmsSaving, setEditingProduct, uploadImage }) {
+  const [cropSource, setCropSource] = useState(null); // bgImageUrl cropper: { file } | { url }
+  const setBgImage = url => setEditingProduct(p => ({ ...p, bgImageUrl: url }));
   const save = async () => {
     setCmsSaving(true);
     try {
@@ -82,12 +86,20 @@ export default function CmsProductsSection({ API_URL, cmsSaving, editingProduct,
       {[
         { field: 'bgImageUrl', label: 'Дэвсгэр зураг' },
         { field: 'headerImageUrl', label: 'Дэлгэрэнгүй хуудсын зураг' },
-      ].map(({ field, label }) => (
-        <ImageField key={field} label={label} value={editingProduct[field] || ''} placeholder="URL эсвэл доор файл сонгоно уу" previewClassName="h-24 w-full"
+      ].map(({ field, label }) => {
+        const isCard = field === 'bgImageUrl'; // carousel card photo: crop to the card ratio before upload
+        return <ImageField key={field} label={label} value={editingProduct[field] || ''} placeholder="URL эсвэл доор файл сонгоно уу" previewClassName="h-24 w-full"
           onChange={e => setEditingProduct(p => ({ ...p, [field]: e.target.value }))}
-          onFile={async file => { try { const url = await uploadImage(file); setEditingProduct(p => ({ ...p, [field]: url })); } catch { alert('Upload алдаа'); } }} />
-      ))}
+          extraActions={isCard && editingProduct.bgImageUrl ? <Button variant="secondary" icon={<Crop size={15} aria-hidden="true" />} onClick={() => setCropSource({ url: editingProduct.bgImageUrl })}>Засах/Crop</Button> : null}
+          onFile={async (file, event) => {
+            if (isCard) { if (event?.target) event.target.value = ''; setCropSource({ file }); return; }
+            try { const url = await uploadImage(file); setEditingProduct(p => ({ ...p, [field]: url })); } catch { alert('Upload алдаа'); }
+          }} />;
+      })}
     </div>
+    {cropSource && <ImageCropModal source={cropSource} productTitle={editingProduct.title} onCancel={() => setCropSource(null)}
+      onConfirm={async file => { setBgImage(await uploadImage(file)); setCropSource(null); }}
+      onOriginal={async file => { setBgImage(await uploadImage(file)); setCropSource(null); }} />}
     <ProductTermsEditor product={editingProduct} onChange={setEditingProduct} />
     <div className="flex flex-wrap gap-2 border-t border-white/[0.08] pt-4">
       <Button icon={<Save size={16} aria-hidden="true" />} busy={cmsSaving} onClick={save} disabled={cmsSaving}>{cmsSaving ? 'Хадгалж байна...' : 'Хадгалах'}</Button>

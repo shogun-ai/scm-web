@@ -61,11 +61,12 @@ export function FileButton({ label = 'Зураг', onFile, busy = false, accept 
 }
 
 // Image URL field: optional preview, URL input and an upload button. `onFile(file)` runs the caller's original upload logic.
-export function ImageField({ label, value, onChange, onFile, placeholder = 'URL эсвэл файл сонгоно уу', previewClassName = 'h-24 w-40', alt, buttonLabel = 'Зураг', hint }) {
+export function ImageField({ label, value, onChange, onFile, placeholder = 'URL эсвэл файл сонгоно уу', previewClassName = 'h-24 w-40', alt, buttonLabel = 'Зураг', hint, extraActions }) {
   return <Field label={label} hint={hint}>{({ id, describedBy }) => <div className="space-y-2.5">
     <div className="flex gap-2">
       <Input id={id} aria-describedby={describedBy} value={value || ''} placeholder={placeholder} onChange={onChange} className="min-w-0 flex-1" />
       <FileButton label={buttonLabel} onFile={onFile} />
+      {extraActions}
     </div>
     {value && <img src={value} alt={alt ?? label} className={`${previewClassName} rounded-xl object-cover ring-1 ring-white/10`} />}
   </div>}</Field>;
