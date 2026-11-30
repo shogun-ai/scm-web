@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import {
-  LayoutDashboard, FileText, Settings, Shield, Users, Activity, Trash2, Handshake, Globe, UserCheck, ClipboardList, MessageCircle
+  LayoutDashboard, FileText, Settings, Shield, Users, Activity, Trash2, Handshake, Globe, UserCheck, ClipboardList, MessageCircle, Newspaper
 } from 'lucide-react';
 import LoanOrigination from './LoanOrigination';
 import LoanTaskBoard from './loanTask/LoanTaskBoard';
@@ -22,6 +22,7 @@ import FinanceTab from './admin/tabs/FinanceTab';
 import CmsTab from './admin/tabs/CmsTab';
 import DeleteSettingsTab from './admin/tabs/DeleteSettingsTab';
 import FacebookTab from './admin/tabs/FacebookTab';
+import NewsTab from './admin/tabs/NewsTab';
 import BotContentTab from './admin/tabs/BotContentTab';
 import ProfileTab from './admin/tabs/ProfileTab';
 import ProfileSecurityTab from './admin/tabs/ProfileSecurityTab';
@@ -244,7 +245,7 @@ const NOTIFY_API_URL = import.meta.env.VITE_API_URL || (window.location.hostname
 const SHOW_ONBOARDING_NAV = false; // D16: Харилцагч бүртгэл цэсийг түр нууж, код хэвээр хадгална.
 
 // Tabs restyled for the Prism Sky canvas render directly on the sky (no pearl sheet).
-const SKY_TABS = new Set(['dashboard', 'trusts', 'users', 'permissions', 'logs', 'deleteSettings', 'facebook', 'profile', 'loanTaskConfig', 'finance', 'cms', 'botContent', 'documentAnalysis']);
+const SKY_TABS = new Set(['dashboard', 'trusts', 'users', 'permissions', 'logs', 'deleteSettings', 'facebook', 'profile', 'loanTaskConfig', 'finance', 'cms', 'botContent', 'documentAnalysis', 'news']);
 
 const AdminPanel = ({ user, token, onLogout }) => {
   const [activeTab, setActiveTab] = useState('los');
@@ -1095,6 +1096,7 @@ const AdminPanel = ({ user, token, onLogout }) => {
         { key: 'cms', icon: Globe, label: 'Контент засах', hue: MODULE_HUES.cms, active: activeTab === 'cms' && cmsSubTab !== 'chatbot', onSelect: () => { setActiveTab('cms'); setCmsSubTab(prev => (prev === 'chatbot' ? 'hero' : prev)); } },
         { key: 'chatbot', icon: MessageCircle, label: 'Чатбот', hue: MODULE_HUES.chatbot, active: activeTab === 'cms' && cmsSubTab === 'chatbot', onSelect: () => { setActiveTab('cms'); setCmsSubTab('chatbot'); } },
         navItem('botContent', Settings, 'Ботын агуулга'),
+        navItem('news', Newspaper, 'Солонго News'),
       ] : []),
     ].filter(Boolean) },
     user?.role === 'admin' && { id: 'settings', heading: 'Тохиргоо', items: [
@@ -1190,6 +1192,10 @@ const AdminPanel = ({ user, token, onLogout }) => {
 
         {activeTab === 'facebook' && user?.role === 'admin' && (
           <FacebookTab API_URL={API_URL} />
+        )}
+
+        {activeTab === 'news' && user?.role === 'admin' && (
+          <NewsTab API_URL={API_URL} />
         )}
 
         {activeTab === 'botContent' && user?.role === 'admin' && (

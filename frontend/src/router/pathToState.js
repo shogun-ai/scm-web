@@ -39,6 +39,17 @@ export function pathToState(pathname, hash, prods, promos, govItems) {
     if (gov?.isLink) return { view: gov.linkType, item: null, governance: null, scrollTo: null };
     return { view: gov ? 'governance_detail' : 'home', item: null, governance: gov || null, scrollTo: null };
   }
+  // Мэдээ: /news (жагсаалт; хуучин /blog холбоос ажиллана), /news/:slug (нэг мэдээ)
+  if (pathname === '/blog' || pathname === '/blog/') return { view: 'blog_list', item: null, governance: null, scrollTo: null };
+  if (pathname.startsWith('/news/')) {
+    const raw = pathname.slice('/news/'.length).replace(/\/+$/, '');
+    if (!raw) return { view: 'blog_list', item: null, governance: null, scrollTo: null }; // "/news/" -> list
+    let slug = '';
+    try { slug = decodeURIComponent(raw); } catch { slug = ''; }
+    return /^(?:c-[a-f0-9]{24}|[a-z0-9][a-z0-9-]{0,119})$/.test(slug)
+      ? { view: 'news_detail', item: { slug }, governance: null, scrollTo: null }
+      : { view: 'not_found', item: null, governance: null, scrollTo: null };
+  }
   // Урилгын холбоос: /admin?setPassword=<token> → нэвтрэх хуудас (Login нууц үг үүсгэх маягтыг үзүүлнэ)
   if (pathname === '/admin' && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('setPassword')) {
     return { view: 'login', item: null, governance: null, scrollTo: null };

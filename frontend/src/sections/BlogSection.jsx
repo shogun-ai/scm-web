@@ -5,7 +5,7 @@ import SectionTheme from '../design/SectionTheme';
 import { Magnetic, Reveal } from '../design/Interactive';
 import { useNews } from '../hooks/useNews';
 
-// Company news on home: only SCM's own posts; the whole section stays out of the page when there are none.
+// News on home: published news, financial-literacy articles and SCM's own posts; the whole section stays out of the page when there are none.
 export default function BlogSection({ getSectionTheme }) {
   const { navigateTo } = useAppContext();
   const { status, posts } = useNews();
@@ -15,7 +15,7 @@ export default function BlogSection({ getSectionTheme }) {
       <SectionTheme theme={getSectionTheme?.('blog')} />
       <div className="sc-container">
         <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <Reveal><span className="sc-kicker mb-5">Компанийн мэдээ</span><h2 className="sc-h2 sc-ink-gradient pb-1">Мэдээ, мэдээлэл</h2></Reveal>
+          <Reveal><span className="sc-kicker mb-5">Мэдээ ба боловсрол</span><h2 className="sc-h2 sc-ink-gradient pb-1">Мэдээ, мэдээлэл</h2></Reveal>
           {posts.length > 3 && (
             <Reveal delay={0.1}>
               <Magnetic strength={0.2}>

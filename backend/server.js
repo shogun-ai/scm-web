@@ -11,10 +11,8 @@ import jwt from 'jsonwebtoken';
 import speakeasy from 'speakeasy'; 
 import QRCode from 'qrcode'; 
 import OpenAI, { toFile } from 'openai';
-import Parser from 'rss-parser';
 import cron from 'node-cron';
 import axios from 'axios';
-import * as cheerio from 'cheerio';
 import Stat from './models/Stat.js';
 import Policy from './models/Policy.js';
 import SiteConfig from './models/SiteConfig.js';
@@ -48,6 +46,9 @@ import { createMailer, isValidEmailAddress } from './mailer.js';
 import { createTrustDocService, registerTrustDocRoutes } from './trustDocs.js';
 import { readAssignmentSettings } from './assignmentSettings.js';
 import { registerRejectionReasonRoutes } from './rejectionReasons.js';
+import { createPublicConfigHandlers } from './publicConfig.js';
+import { createNewsModule } from './news/index.js';
+import { createNewsBodyParser, registerNewsRoutes } from './news/routes.js';
 import { createDailyDigest, DIGEST_CRON, DIGEST_TIMEZONE } from './dailyDigest.js';
 import { registerAccountRoutes, readDeleteFlag, recordLoginEvent, normalizePixelId, META_PIXEL_KEY } from './accountRoutes.js';
 import { createPermissionService, registerPermissionRoutes, parseMatrix } from './permissions.js';
@@ -268,6 +269,8 @@ const defaultJsonParser = express.json({
         if (req.originalUrl?.startsWith('/api/zentro/facebook/webhook') || req.originalUrl?.startsWith('/api/messenger/webhook')) req.rawBody = Buffer.from(buffer);
     },
 });
+// "Солонго News" admin bodies are small: cap them (128kb) before the 50mb default parser can see them.
+app.use('/api/admin/news', createNewsBodyParser());
 const onboardingJsonParser = express.json({ limit: ONBOARDING_PUBLIC_BODY_LIMIT });
 const safetyNoticeJsonParser = express.json({ limit: '384kb' });
 // Generous aggregate bound kept from before trust proxy was configured (one hop, see app.set above).
@@ -1843,64 +1846,9 @@ if (!MONGO_URI) {
     throw new Error('MONGO_URI or MONGODB_URI is required');
 }
 
-// --- RSS PARSER Ð‘Ð ÐœÐ­Ð”Ð­Ð­ Ð¢ÐÐ¢ÐÐ¥ ---
 
-const parser = new Parser({
-    headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'application/rss+xml, application/xml, text/xml, */*',
-    },
-});
 
-const scrapeNews = async () => {
-    try {
-        await Blog.deleteMany({ isCustom: { $ne: true } });
-        console.log("News cache cleared.");
-
-        const targets = [
-            { name: 'Ikon', url: 'https://ikon.mn/l/2' },
-            { name: 'Golomt', url: 'https://golomtcapital.com/news' },
-            { name: 'TavanBogd', url: 'https://tavanbogdcapital.com/news/c/662' },
-            { name: 'TDB Securities', url: 'https://www.tdbsecurities.mn/category/weekly-news' }
-        ];
-
-        for (const target of targets) {
-            try {
-                console.log(`Fetching news from ${target.name}...`);
-                const { data: html } = await axios.get(target.url, {
-                    timeout: 30000,
-                    headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/122.0.0.0 Safari/537.36' }
-                });
-                const $ = cheerio.load(html);
-                const articles = [];
-                $('a').each((_, el) => {
-                    const title = $(el).text().trim();
-                    const href = $(el).attr('href') || '';
-                    const fullHref = href.startsWith('http') ? href : (href.startsWith('/') ? new URL(href, target.url).href : '');
-                    if (title.length > 30 && fullHref.includes('http')) {
-                        articles.push({ title, link: fullHref });
-                    }
-                });
-                const uniqueArticles = [...new Map(articles.map(item => [item.link, item])).values()];
-                for (const art of uniqueArticles) {
-                    await Blog.findOneAndUpdate(
-                        { link: art.link },
-                        { title: art.title, link: art.link, source: target.name, pubDate: new Date() },
-                        { upsert: true }
-                    );
-                }
-                console.log(`${target.name}: saved ${uniqueArticles.length} news items.`);
-            } catch (e) {
-                console.log(`${target.name} scrape error: ${e.message}`);
-            }
-        }
-        console.log("News scrape finished.");
-    } catch (err) {
-        console.error("News scrape failed:", err);
-    }
-};
-
-// scrapeNews runs after MongoDB connects.
+// News fetching now lives in ./news (Солонго News): configurable sources, AI summaries, admin moderation.
 
 // ============================================================
 // Chatbot knowledge base and calculator cache.
@@ -2977,6 +2925,8 @@ const loanTasks = registerLoanTaskRoutes({
 });
 
 registerRejectionReasonRoutes({ app, SiteConfig, authenticateUser, requireAdmin, createLog, getPermissions: user => permissionService.permissionsFor(user) });
+const solongoNews = createNewsModule({ mongoose, SiteConfig, openai, openaiModel: OPENAI_MODEL, axios, Blog });
+registerNewsRoutes({ app, news: solongoNews.service, authenticateUser, requireAdmin, createLog });
 
 registerDashboardStatsRoute({ app, LoanRequest, TrustRequest, authenticateUser, getPermissions: user => permissionService.permissionsFor(user) });
 
@@ -6827,36 +6777,18 @@ mongoose.connect(MONGO_URI).then(async () => {
         { key: 'financial_date' },
         { $set: { value: '2026 оны 3 сарын 31-ний байдлаар' } }
     );
-    // Scrape news in the background after MongoDB connects.
-    scrapeNews().catch(e => console.error('scrapeNews error:', e));
+    // Солонго News schedule (needs OPENAI_API_KEY; never throws).
+    try { solongoNews.startScheduler(cron); } catch (error) { console.error('[news] scheduler start failed:', error.message); }
 }).catch(e => console.error(e));
 
 // ============================================================
 // CMS API: SiteConfig
 // ============================================================
 
-app.get('/api/config', async (req, res) => {
-    try {
-        const configs = await SiteConfig.find();
-        const grouped = {};
-        configs.forEach(c => {
-            if (!grouped[c.group]) grouped[c.group] = {};
-            grouped[c.group][c.key] = { value: c.value, label: c.label };
-        });
-        res.json(grouped);
-    } catch (err) { res.status(500).json({ message: err.message }); }
-});
-
-app.get('/api/config/flat', async (req, res) => {
-    try {
-        const configs = await SiteConfig.find();
-        const flat = {};
-        configs.forEach(c => { flat[c.key] = c.value; });
-        // D18: validated Meta Pixel ID for the public site (empty string when unset/invalid).
-        flat.metaPixelId = normalizePixelId(flat[META_PIXEL_KEY]) || '';
-        res.json(flat);
-    } catch (err) { res.status(500).json({ message: err.message }); }
-});
+// Public CMS config: internal settings (group 'internal', news_*) never leave the server (see publicConfig.js).
+const publicConfig = createPublicConfigHandlers({ SiteConfig, extendFlat: flat => { flat.metaPixelId = normalizePixelId(flat[META_PIXEL_KEY]) || ''; } });
+app.get('/api/config', publicConfig.grouped);
+app.get('/api/config/flat', publicConfig.flat);
 
 app.put('/api/config/:key', authenticateUser, requireAdmin, async (req, res) => {
     try {

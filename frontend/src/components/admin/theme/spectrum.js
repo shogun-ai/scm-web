@@ -29,6 +29,7 @@ export const MODULE_HUES = {
   cms: 'amber',
   chatbot: 'cyan',
   botContent: 'cyan',
+  news: 'gold',
   users: 'cyan',
   permissions: 'indigo',
   logs: 'green',

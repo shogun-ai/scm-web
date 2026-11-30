@@ -39,6 +39,8 @@ export function useRouting({ products, promotions, governanceItems }) {
       return `/products/${item.productKey || item.id}`;
     if (view === 'promotion_detail' && item?.slug)
       return `/promo/${item.slug}`;
+    if (view === 'news_detail' && /^[a-z0-9-]+$/.test(item?.slug || ''))
+      return `/news/${item.slug}`;
     if (view === 'governance_detail' && item?.slug)
       return `/governance/${item.slug}`;
     return VIEW_PATHS[view] || '/';
@@ -72,6 +74,8 @@ export function useRouting({ products, promotions, governanceItems }) {
   };
 
   useEffect(() => {
+    // Old /blog and "/news/" links keep working, but the address bar shows the canonical /news.
+    if (/^\/(?:blog|news)\/?$/.test(window.location.pathname) && window.location.pathname !== '/news') window.history.replaceState(window.history.state, '', `/news${window.location.search}${window.location.hash}`);
     const { pathname, hash } = window.location;
     const s = pathToState(pathname, hash, products, promotions, governanceItems);
     if (pathname !== '/' || hash) {

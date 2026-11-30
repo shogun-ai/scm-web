@@ -35,6 +35,7 @@ import GovernanceDetailPage from './pages/GovernanceDetailPage';
 import FinancialReportsPage from './pages/FinancialReportsPage';
 import PoliciesPage from './pages/PoliciesPage';
 import PromotionDetailPage from './pages/PromotionDetailPage';
+import NewsDetailPage from './pages/NewsDetailPage';
 import ChatInfoDetailPage from './pages/ChatInfoDetailPage';
 import HeroSection from './sections/HeroSection';
 import AboutSection from './sections/AboutSection';
@@ -474,6 +475,8 @@ function App() {
                 <GovernanceDetailPage />
             ) : currentView === 'promotion_detail' && selectedItem ? (
                 <PromotionDetailPage />
+            ) : currentView === 'news_detail' && selectedItem?.slug ? (
+                <NewsDetailPage />
             ) : currentView === 'onboarding' ? (
                 <ErrorBoundary>
                   <React.Suspense fallback={<div role="status" aria-label="Ачаалж байна" className="min-h-screen flex items-center justify-center"><div className="w-8 h-8 border-2 border-[rgb(var(--ink-rgb)/0.7)] border-t-transparent rounded-full animate-spin"/></div>}>

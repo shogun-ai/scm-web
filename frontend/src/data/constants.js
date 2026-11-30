@@ -71,7 +71,7 @@ export const VIEW_PATHS = {
   home: '/',
   financials: '/financials',
   policies: '/policies',
-  blog_list: '/blog',
+  blog_list: '/news',
   login: '/login',
   loan_request: '/loan-request',
   calculator: '/calculator',
