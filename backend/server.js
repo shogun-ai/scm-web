@@ -49,6 +49,7 @@ import { registerRejectionReasonRoutes } from './rejectionReasons.js';
 import { createPublicConfigHandlers } from './publicConfig.js';
 import { createNewsModule } from './news/index.js';
 import { createNewsBodyParser, registerNewsRoutes } from './news/routes.js';
+import { createLegacyBlogCleanup } from './news/legacyBlogs.js';
 import { createDailyDigest, DIGEST_CRON, DIGEST_TIMEZONE } from './dailyDigest.js';
 import { registerAccountRoutes, readDeleteFlag, recordLoginEvent, normalizePixelId, META_PIXEL_KEY } from './accountRoutes.js';
 import { createPermissionService, registerPermissionRoutes, parseMatrix } from './permissions.js';
@@ -2926,7 +2927,7 @@ const loanTasks = registerLoanTaskRoutes({
 
 registerRejectionReasonRoutes({ app, SiteConfig, authenticateUser, requireAdmin, createLog, getPermissions: user => permissionService.permissionsFor(user) });
 const solongoNews = createNewsModule({ mongoose, SiteConfig, openai, openaiModel: OPENAI_MODEL, axios, Blog });
-registerNewsRoutes({ app, news: solongoNews.service, authenticateUser, requireAdmin, createLog });
+registerNewsRoutes({ app, news: solongoNews.service, authenticateUser, requireAdmin, createLog, legacyBlogs: createLegacyBlogCleanup(Blog) });
 
 registerDashboardStatsRoute({ app, LoanRequest, TrustRequest, authenticateUser, getPermissions: user => permissionService.permissionsFor(user) });
 

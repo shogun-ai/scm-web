@@ -4,7 +4,7 @@ import PageHeader from '../ui/PageHeader';
 import Tabs from '../ui/Tabs';
 import { Notice } from '../ui/Feedback';
 import NewsQueue from '../news/NewsQueue';
-import { NewsEducationPanel, NewsSourcesPanel } from '../news/NewsSettingsPanels';
+import { LegacyBlogsCard, NewsEducationPanel, NewsSourcesPanel } from '../news/NewsSettingsPanels';
 import { errorMessage, fetchOverview, fetchSettings, saveSettings, startFetch } from '../news/newsApi';
 
 const PANEL_ID = 'news-panel';
@@ -96,6 +96,7 @@ export default function NewsTab({ API_URL }) {
     <div id={PANEL_ID} role="tabpanel" className="space-y-4">
       {['pending', 'published', 'rejected'].includes(tab) && <NewsQueue key={tab} apiUrl={API_URL} status={tab} caps={caps} refreshKey={refreshKey} onChanged={refreshAll} />}
       {tab === 'sources' && (settingsReady ? <NewsSourcesPanel {...settingsProps} fetching={fetching || waiting} onFetchNow={fetchNow} /> : <p role="status" className="text-sm text-[var(--adm-ink-2)]">{settingsState.error || 'Ачаалж байна…'}</p>)}
+      {tab === 'sources' && <LegacyBlogsCard apiUrl={API_URL} />}
       {tab === 'education' && (settingsReady ? <NewsEducationPanel {...settingsProps} apiUrl={API_URL} onDraftCreated={refreshAll} /> : <p role="status" className="text-sm text-[var(--adm-ink-2)]">{settingsState.error || 'Ачаалж байна…'}</p>)}
     </div>
   </div>;

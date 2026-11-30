@@ -3,6 +3,7 @@
 //   Admin (authenticateUser + requireAdmin):          /api/admin/news/*
 import express from 'express';
 import { createSafetyNoticeGuard } from '../safetyNotices.js';
+import { LEGACY_PURGE_CONFIRM } from './legacyBlogs.js';
 import { NewsError } from './service.js';
 
 const ADMIN_BODY_LIMIT = '128kb';
@@ -24,7 +25,7 @@ const fail = (res, error, logger) => {
   return res.status(500).json({ message: 'Алдаа гарлаа. Дахин оролдоно уу.' });
 };
 
-export function registerNewsRoutes({ app, news, authenticateUser, requireAdmin, createLog = async () => {}, logger = console, guards = {} }) {
+export function registerNewsRoutes({ app, news, authenticateUser, requireAdmin, createLog = async () => {}, logger = console, guards = {}, legacyBlogs = null }) {
   const publicGuard = guards.public || createSafetyNoticeGuard({ max: 600 });
   const adminGuard = guards.admin || createSafetyNoticeGuard({ max: 240, keyFn: req => String(req.user?._id || req.ip) });
   const heavyGuard = guards.heavy || createSafetyNoticeGuard({ max: 8, keyFn: req => String(req.user?._id || req.ip) });
@@ -107,6 +108,18 @@ export function registerNewsRoutes({ app, news, authenticateUser, requireAdmin, 
     await audit(req, 'news_settings_changed', `sources=${settings.sources.length} topics=${settings.topics.length} fbAutoPost=${settings.fbAutoPost}`);
     res.json({ settings, capabilities: await news.capabilities() });
   }));
+
+  // Old scraped external news (Blog docs with isCustom != true). Own posts (isCustom: true) are never counted or deleted.
+  if (legacyBlogs) {
+    app.get('/api/admin/news/legacy-blogs', ...admin, run(async (_req, res) => { res.json({ count: await legacyBlogs.count() }); }));
+    app.post('/api/admin/news/legacy-blogs/purge', ...admin, heavyGuard, run(async (req, res) => {
+      const confirm = req.body && typeof req.body === 'object' ? req.body.confirm : undefined;
+      if (confirm !== LEGACY_PURGE_CONFIRM) return res.status(400).json({ message: `Баталгаажуулахын тулд "${LEGACY_PURGE_CONFIRM}" гэж бичнэ үү.` });
+      const { deleted } = await legacyBlogs.purge();
+      await audit(req, 'news_legacy_blogs_purged', `deleted=${deleted}`);
+      res.json({ deleted });
+    }));
+  }
 
   app.post('/api/admin/news/fetch', ...admin, heavyGuard, run(async (req, res) => {
     // Long-running (many page fetches + AI): answer immediately, the admin UI polls /overview.

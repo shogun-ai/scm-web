@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Facebook, GraduationCap, Globe, Plus, RefreshCw, Save, Sparkles, Tags, Trash2 } from 'lucide-react';
 import Button from '../ui/Button';
 import { Notice, Pill } from '../ui/Feedback';
 import { Field, Input, Select, Textarea, Toggle } from '../ui/Form';
 import { SettingsCard } from '../AutomationSettings';
-import { errorMessage, generateDraft } from './newsApi';
+import ConfirmDeleteDialog from '../ConfirmDeleteDialog';
+import { errorMessage, fetchLegacyBlogCount, generateDraft, purgeLegacyBlogs } from './newsApi';
 
 const MAX_SOURCES = 20;
 const newId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -111,4 +112,41 @@ export function NewsEducationPanel({ apiUrl, settings, caps, onChange, onSave, s
     </SettingsCard>
     <SaveBar onSave={onSave} saving={saving} error={error} message={message} />
   </div>;
+}
+
+// Хуучин (устгагдсан scrapeNews-ээр татсан) гадаад мэдээг Blog цуглуулгаас цэвэрлэх. SCM-ийн өөрийн нийтлэл (isCustom) хөндөгдөхгүй.
+export function LegacyBlogsCard({ apiUrl }) {
+  const [count, setCount] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    // Optional card: a failed request must not blank the page.
+    fetchLegacyBlogCount(apiUrl).then(data => { if (alive) setCount(Number(data?.count) || 0); }).catch(() => {});
+    return () => { alive = false; };
+  }, [apiUrl]);
+
+  const purge = async () => {
+    setBusy(true); setError('');
+    try {
+      const data = await purgeLegacyBlogs(apiUrl, 'УСТГАХ');
+      setResult(`${Number(data?.deleted) || 0} хуучин мэдээ устгагдлаа.`);
+      setCount(0); setOpen(false);
+    } catch (err) { setError(errorMessage(err, 'Устгаж чадсангүй.')); }
+    finally { setBusy(false); }
+  };
+
+  if (count === 0 && !result) return null;
+  return <>
+    <SettingsCard id="news-legacy-title" icon={Trash2} title="Хуучин татсан мэдээ" description="Өмнө нь автоматаар татагдсан гадаад мэдээний хуучин бичлэгүүд. SCM-ийн өөрийн нийтлэл болон Солонго News-ийн мэдээнд нөлөөлөхгүй.">
+      <div className="space-y-3">
+        {result ? <Notice kind="ok">{result}</Notice> : <p className="text-sm text-[var(--adm-ink-2)]">Устгах боломжтой бичлэг: <b>{count}</b></p>}
+        {!result && <Button variant="danger" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => { setError(''); setOpen(true); }}>Хуучин мэдээг устгах</Button>}
+      </div>
+    </SettingsCard>
+    {open && <ConfirmDeleteDialog title="Хуучин татсан мэдээг устгах" description={<>Хуучин татагдсан <b>{count}</b> мэдээ бүрмөсөн устгагдана, сэргээх боломжгүй. SCM-ийн өөрийн нийтлэл хадгалагдана.</>} busy={busy} error={error} onCancel={() => setOpen(false)} onConfirm={purge} />}
+  </>;
 }

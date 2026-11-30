@@ -19,4 +19,6 @@ export const fetchSettings = apiUrl => call('get', apiUrl, '/settings');
 export const saveSettings = (apiUrl, settings) => call('put', apiUrl, '/settings', settings);
 export const startFetch = apiUrl => call('post', apiUrl, '/fetch', {});
 export const generateDraft = (apiUrl, topic) => call('post', apiUrl, '/education', { topic }, { timeout: 120000 });
+export const fetchLegacyBlogCount = apiUrl => call('get', apiUrl, '/legacy-blogs');
+export const purgeLegacyBlogs = (apiUrl, confirm) => call('post', apiUrl, '/legacy-blogs/purge', { confirm });
 export { errorMessage };
