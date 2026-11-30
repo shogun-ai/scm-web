@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, ExternalLink, FileWarning, Loader2, X } from 'lucide-react';
+import { FileWarning, Loader2, X } from 'lucide-react';
 
 const FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])';
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -150,23 +150,20 @@ export default function DocumentViewer({ url, title, onClose }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const safeName = `${(title || 'document').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 120) || 'document'}.${media?.ext || 'pdf'}`;
   const btn = 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
   return createPortal(
-    <div ref={dialog} role="dialog" aria-modal="true" aria-label={title || 'Баримт бичиг харах'} className="fixed inset-0 z-[2147483000] flex flex-col" style={{ background: 'rgb(var(--surface-dark-rgb) / 0.97)', backdropFilter: 'blur(8px)' }}>
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={title || 'Баримт бичиг харах'} onContextMenu={event => event.preventDefault()} className="fixed inset-0 z-[2147483000] flex flex-col" style={{ background: 'rgb(var(--surface-dark-rgb) / 0.97)', backdropFilter: 'blur(8px)' }}>
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2 text-white md:px-6" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold md:text-base">{title || 'Баримт бичиг'}</h2>
-        {media && <a href={media.objectUrl} download={safeName} className={btn}><Download size={16} aria-hidden="true" /> Татах</a>}
-        <a href={url} target="_blank" rel="noopener noreferrer" className={`${btn} hidden sm:inline-flex`}><ExternalLink size={16} aria-hidden="true" /> Шинэ цонх</a>
         <button ref={closeBtn} type="button" onClick={onClose} className={btn}><X size={18} aria-hidden="true" /> Хаах</button>
       </div>
       <div ref={measure} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
         {state === 'loading' && <p role="status" className="flex items-center justify-center gap-2 py-24 text-white/80"><Loader2 size={20} className="animate-spin" aria-hidden="true" /> Баримт ачаалж байна...</p>}
-        {state === 'error' && <div role="alert" className="mx-auto max-w-md py-20 text-center text-white"><FileWarning size={36} className="mx-auto mb-3 opacity-80" aria-hidden="true" /><p className="font-semibold">Баримтыг энд харуулж чадсангүй.</p><p className="mt-1 text-sm text-white/70">Шинэ цонхонд нээх эсвэл татаж аван үзнэ үү.</p><a href={url} target="_blank" rel="noopener noreferrer" className={`${btn} mt-5`}><ExternalLink size={16} aria-hidden="true" /> Шинэ цонхонд нээх</a></div>}
+        {state === 'error' && <div role="alert" className="mx-auto max-w-md py-20 text-center text-white"><FileWarning size={36} className="mx-auto mb-3 opacity-80" aria-hidden="true" /><p className="font-semibold">Баримтыг энд харуулж чадсангүй.</p><p className="mt-1 text-sm text-white/70">Түр хүлээгээд дахин оролдоно уу.</p></div>}
         {state === 'ready' && media?.kind === 'pdf' && pdf && width > 0 && Array.from({ length: pdf.numPages }, (_, i) => <PdfPage key={i + 1} pdf={pdf} pageNumber={i + 1} width={width} ratio={ratio} />)}
         {state === 'ready' && media?.kind === 'image' && <img src={media.objectUrl} alt={title || 'Баримт'} className="mx-auto max-h-full max-w-full rounded-md bg-white" />}
-        {state === 'ready' && media?.kind === 'other' && <div className="mx-auto max-w-md py-20 text-center text-white"><FileWarning size={36} className="mx-auto mb-3 opacity-80" aria-hidden="true" /><p className="font-semibold">Энэ төрлийн файлыг урьдчилан харах боломжгүй.</p><p className="mt-1 text-sm text-white/70">Дээрх «Татах» товчоор татаж авна уу.</p></div>}
+        {state === 'ready' && media?.kind === 'other' && <div className="mx-auto max-w-md py-20 text-center text-white"><FileWarning size={36} className="mx-auto mb-3 opacity-80" aria-hidden="true" /><p className="font-semibold">Энэ төрлийн файлыг урьдчилан харах боломжгүй.</p><p className="mt-1 text-sm text-white/70">Энэ файлыг сайт дээр харуулах боломжгүй.</p></div>}
       </div>
     </div>,
     document.body,
