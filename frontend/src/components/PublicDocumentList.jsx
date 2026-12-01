@@ -19,12 +19,8 @@ export default function PublicDocumentList({ title, category, onBack }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [category, retry]);
-  const getFileUrl = file => {
-    try {
-      const url = new URL(file.fileUrl || `${API_URL}/policies/${encodeURIComponent(file.fileName || '')}`, API_URL);
-      return ['https:', 'http:'].includes(url.protocol) ? url.href : null;
-    } catch { return null; }
-  };
+  // Documents are only viewable through the backend proxy; the API never returns a storage URL.
+  const getFileUrl = file => (typeof file.viewUrl === 'string' && file.viewUrl.startsWith('/api/policies/') ? `${API_URL}${file.viewUrl}` : null);
   return (
     <PublicPageShell title={title} eyebrow="Ил тод байдал" description="Байгууллагын нийтэд нээлттэй баримт бичгүүдтэй танилцаарай." onBack={onBack}>
       <div className="max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 md:p-8">

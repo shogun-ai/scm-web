@@ -65,11 +65,13 @@ function PdfPage({ pdf, pageNumber, width, ratio }) {
   </div>;
 }
 
-export default function DocumentViewer({ url, title, onClose }) {
+export default function DocumentViewer({ url, title, onClose, headers }) {
   const dialog = useRef(null);
   const body = useRef(null);
   const closeBtn = useRef(null);
   const onCloseRef = useRef(onClose);
+  const headersRef = useRef(headers);
+  headersRef.current = headers;
   const [state, setState] = useState('loading');
   const [media, setMedia] = useState(null);
   const [pdf, setPdf] = useState(null);
@@ -109,7 +111,7 @@ export default function DocumentViewer({ url, title, onClose }) {
     let task;
     (async () => {
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetch(url, { signal: controller.signal, ...(headersRef.current ? { headers: headersRef.current } : {}) });
         if (!response.ok) throw new Error('http');
         const buffer = await response.arrayBuffer();
         if (buffer.byteLength > MAX_BYTES) throw new Error('size');

@@ -391,7 +391,8 @@ const AdminPanel = ({ user, token, onLogout }) => {
           axios.get(`${API_URL}/api/loans`),
           axios.get(`${API_URL}/api/trusts`),
           axios.get(`${API_URL}/api/stats`),
-          axios.get(`${API_URL}/api/policies`)
+          // Non-admin staff get 403 here; that must not break loading loans/trusts.
+          axios.get(`${API_URL}/api/policies/admin`).catch(err => (err?.response?.status === 403 ? { data: [] } : Promise.reject(err)))
         ]);
 
         setRequests(loanRes.data || []);
@@ -536,7 +537,7 @@ const AdminPanel = ({ user, token, onLogout }) => {
     formData.append('useInLoanAgent', String(newPolicy.useInLoanAgent !== false));
     try {
         await axios.post(`${API_URL}/api/policies`, formData);
-        const policyRes = await axios.get(`${API_URL}/api/policies`);
+        const policyRes = await axios.get(`${API_URL}/api/policies/admin`);
         setPolicies(policyRes.data);
         setNewPolicy({ title: '', category: 'policy', file: null, ...defaultPolicyFlags });
         alert("Файл амжилттай хуулагдлаа!");
@@ -554,9 +555,24 @@ const AdminPanel = ({ user, token, onLogout }) => {
     if (!window.confirm("Устгах уу?")) return;
     try {
       await axios.delete(`${API_URL}/api/policies/${id}`);
-      const policyRes = await axios.get(`${API_URL}/api/policies`);
+      const policyRes = await axios.get(`${API_URL}/api/policies/admin`);
       setPolicies(policyRes.data);
     } catch (err) { alert("Алдаа!"); }
+  };
+
+  // Moves legacy public PDFs into private storage (admin only); returns a Mongolian result message.
+  const migratePolicies = async () => {
+    if (!window.confirm("Нийтийн холбоостой файлуудыг хаалттай болгох уу?")) return null;
+    try {
+      const { data } = await axios.post(`${API_URL}/api/policies/migrate-private`, null, { timeout: 5 * 60 * 1000 });
+      const policyRes = await axios.get(`${API_URL}/api/policies/admin`);
+      setPolicies(policyRes.data || []);
+      const failed = Array.isArray(data?.failed) ? data.failed.length : 0;
+      const cleanup = Array.isArray(data?.cleanupFailed) ? data.cleanupFailed.length : 0;
+      const retry = cleanup ? ` Хуучин файл устгаж амжаагүй: ${cleanup}. Дахин дарвал давтан оролдоно.` : '';
+      return `Хаалттай болгосон: ${data?.migrated || 0}, амжилтгүй: ${failed}, алгассан: ${data?.skipped || 0}.${retry}`;
+    } catch (err) {
+      if (err?.response?.status === 409) return 'Аль хэдийн ажиллаж байна. Түр хүлээнэ үү.'; return 'Хаалттай болгоход алдаа гарлаа. Дахин оролдоно уу.'; }
   };
 
   const policyFlagLabels = [
@@ -1179,7 +1195,7 @@ const AdminPanel = ({ user, token, onLogout }) => {
         )}
 
         {activeTab === 'finance' && user?.role === 'admin' && (
-          <FinanceTab deletePolicy={deletePolicy} handlePolicyUpload={handlePolicyUpload} handleStatUpdate={handleStatUpdate} newPolicy={newPolicy} policies={policies} renderPolicyFlagInputs={renderPolicyFlagInputs} renderPolicyRowFlags={renderPolicyRowFlags} setNewPolicy={setNewPolicy} stats={stats} />
+          <FinanceTab migratePolicies={migratePolicies} token={token} deletePolicy={deletePolicy} handlePolicyUpload={handlePolicyUpload} handleStatUpdate={handleStatUpdate} newPolicy={newPolicy} policies={policies} renderPolicyFlagInputs={renderPolicyFlagInputs} renderPolicyRowFlags={renderPolicyRowFlags} setNewPolicy={setNewPolicy} stats={stats} />
         )}
 
         {activeTab === 'cms' && user?.role === 'admin' && (

@@ -1,4 +1,7 @@
-import { Eye, FileText, FolderOpen, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, FileText, FolderOpen, Lock, Plus, Trash2 } from 'lucide-react';
+import { API_URL } from '../../../data/constants';
+import DocumentViewer from '../../DocumentViewer';
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import { Field, Input } from '../ui/Form';
@@ -9,7 +12,7 @@ import { IconButton, Panel, SubCard } from './cms/editorKit';
 const FLAG_TONE = '[&_input]:![accent-color:var(--hue)] [&_label]:!border-white/10 [&_label]:!bg-white/[0.04] [&_label]:!text-[var(--adm-ink-2)]';
 const FILE_INPUT = 'block w-full min-w-0 text-sm text-[var(--adm-ink-2)] file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-xl file:border-0 file:bg-white/[0.08] file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-white/[0.12]';
 
-function PolicySection({ category, icon, title, description, titlePlaceholder, submitLabel, empty, deletePolicy, handlePolicyUpload, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy }) {
+function PolicySection({ category, icon, title, description, titlePlaceholder, submitLabel, empty, deletePolicy, handlePolicyUpload, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy, onView }) {
   const rows = policies.filter(p => p.category === category);
   const Icon = icon;
   return <Panel title={<span className="flex items-center gap-2"><Icon size={17} className="text-[color-mix(in_srgb,var(--hue)_70%,white)]" aria-hidden="true" />{title}</span>} description={description}>
@@ -28,7 +31,7 @@ function PolicySection({ category, icon, title, description, titlePlaceholder, s
             <div className={FLAG_TONE}>{renderPolicyRowFlags(p)}</div>
           </div>
           <div className="flex shrink-0 gap-1">
-            <a href={p.fileUrl || `/policies/${p.fileName}`} target="_blank" rel="noreferrer" className="adm-icon-btn" aria-label={`${p.title} — нээх`} title="Нээх"><Eye size={16} aria-hidden="true" /></a>
+            <button type="button" onClick={() => onView(p)} disabled={!p.viewUrl} className="adm-icon-btn" aria-label={`${p.title} — нээх`} title="Нээх"><Eye size={16} aria-hidden="true" /></button>
             <IconButton danger label={`${p.title} — устгах`} icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => deletePolicy(p._id)} />
           </div>
         </SubCard>
@@ -39,8 +42,17 @@ function PolicySection({ category, icon, title, description, titlePlaceholder, s
 }
 
 // Файл засах (тайлан, бодлогын баримт) — Prism Sky, amber. Renders directly on the sky.
-export default function FinanceTab({ deletePolicy, handlePolicyUpload, handleStatUpdate, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy, stats }) {
-  const shared = { deletePolicy, handlePolicyUpload, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy };
+export default function FinanceTab({ migratePolicies, token, deletePolicy, handlePolicyUpload, handleStatUpdate, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy, stats }) {
+  const [viewing, setViewing] = useState(null); // { url, title }
+  const [migrating, setMigrating] = useState(false);
+  const [migrateNote, setMigrateNote] = useState('');
+  const shared = { deletePolicy, handlePolicyUpload, newPolicy, policies, renderPolicyFlagInputs, renderPolicyRowFlags, setNewPolicy, onView: p => setViewing({ url: `${API_URL}${p.viewUrl}`, title: p.title, authed: String(p.viewUrl).startsWith('/api/policies/') }) };
+  const hasOpenFiles = policies.some(p => p.needsMigration || p.cleanupPending);
+  const runMigration = async () => {
+    setMigrating(true);
+    setMigrateNote('');
+    try { const note = await migratePolicies(); if (note) setMigrateNote(note); } finally { setMigrating(false); }
+  };
   return <div className="adm-board space-y-4 md:space-y-5" style={{ '--hue': 'var(--sp-amber)' }}>
     <PageHeader hue="amber" icon={FolderOpen} eyebrow="Контент" title="Файл засах" description="Санхүүгийн үзүүлэлт, тайлан, бодлого журмын PDF" />
 
@@ -58,7 +70,15 @@ export default function FinanceTab({ deletePolicy, handlePolicyUpload, handleSta
       </div>
     </Panel>
 
+    {(hasOpenFiles || migrateNote) && <Panel title="Файлын хандалт" description="Зарим файл нийтийн холбоостой хэвээр байна. Хаалттай болговол зөвхөн сайтын дотоод үзүүлэлтээр нээгдэнэ.">
+      <div className="flex flex-wrap items-center gap-3">
+        {hasOpenFiles && <Button variant="secondary" onClick={runMigration} disabled={migrating} icon={<Lock size={16} aria-hidden="true" />}>{migrating ? 'Шилжүүлж байна...' : 'Хаалттай болгох'}</Button>}
+        {migrateNote && <p role="status" className="text-sm text-[var(--adm-ink-2)]">{migrateNote}</p>}
+      </div>
+    </Panel>}
+
     <PolicySection {...shared} category="report" icon={FileText} title="Санхүүгийн тайлан" description="Санхүүгийн тайлангийн PDF." titlePlaceholder="Тайлангийн гарчиг" submitLabel="Тайлан нэмэх" empty="Тайлан байхгүй байна." />
     <PolicySection {...shared} category="policy" icon={FolderOpen} title="Байгууллагын бодлого журам" description="Бодлого, журмын PDF." titlePlaceholder="Журамын гарчиг" submitLabel="Журам нэмэх" empty="Журам байхгүй байна." />
+    {viewing && <DocumentViewer url={viewing.url} title={viewing.title} headers={token && viewing.authed ? { Authorization: `Bearer ${token}` } : undefined} onClose={() => setViewing(null)} />}
   </div>;
 }

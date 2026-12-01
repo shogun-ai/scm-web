@@ -40,6 +40,7 @@ import LoanFormConfig from './models/LoanFormConfig.js';
 import { createBotContentSource, registerBotRoutes } from './botEngine.js';
 import { createScmMessenger, registerScmMessengerRoutes, createMongoSessionStore, createSharedWebhookForwarder } from './scmMessenger.js';
 import { registerLoanFileRoutes } from './loanFiles.js';
+import { registerPolicyRoutes, createPolicyFetcher, isPdfBuffer } from './policyFiles.js';
 import { registerDashboardStatsRoute } from './dashboardStats.js';
 import { applyLoanTaskSchema, registerLoanTaskRoutes, legacyLoanPostGone, taskLockBlocks, sanitizeLegacyLoanWrite } from './loanTasks.js';
 import { createMailer, isValidEmailAddress } from './mailer.js';
@@ -1188,7 +1189,7 @@ async function buildAiLoanOfficerAssessment(loanDoc) {
     let uploadedIds = [];
     try {
         const input = getLoanOfficerInput(loanDoc);
-        input.policySources = policySources.map(({ fileUrl, ...policy }) => policy);
+        input.policySources = policySources;
         const { blocks, uploadedIds: ids } = await policyFilesToContentBlocks(policySources);
         uploadedIds = ids;
         const response = await Promise.race([
@@ -1312,7 +1313,6 @@ const getCompliancePolicySources = async () => {
         id: String(p._id),
         title: p.title || p.fileName || 'Бодлогын баримт',
         fileName: p.fileName || '',
-        fileUrl: p.fileUrl || '',
         uploadDate: p.uploadDate,
     }));
 };
@@ -1325,7 +1325,6 @@ const getLoanAgentPolicySources = async () => {
         id: String(p._id),
         title: p.title || p.fileName || 'Бодлогын баримт',
         fileName: p.fileName || '',
-        fileUrl: p.fileUrl || '',
         uploadDate: p.uploadDate,
     }));
 };
@@ -1528,16 +1527,22 @@ const complianceReviewSchema = {
     }
 };
 
+// Policy bytes for the AI agents: private docs via signed server-side download, legacy via downloadFromUrl.
+const fetchPolicyBuffer = (doc) => createPolicyFetcher({ cloudinary, http: axios, fetchLegacy: async (url, { maxBytes } = {}) => (await downloadFromUrl(url, maxBytes)).data })(doc);
+
 async function policyFilesToContentBlocks(policySources = []) {
     const blocks = [];
     const uploadedIds = [];
+    const docs = policySources.length ? await Policy.find({ _id: { $in: policySources.map(p => p.id).filter(Boolean) } }) : [];
+    const docsById = new Map(docs.map(d => [String(d._id), d]));
     for (const [index, policy] of policySources.entries()) {
-        if (!policy.fileUrl) continue;
         try {
-            const response = await downloadFromUrl(policy.fileUrl);
-            const fileName = policy.fileName || String(policy.fileUrl).split('/').pop()?.split('?')[0] || `policy-${index + 1}.pdf`;
+            const doc = docsById.get(policy.id);
+            if (!doc) continue;
+            const buffer = await fetchPolicyBuffer(doc);
+            const fileName = policy.fileName || `policy-${index + 1}.pdf`;
             const uploaded = await openai.files.create({
-                file: await toFile(Buffer.from(response.data), fileName, { type: response.headers['content-type'] || 'application/octet-stream' }),
+                file: await toFile(buffer, fileName, { type: isPdfBuffer(buffer) ? 'application/pdf' : 'application/octet-stream' }),
                 purpose: 'user_data'
             });
             blocks.push({ type: 'input_text', text: `Эх сурвалж ${index + 1}: ${policy.title}` });
@@ -4359,7 +4364,7 @@ const normalizeStatementAnalysis = (analysis = {}) => {
 };
 
 // Cloudinary URL-аас файл татах helper — signed download URL (API endpoint) ашиглан auth bypass
-const downloadFromUrl = async (url) => {
+const downloadFromUrl = async (url, maxBytes = 50 * 1024 * 1024) => {
     if (!isAllowedLoanRemoteUrl(url)) {
         const error = new Error('Зөвшөөрөгдөөгүй файлын холбоос байна.');
         error.statusCode = 400;
@@ -4367,7 +4372,7 @@ const downloadFromUrl = async (url) => {
     }
     // Parse: https://res.cloudinary.com/{cloud}/{type}/upload/v{ver}/{public_id_with_ext}
     const m = url.match(/cloudinary\.com\/[^/]+\/(image|raw|video)\/upload\/(?:v\d+\/)?(.+?)(?:\?|$)/);
-    if (!m) return axios.get(url, { responseType: 'arraybuffer', timeout: 30000, maxRedirects: 0, maxContentLength: 50 * 1024 * 1024 });
+    if (!m) return axios.get(url, { responseType: 'arraybuffer', timeout: 30000, maxRedirects: 0, maxContentLength: maxBytes });
     const [, resourceType, rawId] = m;
     // Cloudinary public_id does NOT include extension — strip it
     const extMatch = rawId.match(/^(.+)\.([^.]+)$/);
@@ -4379,7 +4384,7 @@ const downloadFromUrl = async (url) => {
         expires_at: Math.floor(Date.now() / 1000) + 600,
         attachment: false,
     });
-    return axios.get(signedUrl, { responseType: 'arraybuffer', timeout: 60000, maxRedirects: 0, maxContentLength: 50 * 1024 * 1024 });
+    return axios.get(signedUrl, { responseType: 'arraybuffer', timeout: 60000, maxRedirects: 0, maxContentLength: maxBytes });
 };
 
 const remoteFileUrl = (item) => typeof item === 'string' ? item : (item?.fileUrl || item?.url || '');
@@ -6395,89 +6400,18 @@ app.put('/api/stats/:id', authenticateUser, requireAdmin, async (req, res) => {
     }
 });
 
-// --- 2. Ð–Ð£Ð ÐÐœ Ð‘ÐžÐ›ÐžÐ Ð¢ÐÐ™Ð›ÐÐ API ---
-app.get('/api/policies', async (req, res) => {
-    try {
-        const filter = req.query.category ? { category: req.query.category } : {};
-        if (String(req.query.displayOnWeb || '').toLowerCase() === 'true') {
-            filter.displayOnWeb = { $ne: false };
-        }
-        if (String(req.query.useInComplianceAgent || '').toLowerCase() === 'true') {
-            filter.useInComplianceAgent = { $ne: false };
-        }
-        if (String(req.query.useInLoanAgent || '').toLowerCase() === 'true') {
-            filter.useInLoanAgent = { $ne: false };
-        }
-        const policies = await Policy.find(filter).sort({ uploadDate: -1 });
-        res.json(policies);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-// Ð¤Ð°Ð¹Ð» Ñ…ÑƒÑƒÐ»Ð°Ñ… Ñ‚Ð¾Ñ…Ð¸Ñ€Ð³Ð¾Ð¾ â€” Cloudinary Ñ€ÑƒÑƒ PDF upload
-const policyCloudStorage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-        folder: 'scm_policies',
-        resource_type: 'raw',
-        allowed_formats: ['pdf'],
-    }
-});
-const uploadPolicy = multer({ storage: policyCloudStorage });
-
-// Ð¨Ð¸Ð½Ñ Ñ„Ð°Ð¹Ð» (PDF) Cloudinary Ñ€ÑƒÑƒ Ñ…ÑƒÑƒÐ»Ð¶, URL-Ð³ Ñ…Ð°Ð´Ð³Ð°Ð»Ð°Ñ…
-app.post('/api/policies', authenticateUser, requireAdmin, uploadPolicy.single('file'), async (req, res) => {
-    try {
-        const newPolicy = new Policy({
-            title: req.body.title,
-            category: req.body.category,
-            fileName: req.file.originalname,
-            fileUrl: req.file.path,   // Cloudinary URL
-            displayOnWeb: req.body.displayOnWeb !== 'false',
-            useInComplianceAgent: req.body.useInComplianceAgent !== 'false',
-            useInLoanAgent: req.body.useInLoanAgent !== 'false',
-        });
-        await newPolicy.save();
-        res.json(newPolicy);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-app.patch('/api/policies/:id', authenticateUser, requireAdmin, async (req, res) => {
-    try {
-        const allowed = ['title', 'displayOnWeb', 'useInComplianceAgent', 'useInLoanAgent'];
-        const updates = {};
-        allowed.forEach(key => {
-            if (Object.prototype.hasOwnProperty.call(req.body || {}, key)) updates[key] = req.body[key];
-        });
-        const policy = await Policy.findByIdAndUpdate(req.params.id, updates, { new: true });
-        if (!policy) return res.status(404).json({ message: "Файл олдсонгүй" });
-        res.json(policy);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-// ðŸ—‘ Ð¤Ð°Ð¹Ð» ÑƒÑÑ‚Ð³Ð°Ñ… API
-app.delete('/api/policies/:id', authenticateUser, requireAdmin, async (req, res) => {
-    try {
-        const policy = await Policy.findById(req.params.id);
-        if (!policy) return res.status(404).json({ message: "Ð¤Ð°Ð¹Ð» Ð¾Ð»Ð´ÑÐ¾Ð½Ð³Ò¯Ð¹" });
-        // Cloudinary-Ð°Ð°Ñ ÑƒÑÑ‚Ð³Ð°Ñ… (fileUrl Ð±Ð°Ð¹Ð²Ð°Ð»)
-        if (policy.fileUrl) {
-            try {
-                const parts = policy.fileUrl.split('/');
-                const publicId = 'scm_policies/' + parts[parts.length - 1].split('.')[0];
-                await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' });
-            } catch (e) { /* Cloudinary Ð°Ð»Ð´Ð°Ð° Ð½ÑŒ DB ÑƒÑÑ‚Ð³Ð°Ñ…Ñ‹Ð³ Ð·Ð¾Ð³ÑÐ¾Ð¾Ñ…Ð³Ò¯Ð¹ */ }
-        }
-        await Policy.findByIdAndDelete(req.params.id);
-        res.json({ message: "Ð¤Ð°Ð¹Ð» Ð°Ð¼Ð¶Ð¸Ð»Ñ‚Ñ‚Ð°Ð¹ ÑƒÑÑ‚Ð»Ð°Ð°" });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
+// --- 2. Policy / financial report documents: private storage + server-side proxy (see policyFiles.js) ---
+const isAdminRequest = async (req) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!token) return false;
+    const payload = jwt.verify(token, JWT_SECRET);
+    const user = await User.findById(payload.id).select('role roles isActive');
+    return Boolean(user?.isActive && (user.role === 'admin' || user.roles?.includes('admin')));
+};
+registerPolicyRoutes({
+    app, multer, Policy, cloudinary, http: axios, authenticateUser, requireAdmin, isAdminRequest,
+    fetchLegacy: async (url, { maxBytes } = {}) => (await downloadFromUrl(url, maxBytes)).data,
 });
 // ============================================================
 // ðŸ—„ï¸ CMS â€” SITE CONFIG (Ð¢ÐµÐºÑÑ‚, Ñ…Ò¯Ò¯, Ñ…Ð¾Ð»Ð±Ð¾Ð¾ Ð±Ð°Ñ€Ð¸Ñ…)
