@@ -6,6 +6,7 @@ import { SPECTRUM } from '../theme/spectrum';
 import { useCountUp } from '../theme/hooks';
 import { fetchDashboardStats, fetchTaskSummary } from '../../loanTask/api';
 import { AreaChart, Donut, Gauge, Sparkline, StackedBar } from './charts';
+import DailyReportSettings from './DailyReportSettings';
 import { amountKpis, amountSeries, dailySeries, formatMnt, formatMntAxis, formatMntFull, greeting, isPending, isResolved, isUsableStats, loanKpis, productMix, recentActivity, resolutionRate, seriesDelta, statsChannels, statsProductAmounts, statsProductMix, statsSeries, weekDelta } from './dashboardData';
 
 const PRODUCT_HUES = ['indigo', 'cyan', 'green', 'gold', 'amber', 'rose', 'violet'];
@@ -330,5 +331,7 @@ export default function AdminDashboard({ user, requests = [], trusts = [], onboa
         </ul>
       </GlassCard>
     </div>
+
+    <DailyReportSettings apiUrl={apiUrl} user={user} index={10} />
   </div>;
 }

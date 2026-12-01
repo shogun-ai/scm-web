@@ -47,11 +47,12 @@ import { createMailer, isValidEmailAddress } from './mailer.js';
 import { createTrustDocService, registerTrustDocRoutes } from './trustDocs.js';
 import { readAssignmentSettings } from './assignmentSettings.js';
 import { registerRejectionReasonRoutes } from './rejectionReasons.js';
-import { createPublicConfigHandlers } from './publicConfig.js';
+import { createPublicConfigHandlers, isReservedConfigKey } from './publicConfig.js';
 import { createNewsModule } from './news/index.js';
 import { createNewsBodyParser, registerNewsRoutes } from './news/routes.js';
 import { createLegacyBlogCleanup } from './news/legacyBlogs.js';
 import { createDailyDigest, DIGEST_CRON, DIGEST_TIMEZONE } from './dailyDigest.js';
+import { createDailyReport, registerDailyReportRoutes } from './dailyReport.js';
 import { registerAccountRoutes, readDeleteFlag, recordLoginEvent, normalizePixelId, META_PIXEL_KEY } from './accountRoutes.js';
 import { createPermissionService, registerPermissionRoutes, parseMatrix } from './permissions.js';
 import { sanitizeMatrix } from '../shared/permissions.js';
@@ -6238,6 +6239,8 @@ app.post('/api/loan-research', authenticateUser, (req, res) => {
 // D24/D25: trust additional material (hashed upload links, secure file proxy), trust assignment, daily digest.
 const trustDocService = createTrustDocService({ TrustRequest, User, SiteConfig, mailer: appMailer, getCompanyPhone: getCompanyPhoneConfig, getAssignmentSettings: () => readAssignmentSettings(SiteConfig) });
 const dailyDigest = createDailyDigest({ User, LoanRequest, TrustRequest, SiteConfig, mailer: appMailer });
+const dailyReport = createDailyReport({ SiteConfig, LoanRequest, TrustRequest, mailer: appMailer, createLog });
+registerDailyReportRoutes({ app, service: dailyReport, authenticateUser, requireAdmin, createLog });
 registerAccountRoutes({ app, User, SiteConfig, Log, LoginEvent, TrustRequest, authenticateUser, requireAdmin, permissions: permissionService, createLog, mailer: appMailer, bcrypt, getCompanyPhone: getCompanyPhoneConfig, trustDocs: trustDocService, dailyDigest });
 registerTrustDocRoutes({ app, multer, cloudinary, http: axios, TrustRequest, User, authenticateUser, permissions: permissionService, service: trustDocService, mailer: appMailer, createLog });
 registerPermissionRoutes({ app, authenticateUser, requireAdmin, service: permissionService });
@@ -6707,6 +6710,8 @@ mongoose.connect(MONGO_URI).then(async () => {
     // D24: 09:00 Asia/Ulaanbaatar digest; the SiteConfig daily marker makes multiple instances/restarts safe.
     cron.schedule(DIGEST_CRON, () => { dailyDigest.run().catch(() => console.error('[daily-digest] run failed')); }, { timezone: DIGEST_TIMEZONE });
     zentroFacebook.start();
+    // Өглөөний тайлан (имэйл): minute tick; the SiteConfig claim makes multiple instances/restarts send at most once per UB day.
+    try { dailyReport.start(); } catch (error) { console.error('[daily-report] start failed:', error.message); }
     // Force-update financial_date to current period value
     await SiteConfig.findOneAndUpdate(
         { key: 'financial_date' },
@@ -6727,6 +6732,7 @@ app.get('/api/config/flat', publicConfig.flat);
 
 app.put('/api/config/:key', authenticateUser, requireAdmin, async (req, res) => {
     try {
+        if (isReservedConfigKey(req.params.key)) return res.status(400).json({ message: 'Энэ түлхүүр тусгай зориулалттай тул энд өөрчлөх боломжгүй.' });
         if (req.params.key === LOAN_APR_CONFIG_KEY && !isValidLoanAprConfig(req.body?.value)) {
             return res.status(400).json({ message: 'Зээлийн бодит өртгийн тохиргоо буруу байна.' });
         }
@@ -6767,6 +6773,8 @@ const KEY_GROUP_MAP = {
 app.post('/api/config/bulk', authenticateUser, requireAdmin, async (req, res) => {
     try {
         const updates = req.body;
+        if (!updates || typeof updates !== 'object' || Array.isArray(updates)) return res.status(400).json({ message: 'Буруу өгөгдөл.' });
+        if (Object.keys(updates).some(isReservedConfigKey)) return res.status(400).json({ message: 'Энэ түлхүүр тусгай зориулалттай тул энд өөрчлөх боломжгүй.' });
         if (updates && Object.hasOwn(updates, LOAN_APR_CONFIG_KEY) && !isValidLoanAprConfig(updates[LOAN_APR_CONFIG_KEY])) {
             return res.status(400).json({ message: 'Зээлийн бодит өртгийн тохиргоо буруу байна.' });
         }
