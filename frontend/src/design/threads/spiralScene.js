@@ -1,4 +1,5 @@
 import { createEmblemBuffers, createParticles, createStyles as createDustStyles, drawEmblemParticles } from '../intro/emblemParticles';
+import { journeyLink } from '../journey/journeyLink';
 import { TAU, drawGlow, frac, hash, smooth } from './engine';
 
 /*
@@ -51,6 +52,8 @@ export function createSpiralScene(quality) {
     const axisX = W * 0.45;
     const flow = env.reduced ? 0 : t;
     const revealV = reveal * 1.1;
+    // Scroll hand-off: as the hero leaves, the vortex loosens and its dust pours down into the page.
+    const disperse = journeyLink.heroDisperse;
 
     for (let i = 0; i < COUNT; i += 1) {
       // Uniform flow mapped so grains stay evenly dense as the helix widens.
@@ -68,13 +71,18 @@ export function createSpiralScene(quality) {
       const loose = (1 - smooth(0, 0.14, v)) ** 2;
       x += loose * (spread[i] * 0.84);
       y += loose * (lift[i] * 0.1);
+      if (disperse > 0) {
+        const seed = dust[i].seed;
+        x += Math.cos(seed) * 0.5 * disperse;
+        y += (0.4 + Math.sin(seed * 1.7) * 0.5) * height * 0.5 * disperse * disperse;
+      }
       start[i * 3] = x;
       start[i * 3 + 1] = y * cp + z * sp; // seen slightly from above
       start[i * 3 + 2] = z * cp - y * sp * 0.15;
       // Taper at both ends; grow in from the ground on first appearance.
       let grain = smooth(0, 0.05, v) * (1 - smooth(0.86, 1, v));
       if (reveal < 1) grain *= smooth(revealV, revealV - 0.08, v);
-      scale[i] = grain;
+      scale[i] = grain * (1 - smooth(0.35, 1, disperse));
     }
     state.elapsed = t; state.centerX = axisX; state.centerY = baseY; state.radius = R;
     drawEmblemParticles(ctx, dust, buffers, styles, state);

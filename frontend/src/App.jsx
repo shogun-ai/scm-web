@@ -46,6 +46,9 @@ import FAQSection from './sections/FAQSection';
 import ContactSection from './sections/ContactSection';
 import HowToApplySection from './sections/HowToApplySection';
 import Backdrop from './design/Backdrop';
+import ParticleJourney from './design/journey/ParticleJourney';
+import JourneyFinale from './design/journey/JourneyFinale';
+import useJourneyMode from './design/journey/useJourneyMode';
 import PageTransition from './design/PageTransition';
 import SectionDock from './design/SectionDock';
 import QuickActions from './design/QuickActions';
@@ -386,6 +389,7 @@ function App() {
   });
   const siteTheme = resolveSiteTheme(cfg.theme_color, previewThemeSearch);
   const showAdmin = currentView === 'admin' && currentUser && authToken;
+  const journeyMode = useJourneyMode();
   // Public styles live under html[data-surface='public']; the admin panel gets the original global base back.
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -459,6 +463,8 @@ function App() {
         ` : ''}
       `}</style>
       {!(currentView === 'admin' && currentUser && authToken) && currentView !== 'shogun_studio' && <Backdrop image={backdropImage} tint={backdropTint} />}
+      {/* Тоосонцрын аялал: home only; off for reduced motion, faint drift only on phones/low power. */}
+      {currentView === 'home' && !showAdmin && journeyMode !== 'off' && <ParticleJourney mode={journeyMode} />}
 
       {/* ✅ ЧАТБОТ ҮҮРД ХАРАГДАНА (z-index: 10000) */}
       <ChatBot />
@@ -551,6 +557,7 @@ function App() {
                     <BlogSection getSectionTheme={getSectionTheme} />
                     <FAQSection />
                     <ContactSection getSectionTheme={getSectionTheme} />
+                    {journeyMode === 'full' && <JourneyFinale />}
                   </div>
             )}
             </PageTransition>

@@ -1,0 +1,24 @@
+/* Ambient dust behind the public home page. Sits between the backdrop (z 0) and the shell (z 1). */
+:where(html[data-surface='public']) .sc-journey {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  contain: strict;
+}
+:where(html[data-surface='public']) .sc-journey canvas { display: block; width: 100%; height: 100%; }
+:where(html[data-surface='public']) .sc-journey-finale {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: clamp(340px, 56vh, 540px);
+  padding-bottom: clamp(1.5rem, 5vh, 3rem);
+}
+:where(html[data-surface='public']) .sc-journey-finale__line {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
