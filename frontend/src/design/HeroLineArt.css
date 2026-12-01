@@ -1,56 +1,73 @@
-/* Home slide only: artwork occupies its own desktop column, never the copy. */
+/* Home slide only. Desktop: the woven ribbon owns the right column and bleeds
+   softly past it; below 1024px it sits behind the headline at reduced strength.
+   The copy always stays above it (z-index) and the canvas never takes input. */
 :where(html[data-surface='public']) .sc-hero-layout-art { position: relative; }
+:where(html[data-surface='public']) .sc-hero-layout-art .sc-hero-copy { position: relative; z-index: 1; }
 :where(html[data-surface='public']) .sc-line-art {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  max-height: 560px;
   pointer-events: none;
   user-select: none;
   isolation: isolate;
 }
-:where(html[data-surface='public']) .sc-hero-line-art-slot { display: none; }
-:where(html[data-surface='public']) .sc-line-art__svg {
+:where(html[data-surface='public']) .sc-line-art__canvas {
+  position: absolute;
   display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-:where(html[data-surface='public']) .sc-line-art__sculpture {
-  transform-origin: 245px 320px;
-  animation: sc-wire-breathe 16s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-}
-:where(html[data-surface='public']) .sc-line-art__glint {
-  stroke-dasharray: 0.065 0.935;
-  stroke-dashoffset: 0.15;
-  opacity: 0.68;
-  animation: sc-wire-light 13s linear var(--wire-delay) infinite;
+  pointer-events: none;
+  /* Bleed: wider and taller than the slot, edges dissolved by the mask. */
+  left: -28%;
+  top: -16%;
+  width: 158%;
+  height: 132%;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 62%, transparent 100%);
 }
 :where(html[data-surface='public']) .sc-line-art__ground {
   position: absolute;
-  left: 13%;
-  right: 22%;
-  bottom: 7%;
-  height: 6%;
-  background: radial-gradient(ellipse, rgb(var(--accent-rgb) / 0.12), transparent 68%);
-  filter: blur(9px);
+  left: -6%;
+  right: 6%;
+  bottom: 2%;
+  height: 12%;
+  background: radial-gradient(ellipse at 50% 50%, rgb(var(--accent-rgb) / 0.16), transparent 70%);
+  filter: blur(14px);
 }
-:where(html[data-surface='public']) .sc-line-art[data-running='false'] :is(.sc-line-art__sculpture, .sc-line-art__glint) { animation-play-state: paused; }
+
+/* Small screens: a tall ribbon along the right edge, behind the copy at reduced strength. */
+:where(html[data-surface='public']) .sc-hero-line-art-slot {
+  position: absolute;
+  z-index: 0;
+  top: 4.5rem;
+  bottom: 6rem;
+  right: -4%;
+  width: 86%;
+  pointer-events: none;
+}
+/* Opacity lives on the child: the slot's own opacity is driven by the entrance motion. */
+:where(html[data-surface='public']) .sc-hero-line-art-slot .sc-line-art {
+  aspect-ratio: auto;
+  height: 100%;
+  opacity: 0.8;
+  /* Quieter band behind the body copy so the paragraph keeps its contrast. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 34%, rgb(0 0 0 / 0.3) 44% 58%, #000 70%);
+  mask-image: linear-gradient(to bottom, #000 0 34%, rgb(0 0 0 / 0.3) 44% 58%, #000 70%);
+}
+@media (min-width: 640px) {
+  :where(html[data-surface='public']) .sc-hero-line-art-slot { right: -6%; width: 64%; }
+}
 @media (min-width: 1024px) {
-  :where(html[data-surface='public']) .sc-hero-layout-art { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 1rem; }
-  :where(html[data-surface='public']) .sc-hero-layout-art .sc-hero-copy { position: relative; z-index: 1; }
+  :where(html[data-surface='public']) .sc-hero-layout-art { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 1rem; }
   :where(html[data-surface='public']) .sc-hero-layout-art .sc-hero-title { font-size: clamp(3.5rem, 5.65vw, 5rem); }
-  :where(html[data-surface='public']) .sc-hero-line-art-slot { display: block; min-width: 0; align-self: center; margin: -1.5rem -2rem 0 -0.5rem; }
-}
-@keyframes sc-wire-breathe {
-  from { transform: translate(0, 4px) rotate(-1.6deg) scaleX(0.98); }
-  to { transform: translate(3px, -5px) rotate(1.2deg) scaleX(1.015); }
-}
-@keyframes sc-wire-light {
-  from { stroke-dashoffset: 0.15; }
-  to { stroke-dashoffset: -0.85; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :where(html[data-surface='public']) .sc-line-art :is(.sc-line-art__sculpture, .sc-line-art__glint) { animation: none; }
-  :where(html[data-surface='public']) .sc-line-art__glint { opacity: 0.24; stroke-dasharray: none; }
+  :where(html[data-surface='public']) .sc-hero-line-art-slot {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    right: auto;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    align-self: center;
+    margin: -2rem -3rem -1rem -1rem;
+  }
+  :where(html[data-surface='public']) .sc-hero-line-art-slot .sc-line-art { aspect-ratio: 4 / 5; height: auto; opacity: 1; max-height: 640px; -webkit-mask-image: none; mask-image: none; }
 }

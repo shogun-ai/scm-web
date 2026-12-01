@@ -17,7 +17,7 @@ import Stat from './models/Stat.js';
 import Policy from './models/Policy.js';
 import SiteConfig from './models/SiteConfig.js';
 import SafetyNoticeConfig from './models/SafetyNoticeConfig.js';
-import { isValidHeroSliderInterval } from '../shared/heroSliderConfig.js';
+import { HERO_SLIDE_ARTS, isValidHeroSliderInterval, normalizeHeroSlideArt } from '../shared/heroSliderConfig.js';
 import { isValidLoanAprConfig, LOAN_APR_CONFIG_KEY } from '../shared/loanAprConfig.js';
 import { createSafetyNoticeGuard, isSafetyNoticeRequest, readSafetyNotices, saveSafetyNotices, SafetyNoticeError } from './safetyNotices.js';
 import ProductContent from './models/ProductContent.js';
@@ -389,6 +389,7 @@ const PromoSlideSchema = new mongoose.Schema({
     body: { type: String, default: '' },
     slug: { type: String, required: true, unique: true },
     backgroundImageUrl: { type: String, default: '' },
+    art: { type: String, enum: HERO_SLIDE_ARTS, default: 'none' },
     ctaLabel: { type: String, default: 'Дэлгэрэнгүй' },
     isActive: { type: Boolean, default: true },
     order: { type: Number, default: 99 },
@@ -6356,7 +6357,7 @@ app.post('/api/promotions', authenticateUser, requireAdmin, async (req, res) => 
         const count = await PromoSlide.countDocuments();
         if (count >= 5) return res.status(400).json({ message: 'Хамгийн ихдээ 5 хуудас нэмэх боломжтой.' });
         const slug = normalizeSlug(req.body.slug || req.body.title || `promo-${Date.now()}`);
-        const promo = new PromoSlide({ ...req.body, slug, updatedAt: new Date() });
+        const promo = new PromoSlide({ ...req.body, slug, art: normalizeHeroSlideArt(req.body.art), updatedAt: new Date() });
         await promo.save();
         res.status(201).json(promo);
     } catch (err) { res.status(500).json({ message: err.message }); }
@@ -6367,7 +6368,7 @@ app.put('/api/promotions/:id', authenticateUser, requireAdmin, async (req, res) 
         const slug = normalizeSlug(req.body.slug || req.body.title || req.params.id);
         const updated = await PromoSlide.findByIdAndUpdate(
             req.params.id,
-            { ...req.body, slug, updatedAt: new Date() },
+            { ...req.body, slug, ...(req.body?.art !== undefined ? { art: normalizeHeroSlideArt(req.body.art) } : {}), updatedAt: new Date() },
             { new: true, runValidators: true }
         );
         if (!updated) return res.status(404).json({ message: 'Мэдээлэл олдсонгүй' });

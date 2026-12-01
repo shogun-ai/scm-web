@@ -3,13 +3,14 @@ import { AnimatePresence, motion as Motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, Calculator, MoveUpRight, TrendingUp } from 'lucide-react';
 import { AnimatedIcon, PlayPauseIcon } from '../design/icons';
 import { requestSafetyNotices } from '../safetyNoticesApi';
-import { normalizeHeroSliderInterval } from '../../../shared/heroSliderConfig.js';
+import { normalizeHeroSlideArt, normalizeHeroSliderInterval } from '../../../shared/heroSliderConfig.js';
 import SafetyNotices from './SafetyNotices';
 import GamblingWarning from './GamblingWarning';
 import { Magnetic, TiltCard } from '../design/Interactive';
 import { EASE_OUT } from '../design/tokens';
 import { INTRO_EVENT, introWillPlay, isIntroHolding, isIntroOpen } from '../design/intro/introState';
 import HeroLineArt from '../design/HeroLineArt';
+import HeroTreeArt from '../design/HeroTreeArt';
 
 const HERO_VIDEO = '/media/hero.mp4';
 
@@ -201,7 +202,7 @@ export default function PromotionSlider({ promotions, homeSlide, intervalSeconds
                     ) : current?.kind === 'home' ? (
                         <HomeSlide slide={current} hold={introHold} artPlaying={!introOpen && !paused && !hidden} reducedMotion={reducedMotion} onProducts={onProducts} onRequest={onRequest} onContact={onContact} onCalculator={onCalculator} onTrustCalculator={onTrustCalculator} />
                     ) : (
-                        <PromoSlide slide={current} onOpen={onOpen} />
+                        <PromoSlide slide={current} onOpen={onOpen} artPlaying={!introOpen && !paused && !hidden} />
                     )}
                 </Motion.div>
             </AnimatePresence>
@@ -308,11 +309,19 @@ function HomeSlide({ reducedMotion, ...props }) {
     return <HomeSlideBody {...props} animated={!reducedMotion} />;
 }
 
-function PromoSlide({ slide, onOpen }) {
+// Local preview only: `?art=tree` shows the art on the bond slide without touching CMS data.
+const DEV_SLIDE_ART = import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('art') : null;
+const slideArt = slide => {
+    if (DEV_SLIDE_ART && /bond|бонд/i.test(`${slide.slug || ''} ${slide.title || ''}`)) return normalizeHeroSlideArt(DEV_SLIDE_ART);
+    return normalizeHeroSlideArt(slide.art);
+};
+
+function PromoSlide({ slide, onOpen, artPlaying = true }) {
+    const art = slideArt(slide);
     return (
-        <div className="h-full overflow-y-auto">
-            <div className="mx-auto grid min-h-full w-full max-w-[1200px] items-center gap-10 px-6 pb-28 pt-28 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:px-12">
-                <div className="max-w-3xl text-white">
+        <div className="h-full overflow-y-auto overflow-x-hidden">
+            <div className="sc-promo-layout mx-auto grid min-h-full w-full max-w-[1200px] items-center gap-10 px-6 pb-28 pt-28 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:px-12">
+                <div className="sc-promo-copy max-w-3xl text-white">
                     <span className="sc-kicker sc-kicker-light mb-6">{slide.subtitle || 'Шинэ мэдээ'}</span>
                     <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">{slide.title}</h1>
                     {slide.excerpt && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80 md:text-xl">{slide.excerpt}</p>}
@@ -320,7 +329,9 @@ function PromoSlide({ slide, onOpen }) {
                         <button type="button" onClick={() => onOpen(slide)} className="sc-btn sc-btn-light">{slide.ctaLabel || 'Дэлгэрэнгүй'} <AnimatedIcon icon={ArrowRight} motion="nudge" dir="r" /></button>
                     </Magnetic>
                 </div>
-                {slide.backgroundImageUrl && (
+                {art === 'tree' ? (
+                    <div className="sc-promo-art-slot"><HeroTreeArt playing={artPlaying} /></div>
+                ) : slide.backgroundImageUrl && (
                     <TiltCard className="relative hidden aspect-[4/5] w-full max-w-sm justify-self-end overflow-hidden rounded-[32px] border border-white/15 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.7)] lg:block" max={7}>
                         <img src={slide.backgroundImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />

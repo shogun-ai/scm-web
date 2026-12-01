@@ -1,0 +1,52 @@
+/* Marketing slide art. Desktop: replaces the image card in the right column.
+   Small screens: a quiet layer behind the upper right of the copy. */
+:where(html[data-surface='public']) .sc-promo-layout { position: relative; }
+:where(html[data-surface='public']) .sc-promo-layout > .sc-promo-copy { position: relative; z-index: 1; }
+:where(html[data-surface='public']) .sc-promo-art-slot {
+  position: absolute;
+  z-index: 0;
+  top: 4.5rem;
+  right: -8%;
+  width: 78%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 55%, transparent 92%);
+  mask-image: linear-gradient(to bottom, #000 0 55%, transparent 92%);
+}
+:where(html[data-surface='public']) .sc-tree-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+}
+:where(html[data-surface='public']) .sc-tree-art__canvas {
+  position: absolute;
+  display: block;
+  left: -18%;
+  top: -14%;
+  width: 136%;
+  height: 128%;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 66%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 66%, transparent 100%);
+}
+@media (min-width: 640px) {
+  :where(html[data-surface='public']) .sc-promo-art-slot { right: -10%; width: 60%; }
+}
+@media (min-width: 1024px) {
+  :where(html[data-surface='public']) .sc-promo-art-slot {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    max-width: 30rem;
+    aspect-ratio: 4 / 5;
+    justify-self: end;
+    opacity: 1;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

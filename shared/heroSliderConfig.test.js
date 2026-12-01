@@ -23,3 +23,14 @@ test('falls back to fifteen seconds for missing or corrupt saved values', () => 
     assert.equal(normalizeHeroSliderInterval(value), 15);
   }
 });
+
+test('slide art accepts the known animations and falls back to none', async () => {
+  const { HERO_SLIDE_ARTS, normalizeHeroSlideArt } = await import('./heroSliderConfig.js');
+  assert.deepEqual([...HERO_SLIDE_ARTS], ['none', 'tree']);
+  for (const [value, expected] of [['tree', 'tree'], [' Tree ', 'tree'], ['none', 'none']]) {
+    assert.equal(normalizeHeroSlideArt(value), expected);
+  }
+  for (const value of ['', 'forest', '<script>', null, undefined, 1, true, [], {}, ['tree']]) {
+    assert.equal(normalizeHeroSlideArt(value), 'none', `Rejected ${String(value)}`);
+  }
+});

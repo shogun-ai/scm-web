@@ -60,7 +60,8 @@ function fakeSiteConfig() {
 }
 
 async function harness({ env = {}, openai = fakeOpenai(), pages = PAGES, withAi = true, settings, clock } = {}) {
-  const store = createMemoryStore();
+  // The store shares the fake clock so createdAt never depends on the real date.
+  const store = createMemoryStore({ now: () => new Date(time) });
   const SiteConfig = fakeSiteConfig();
   const fbCalls = [];
   const fetched = [];

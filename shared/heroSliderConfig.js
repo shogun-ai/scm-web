@@ -12,3 +12,11 @@ export function normalizeHeroSliderInterval(value) {
   const interval = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   return isValidHeroSliderInterval(interval) ? interval : DEFAULT_HERO_SLIDER_INTERVAL;
 }
+
+// Optional animated line-art a marketing slide can show instead of its image.
+export const HERO_SLIDE_ARTS = Object.freeze(['none', 'tree']);
+
+export function normalizeHeroSlideArt(value) {
+  const art = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return HERO_SLIDE_ARTS.includes(art) ? art : 'none';
+}

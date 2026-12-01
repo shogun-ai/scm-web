@@ -3,6 +3,7 @@ import Button from '../../ui/Button';
 import { Field, Input, Select, Textarea, Toggle } from '../../ui/Form';
 import { EmptyState, Pill } from '../../ui/Feedback';
 import { IconButton, ImageField, Panel, SUBCARD } from './editorKit';
+import { normalizeHeroSlideArt } from '../../../../../../shared/heroSliderConfig.js';
 
 // Урамшуулал / маркетинг slider. Handlers (savePromo, deletePromo, updatePromoWidget) unchanged.
 export default function CmsPromotionsSection({ cmsSaving, createEmptyPromo, deletePromo, editingPromo, promoSlides, savePromo, setEditingPromo, updatePromoWidget, uploadImage }) {
@@ -47,6 +48,12 @@ export default function CmsPromotionsSection({ cmsSaving, createEmptyPromo, dele
       value={editingPromo.backgroundImageUrl || ''}
       onChange={e => setEditingPromo(p => ({ ...p, backgroundImageUrl: e.target.value }))}
       onFile={async file => { try { const url = await uploadImage(file); setEditingPromo(p => ({ ...p, backgroundImageUrl: url })); } catch { alert('Upload алдаа'); } }} />
+    <Field label="Хөдөлгөөнт график" hint="Сонговол зургийн оронд нүүр слайдад хөдөлгөөнт шугаман график харагдана.">{({ id, describedBy }) => (
+      <Select id={id} aria-describedby={describedBy} value={normalizeHeroSlideArt(editingPromo.art)} onChange={e => setEditingPromo(p => ({ ...p, art: normalizeHeroSlideArt(e.target.value) }))}>
+        <option value="none">Байхгүй (зураг харуулна)</option>
+        <option value="tree">Мод — итгэлээс өгөөж (бонд)</option>
+      </Select>
+    )}</Field>
     <Field label="Богино тайлбар">{({ id }) => <Textarea id={id} rows={2} value={editingPromo.excerpt || ''} onChange={e => setEditingPromo(p => ({ ...p, excerpt: e.target.value }))} placeholder="Нүүр дээр харагдах богино тайлбар" />}</Field>
     <Field label="Үндсэн мэдээлэл">{({ id }) => <Textarea id={id} rows={7} value={editingPromo.body || ''} onChange={e => setEditingPromo(p => ({ ...p, body: e.target.value }))} placeholder="Дэлгэрэнгүй хуудсанд харагдах үндсэн мэдээлэл" />}</Field>
     <div className="space-y-3 border-t border-white/[0.08] pt-5">
