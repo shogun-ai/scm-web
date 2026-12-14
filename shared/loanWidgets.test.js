@@ -149,7 +149,7 @@ test('sub product live window uses Ulaanbaatar date', () => {
 test('default config mirrors quick form and mirrorAnswers maps storage fields', () => {
   const config = buildDefaultConfig('line_loan');
   const required = config.steps.flatMap(s => s.fields).filter(f => f.required).map(f => f.key);
-  assert.deepEqual(required, ['borrower_type', 'full_name', 'org_name', 'phone', 'email', 'birth_date', 'register_number', 'address', 'loan_amount', 'loan_term', 'income_source', 'other_loans', 'collateral_types', 'income_other_note', 'collateral_other_note']);
+  assert.deepEqual(required, ['borrower_type', 'full_name', 'org_name', 'phone', 'email', 'birth_date', 'register_number', 'address', 'loan_amount', 'loan_term', 'income_source', 'other_loans', 'collateral_types', 'org_cert', 'org_charter', 'org_finance', 'org_board_resolution', 'income_other_note', 'collateral_other_note']);
   assert.equal(config.isActive, false);
   const org = mirrorAnswers({ borrower_type: 'organization', full_name: { lastName: 'Бат', firstName: 'Болд' }, org_name: 'Тест ХХК', phone: '99001234', register_number: 'УБ90050112', loan_amount: 10, loan_term: 2 }, { productKey: 'line_loan' });
   assert.deepEqual(org, { userType: 'organization', contactName: 'Бат Болд', orgName: 'Тест ХХК', regNo: 'УБ90050112', phone: '99001234', contactPhone: '99001234', amount: 10, term: 2, selectedProduct: 'line_loan' });
@@ -356,4 +356,35 @@ test('D15 file categories: presets, FILE_CATEGORIES export, custom file category
   }
   const bad = validateConfig(config('bogus'));
   assert.equal(bad.ok, false); assert.ok(bad.errors[`steps.0.fields.${index}.category`]);
+});
+
+test('organization documents: required only for organizations, optional ones stay optional, storage keys map to legacy fields', () => {
+  const config = buildDefaultConfig('biz_loan');
+  const steps = config.steps;
+  const org = validateAnswers(steps, { borrower_type: 'organization', full_name: { lastName: 'Бат', firstName: 'Болд' }, org_name: 'Тест ХХК', phone: '99001234', email: 'a@b.mn', address: 'УБ', loan_amount: 1000000, loan_term: 12, income_source: 'business', other_loans: [] }, { now: NOW });
+  const orgRules = fileRulesFor(steps, { answers: org.value ?? { borrower_type: 'organization' } });
+  const requiredOrg = Object.keys(orgRules).filter(key => orgRules[key].required && key.startsWith('org_'));
+  assert.deepEqual(requiredOrg, ['org_cert', 'org_charter', 'org_finance', 'org_board_resolution']);
+  for (const key of ['org_license', 'org_shareholders', 'org_bank_statement']) { assert.equal(orgRules[key].required, false); assert.equal(orgRules[key].hidden, false); }
+  const indRules = fileRulesFor(steps, { answers: { borrower_type: 'individual' } });
+  for (const key of ['org_cert', 'org_charter', 'org_finance', 'org_board_resolution', 'org_license', 'org_shareholders', 'org_bank_statement']) { assert.equal(indRules[key].hidden, true, key); assert.equal(indRules[key].required, false, key); }
+  assert.deepEqual(['org_cert', 'org_charter', 'org_finance', 'org_board_resolution', 'org_license', 'org_shareholders', 'org_bank_statement'].map(key => orgRules[key].storageField),
+    ['file_org_cert', 'file_charter', 'file_finance', 'file_board_resolution', 'file_license', 'file_shareholders', 'file_org_bank']);
+  assert.equal(storageFieldToPresetKey('file_board_resolution'), 'org_board_resolution');
+  assert.equal(orgRules.org_finance.maxFiles, 5);
+});
+
+test('court-debt and criminal-record references: optional for everyone, requestable as extra material, mapped to storage fields', () => {
+  const steps = buildDefaultConfig('cons_loan').steps;
+  for (const type of ['individual', 'organization']) {
+    const rules = fileRulesFor(steps, { answers: { borrower_type: type } });
+    for (const key of ['court_debt_reference', 'criminal_record_reference']) { assert.equal(rules[key].hidden, false, `${type} ${key}`); assert.equal(rules[key].required, false); }
+  }
+  assert.equal(presetFileRule('court_debt_reference').storageField, 'file_court_debt');
+  assert.equal(presetFileRule('criminal_record_reference').storageField, 'file_criminal_record');
+  assert.equal(PRESET_BY_KEY.court_debt_reference.category, 'personal');
+  assert.equal(storageFieldToPresetKey('file_criminal_record'), 'criminal_record_reference');
+  // every company document is a valid doc-request item even for requests whose snapshot predates it
+  for (const key of ['org_cert', 'org_charter', 'org_finance', 'org_board_resolution', 'org_license', 'org_shareholders', 'org_bank_statement']) assert.ok(presetFileRule(key), key);
+  assert.equal(presetFileRule('not_a_preset'), null);
 });

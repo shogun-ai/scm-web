@@ -1,7 +1,11 @@
 import { LOAN_PRODUCTS } from '../shared/loanFormConfig.js';
 import { TERMINAL_TASK_STATUSES } from '../shared/loanTaskStatus.js';
 
-export const QUICK_FILE_FIELDS = ['file_id', 'file_address', 'file_social', 'file_bank', 'file_credit', 'file_car_photos', 'file_prop_map'];
+// Company documents: collected for organizations only (required ones block submit, the rest are optional).
+export const ORG_REQUIRED_FILE_FIELDS = ['file_org_cert', 'file_charter', 'file_finance', 'file_board_resolution'];
+export const ORG_ONLY_FILE_FIELDS = [...ORG_REQUIRED_FILE_FIELDS, 'file_license', 'file_shareholders', 'file_org_bank'];
+export const QUICK_FILE_FIELDS = ['file_id', 'file_address', 'file_social', 'file_bank', 'file_credit', 'file_car_photos', 'file_prop_map', 'file_court_debt', 'file_criminal_record', ...ORG_ONLY_FILE_FIELDS];
+const ORG_FILE_LABELS = { file_org_cert: 'Улсын бүртгэлийн гэрчилгээ', file_charter: 'Компанийн дүрэм', file_finance: 'Санхүүгийн тайлан', file_board_resolution: 'ТУЗ / хувьцаа эзэмшигчдийн шийдвэр' };
 export const REQUEST_STATUSES = ['pending', 'created', 'assigned', 'data_collection', 'studying', 'assessment', 'committee', 'returned', 'approved', 'rejected', 'resolved', 'closed', 'disbursed'];
 const PRODUCT_IDS = new Set(LOAN_PRODUCTS.map(item => item.id));
 const managerRoles = ['admin', 'director'];
@@ -30,6 +34,8 @@ export function stripTaskSecrets(doc) {
     const { psid: _psid, ...messenger } = plain.messenger;
     plain = { ...plain, messenger };
   }
+  // Detailed questionnaires (loanQuestionnaires) are served only by their own staff endpoint: never inline in legacy payloads.
+  if (plain && Object.hasOwn(plain, 'loanQuestionnaires')) { const { loanQuestionnaires: _q, ...rest } = plain; plain = rest; }
   if (!Array.isArray(plain?.taskUploadLinks)) return plain;
   return {
     ...plain,
@@ -88,6 +94,18 @@ export function validateQuickIntake(body = {}) {
   if (Object.keys(errors).length) throw new IntakeError('Мэдээллээ шалгана уу.', 400, errors);
   const collateralType = ['vehicle', 'real_estate', 'account_revenue', 'contract', 'none'].includes(body.collateralType) ? body.collateralType : 'none';
   return { userType: borrowerType, firstname: firstName, lastname: text(body.lastName, 100), contactName, orgName, phone, contactPhone: borrowerType === 'organization' ? phone : '', email, selectedProduct: loanType, amount, term, purpose: text(body.purpose, 1000), repaymentSource, collateralType, status: 'pending', source: 'web', createdByStaff: false };
+}
+
+// Organization requests must carry the required company documents; individual requests must not carry company documents.
+export function validateOrgDocuments(userType, files = []) {
+  const names = new Set(files.map(file => file?.fieldname));
+  if (userType === 'organization') {
+    const errors = {};
+    for (const field of ORG_REQUIRED_FILE_FIELDS) if (!names.has(field)) errors[field] = `${ORG_FILE_LABELS[field]} заавал хавсаргана уу.`;
+    if (Object.keys(errors).length) throw new IntakeError('Байгууллагын шаардлагатай баримтыг хавсаргана уу.', 400, errors);
+  } else if (ORG_ONLY_FILE_FIELDS.some(field => names.has(field))) {
+    throw new IntakeError('Байгууллагын баримт иргэний хүсэлтэд хамаарахгүй.', 400);
+  }
 }
 
 export function validateRequestPatch(body = {}, loan = {}, manager = false) {
@@ -194,7 +212,7 @@ export function validateIntakeFiles(files) {
 export function registerLoanIntakeRoutes({ app, multer, cloudinary, LoanRequest, User, authenticateUser, committeeAction, userHasPermission, automate, createLog }) {
   const limiter = createIntakeLimiter();
   // Memory parsing permits field/file validation before anything is persisted remotely.
-  const parseUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 12, fields: 18, fieldSize: 4000, parts: 30 }, fileFilter: (_req, file, cb) => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) ? cb(null, true) : cb(new IntakeError('Файлын төрөл зөвшөөрөгдөөгүй байна.')) }).fields(QUICK_FILE_FIELDS.map(name => ({ name, maxCount: name === 'file_bank' ? 4 : 3 })));
+  const parseUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 12, fields: 18, fieldSize: 4000, parts: 30 }, fileFilter: (_req, file, cb) => ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype) ? cb(null, true) : cb(new IntakeError('Файлын төрөл зөвшөөрөгдөөгүй байна.')) }).fields(QUICK_FILE_FIELDS.map(name => ({ name, maxCount: ['file_bank', 'file_org_bank'].includes(name) ? 4 : 3 })));
   const parseStaffUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 12, fields: 2, fieldSize: 200, parts: 14 } }).fields([{ name: 'files', maxCount: 12 }, ...QUICK_FILE_FIELDS.map(name => ({ name, maxCount: 12 }))]);
   const requireStaff = (req, res, next) => isRequestStaff(req.user) ? next() : res.status(403).json({ message: 'Хүсэлт харах эрхгүй байна.' });
   const fail = (res, error) => res.status(error instanceof IntakeError ? error.status : 500).json({ message: error instanceof IntakeError ? error.message : 'Хүсэлтийг боловсруулахад алдаа гарлаа.', ...(error instanceof IntakeError && error.code ? { code: error.code } : {}), ...(error instanceof IntakeError && Object.keys(error.errors).length ? { errors: error.errors } : {}) });
@@ -212,6 +230,7 @@ export function registerLoanIntakeRoutes({ app, multer, cloudinary, LoanRequest,
         const payload = validateQuickIntake(req.body);
         const files = Object.values(req.files || {}).flat();
         validateIntakeFiles(files);
+        validateOrgDocuments(payload.userType, files);
         for (const file of files) persisted.push(await uploadPrivate(file));
         const loan = new LoanRequest({ ...payload, intakeVersion: 'quick-v1', fileDetails: persisted, fileNames: persisted.map(file => file.fileUrl), applicationData: quickApplicationData(payload, persisted) });
         loan.applicationReference = `SCM-${new Date().getFullYear()}-${loan._id.toString().slice(-6).toUpperCase()}`;
@@ -285,7 +304,7 @@ export function registerLoanIntakeRoutes({ app, multer, cloudinary, LoanRequest,
   app.get('/api/loan-requests/:id', authenticateUser, requireStaff, async (req, res) => {
     try {
       if (!validId(req.params.id)) throw new IntakeError('Хүсэлтийн ID буруу байна.');
-      const loan = await LoanRequest.findOne({ _id: req.params.id, ...requestScope(req.user) }).select('-taskUploadLinks.tokenHash -messenger.psid').lean();
+      const loan = await LoanRequest.findOne({ _id: req.params.id, ...requestScope(req.user) }).select('-taskUploadLinks.tokenHash -messenger.psid').select('-loanQuestionnaires').lean();
       if (!loan) throw new IntakeError('Хүсэлт олдсонгүй.', 404);
       res.json(stripTaskSecrets(loan));
     } catch (error) { fail(res, error); }

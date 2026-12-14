@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateQuickIntake, validateRequestPatch, createIntakeLimiter, canAccessRequest, requestScope, quickApplicationData, validateIntakeFiles, isAllowedLoanRemoteUrl, automationWriteQuery, registerLoanIntakeRoutes, assertLinkedResearchAccess, researchVisibilityStages } from './loanIntake.js';
+import { QUICK_FILE_FIELDS, ORG_ONLY_FILE_FIELDS, validateOrgDocuments, validateQuickIntake, validateRequestPatch, createIntakeLimiter, canAccessRequest, requestScope, quickApplicationData, validateIntakeFiles, isAllowedLoanRemoteUrl, automationWriteQuery, registerLoanIntakeRoutes, assertLinkedResearchAccess, researchVisibilityStages } from './loanIntake.js';
 
 const ID = '0123456789abcdef01234567';
 const OTHER = 'abcdef0123456789abcdef01';
@@ -231,4 +231,21 @@ test('D15 assignees: notifyEmail = notificationEmail || email || null, raw email
   row = await resolve(base);
   assert.equal(row.notifyEmail, null); assert.equal('email' in row, false);
   assert.equal((await harness().invoke('get', '/api/loan-requests/assignees', { user: officer })).code, 403);
+});
+
+test('organization company documents: required for organizations only, whitelisted for staff uploads', () => {
+  const file = fieldname => ({ fieldname });
+  const all = ['file_org_cert', 'file_charter', 'file_finance', 'file_board_resolution'].map(file);
+  assert.doesNotThrow(() => validateOrgDocuments('organization', all));
+  assert.doesNotThrow(() => validateOrgDocuments('organization', [...all, file('file_license'), file('file_shareholders'), file('file_org_bank'), file('file_court_debt')]));
+  for (const missing of ['file_org_cert', 'file_charter', 'file_finance', 'file_board_resolution']) {
+    assert.throws(() => validateOrgDocuments('organization', all.filter(item => item.fieldname !== missing)), error => error.status === 400 && Boolean(error.errors[missing]), missing);
+  }
+  assert.throws(() => validateOrgDocuments('organization', []), error => Object.keys(error.errors).length === 4);
+  // individuals are unchanged: no company documents needed, and company documents are refused
+  assert.doesNotThrow(() => validateOrgDocuments('individual', [file('file_id'), file('file_bank'), file('file_court_debt'), file('file_criminal_record')]));
+  assert.doesNotThrow(() => validateOrgDocuments('individual', []));
+  assert.throws(() => validateOrgDocuments('individual', [file('file_charter')]), error => error.status === 400);
+  for (const name of [...ORG_ONLY_FILE_FIELDS, 'file_court_debt', 'file_criminal_record', 'file_id', 'file_prop_map']) assert.ok(QUICK_FILE_FIELDS.includes(name), name);
+  assert.equal(QUICK_FILE_FIELDS.includes('file_unknown'), false);
 });

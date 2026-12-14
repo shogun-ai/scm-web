@@ -55,9 +55,10 @@ export const FILE_CATEGORIES = Object.freeze([
 ].map(item => Object.freeze(item)));
 const FILE_CATEGORY_KEYS = FILE_CATEGORIES.map(item => item.key);
 const DEFAULT_FILE = { accept: ['pdf', 'jpg', 'png', 'webp'], maxSizeMb: 10, maxFiles: 3 };
-const FILE_CATEGORY_BY_PRESET = {'id_reference': 'personal', 'address_reference': 'personal', 'ndsh_reference': 'income', 'bank_statement': 'income', 'income_other_file': 'income', 'zms_reference': 'income', 'zms_scoring': 'income', 'car_photos': 'collateral', 'property_docs': 'collateral', 'collateral_property_certificate': 'collateral', 'collateral_cadastre': 'collateral', 'collateral_vehicle_certificate': 'collateral', 'collateral_deposit_statement': 'collateral', 'collateral_equipment_invoice': 'collateral', 'collateral_other_file': 'collateral'};
+const FILE_CATEGORY_BY_PRESET = {'court_debt_reference': 'personal', 'criminal_record_reference': 'personal', 'id_reference': 'personal', 'address_reference': 'personal', 'ndsh_reference': 'income', 'bank_statement': 'income', 'income_other_file': 'income', 'zms_reference': 'income', 'zms_scoring': 'income', 'car_photos': 'collateral', 'property_docs': 'collateral', 'collateral_property_certificate': 'collateral', 'collateral_cadastre': 'collateral', 'collateral_vehicle_certificate': 'collateral', 'collateral_deposit_statement': 'collateral', 'collateral_equipment_invoice': 'collateral', 'collateral_other_file': 'collateral'};
 const file = (key, label, storage, extra = {}) => ({ key, label, type: 'file', group: 'documents', storage, category: FILE_CATEGORY_BY_PRESET[key] || 'other', ...DEFAULT_FILE, ...extra });
 
+const ORG_ONLY = { key: 'borrower_type', op: 'equals', value: 'organization' };
 export const PRESET_WIDGETS = [
   { key: 'full_name', label: 'Овог нэр', type: 'composite', group: 'personal', maxLength: 100, storage: 'lastname,firstname' },
   { key: 'birth_date', label: 'Төрсөн огноо', type: 'date', group: 'personal', storage: 'applicationData.borrower.birthDate' },
@@ -74,7 +75,17 @@ export const PRESET_WIDGETS = [
   { key: 'collateral_type', label: 'Барьцаа', type: 'select', group: 'loan', options: COLLATERAL_OPTIONS, storage: 'applicationData.loanRequest.collateralType' },
   { key: 'other_loans', label: 'Өөр банк/ББСБ-д идэвхтэй зээлтэй эсэх', type: 'composite', group: 'loan', maxRows: OTHER_LOANS_MAX_ROWS, storage: 'applicationData.otherLoans' },
   file('id_reference', 'Иргэний үнэмлэхийн лавлагаа', 'file_id'),
+  // Organization documents (shown only for borrower_type = organization).
+  file('org_cert', 'Улсын бүртгэлийн гэрчилгээ', 'file_org_cert', { showWhen: ORG_ONLY }),
+  file('org_charter', 'Компанийн дүрэм', 'file_charter', { showWhen: ORG_ONLY }),
+  file('org_finance', 'Санхүүгийн тайлан (сүүлийн жил + сүүлийн улирал)', 'file_finance', { showWhen: ORG_ONLY, maxFiles: 5 }),
+  file('org_board_resolution', 'Хувьцаа эзэмшигчдийн хурлын / ТУЗ-ийн шийдвэр (зээл авах тухай)', 'file_board_resolution', { showWhen: ORG_ONLY }),
+  file('org_license', 'Тусгай зөвшөөрөл (байгаа бол)', 'file_license', { showWhen: ORG_ONLY }),
+  file('org_shareholders', 'Хувьцаа эзэмшигчдийн бүртгэл / эцсийн өмчлөгчийн мэдээлэл', 'file_shareholders', { showWhen: ORG_ONLY }),
+  file('org_bank_statement', 'Байгууллагын дансны хуулга', 'file_org_bank', { showWhen: ORG_ONLY, maxFiles: 5 }),
   file('address_reference', 'Оршин суугаа газрын лавлагаа', 'file_address'),
+  file('court_debt_reference', 'Шүүхийн шийдвэрээр бусдад өр төлбөргүй эсэх лавлагаа', 'file_court_debt'),
+  file('criminal_record_reference', 'Эрүүгийн хэрэгт холбогдож байгаа эсэх лавлагаа', 'file_criminal_record'),
   file('ndsh_reference', 'НДШ лавлагаа', 'file_social', { showWhen: { key: 'income_source', op: 'in', value: ['salary', 'salary_business'] } }),
   { key: 'income_source', label: 'Эргэн төлөгдөх орлогын эх үүсвэр', type: 'select', group: 'documents', options: INCOME_SOURCE_OPTIONS, storage: 'answers.income_source' },
   file('bank_statement', 'Дансны хуулга', 'file_bank', { maxFiles: 5, showWhen: { key: 'income_source', op: 'in', value: ['business', 'salary_business'] } }),
@@ -768,6 +779,11 @@ export function buildDefaultConfig(productKey) {
       { id: 'loan', title: 'Зээлийн хэрэгцээ', description: '', fields: [presetRef('loan_amount', true), presetRef('loan_term', true), presetRef('purpose'), presetRef('income_source', true), presetRef('other_loans', true), presetRef('collateral_types', needsCollateral)] },
       { id: 'documents', title: 'Баримт', description: '', fields: [
         presetRef('id_reference'), presetRef('address_reference'),
+        // Optional at intake for everyone; staff request them as additional material when needed.
+        presetRef('court_debt_reference'), presetRef('criminal_record_reference'),
+        // Organizations: company documents are required at request time (hidden for individuals).
+        presetRef('org_cert', true), presetRef('org_charter', true), presetRef('org_finance', true), presetRef('org_board_resolution', true),
+        presetRef('org_license'), presetRef('org_shareholders'), presetRef('org_bank_statement'),
         presetRef('ndsh_reference'), presetRef('bank_statement'), presetRef('income_other_note', true), presetRef('income_other_file'),
         presetRef('zms_reference'),
         presetRef('collateral_property_certificate'), presetRef('collateral_cadastre'), presetRef('collateral_vehicle_certificate'),

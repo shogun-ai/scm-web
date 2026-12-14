@@ -90,7 +90,7 @@ export { taskLockBlocks };
 
 // Legacy write routes (PUT /api/loans/:id, POST /api/loans/staff) must never write task-flow fields:
 // those are owned by the task endpoints (state machine, revision, audit, hashed upload links).
-const LEGACY_BLOCKED_ROOTS = new Set([...Object.keys(LOAN_TASK_SCHEMA_FIELDS), 'fileDetails', 'fileNames', 'intakeVersion', '__proto__', 'constructor', 'prototype']);
+const LEGACY_BLOCKED_ROOTS = new Set([...Object.keys(LOAN_TASK_SCHEMA_FIELDS), 'loanQuestionnaires', 'fileDetails', 'fileNames', 'intakeVersion', '__proto__', 'constructor', 'prototype']);
 export function sanitizeLegacyLoanWrite(body, { allowAssignee = false } = {}) {
   const out = {};
   if (!body || typeof body !== 'object' || Array.isArray(body)) return out;

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, Check, CheckCircle2, Copy, Download, ExternalLink, FileText, Link2, Loader2, Mail, MessageSquare, Phone, Plus, Send, Trash2, UserCheck } from 'lucide-react';
+import { Bell, Check, CheckCircle2, ClipboardList, Copy, Download, ExternalLink, FileText, Link2, Loader2, Mail, MessageSquare, Phone, Plus, Send, Trash2, UserCheck } from 'lucide-react';
 import { LEGACY_STATUS_LABELS, TASK_OUTCOMES, TASK_OUTCOME_LABELS, TASK_STATUS_LABELS } from '@shared/loanTaskStatus';
 import { PRESET_WIDGETS } from '@shared/loanWidgets';
 import TaskField from './TaskField';
 import TaskStatusBadge from './TaskStatusBadge';
 import ChannelBadge from './ChannelBadge';
 import LoanTaskTimeline from './LoanTaskTimeline';
+import { PrefillDialog, QuestionnaireDialog, QuestionnaireSection } from './questionnaire/QuestionnaireStaff';
+import { useQuestionnaires } from './questionnaire/useQuestionnaires';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
 import SideDrawer from '../admin/ui/SideDrawer';
 import { deleteLoanRequest, errorMessage, fetchRejectionReasons, fetchTaskDetail, openLoanFile, postDocRequest, postTaskAction, postTaskFiles, postTaskMessage } from './api';
@@ -55,6 +57,9 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const [deleteError, setDeleteError] = useState('');
   const [fileBusy, setFileBusy] = useState('');
   const [fileError, setFileError] = useState('');
+  const questionnaires = useQuestionnaires(apiUrl, id);
+  const [questionnaireOpen, setQuestionnaireOpen] = useState(false);
+  const [prefillOpen, setPrefillOpen] = useState(false);
   // Татгалзах шалтгааны загвар: төлөв 'rejected' сонгогдоход нэг удаа ачаална; алдаа гарвал chip нуугдана.
   const [reasons, setReasons] = useState(null);
   useEffect(() => {
@@ -89,7 +94,17 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const allowed = detail?.allowedActions || {};
   const fileFields = useMemo(() => (detail?.taskForm?.steps || []).flatMap(step => step.fields || []).filter(isFileField), [detail]);
   // Legacy requests have no form snapshot: offer every preset document type (the backend accepts preset keys for them).
-  const docChoices = useMemo(() => (fileFields.length ? fileFields : PRESET_WIDGETS.filter(widget => widget.type === 'file' && widget.key !== 'property_docs')), [fileFields]);
+  // Court-debt / criminal-record references (everyone) and company documents (organizations only) are requestable on every request,
+  // including ones whose form snapshot predates them (the backend resolves these preset keys without a snapshot).
+  const isOrgApplicant = detail?.applicant?.userType === 'organization';
+  const docChoices = useMemo(() => {
+    const orgOnly = widget => String(widget.key).startsWith('org_');
+    const presets = PRESET_WIDGETS.filter(widget => widget.type === 'file' && widget.key !== 'property_docs');
+    if (!fileFields.length) return presets.filter(widget => isOrgApplicant || !orgOnly(widget));
+    const have = new Set(fileFields.map(field => field.key));
+    const extras = presets.filter(widget => !have.has(widget.key) && (['court_debt_reference', 'criminal_record_reference'].includes(widget.key) || (isOrgApplicant && orgOnly(widget))));
+    return [...fileFields, ...extras].filter(field => isOrgApplicant || !orgOnly(field));
+  }, [fileFields, isOrgApplicant]);
   const revision = detail?.taskRevision || 0;
 
   const run = async (fn, success) => {
@@ -215,6 +230,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
     onClose={onClose}
     actions={detail ? <>
         {allowed.requestDocs && barButton('docs', 'Нэмэлт материал хүсэх', <Link2 size={16} aria-hidden="true" />)}
+        {questionnaires.info?.allowed?.create && <button type="button" className={BTN_LIGHT} disabled={busy} onClick={() => setQuestionnaireOpen(true)}><ClipboardList size={16} aria-hidden="true" />Дэлгэрэнгүй анкет авах</button>}
         <button type="button" className={BTN_LIGHT} disabled={busy || !applicantEmail || allowed.message === false} onClick={() => setEmailOpen(true)}><Mail size={16} aria-hidden="true" />Чөлөөт имэйл бичих</button>
         {(statusChoices.length > 0 || allowed.reopen) && barButton('status', 'Төлөв солих', <Check size={16} aria-hidden="true" />)}
         {allowed.assign && barButton('assign', 'Хуваарилах', <UserCheck size={16} aria-hidden="true" />)}
@@ -278,6 +294,8 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
             </dl>}
         </Section>
 
+        <QuestionnaireSection info={questionnaires.info} error={questionnaires.error} onCreate={() => setQuestionnaireOpen(true)} onView={() => setPrefillOpen(true)} />
+
         <Section title="Баримт">
           {groupedFiles.length === 0 ? <p className="text-sm text-[#AEB9CC]">Файл алга.</p> : <div className="space-y-5">{groupedFiles.map(category => <div key={category.key}><h4 className="mb-2 text-sm font-bold text-white">{category.label}</h4><div className="space-y-3">{category.groups.map(([label, list]) => <div key={label}><h5 className="mb-1 text-xs font-bold text-[#AEB9CC]">{label}</h5><ul className="space-y-1">{list.map(file => <li key={file.id || file.fileName} className="adm-glass-row flex flex-wrap items-center gap-2 px-3 py-2.5 text-sm text-[#E6EBF3]"><FileText size={14} className="shrink-0 text-[#AEB9CC]" aria-hidden="true" /><span className="min-w-0 flex-1 break-all">{file.fileName} <span className="text-xs text-[#AEB9CC]">· {formatSize(file.size)} · {SOURCE_LABELS[file.source] || file.source}</span></span>{file.url && file.ref && <span className="inline-flex shrink-0 items-center gap-3"><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — шинэ табд нээх`}>{fileBusy === file.ref ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : null}Нээх<ExternalLink size={12} aria-hidden="true" /></button><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file, true)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — татах`}>Татах<Download size={12} aria-hidden="true" /></button></span>}</li>)}</ul></div>)}</div></div>)}</div>}
           {fileError && <p role="alert" className="mt-3 rounded-lg bg-[#FF6B86]/10 px-3 py-2 text-sm text-[#FFC9D3]">{fileError}</p>}
@@ -288,6 +306,9 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
           <LoanTaskTimeline detail={detail} isLegacy={isLegacy} legacyLabel={legacyLabel} />
         </Section>
       </>}
+
+    {prefillOpen && <PrefillDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => setPrefillOpen(false)} onSend={() => { setPrefillOpen(false); setQuestionnaireOpen(true); }} />}
+    {questionnaireOpen && <QuestionnaireDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => { setQuestionnaireOpen(false); questionnaires.reload(); load(); }} onCreated={() => { questionnaires.reload(); onChanged?.(); }} />}
 
     {deleteOpen && <ConfirmDeleteDialog reference={detail?.applicationReference} busy={deleteBusy} error={deleteError} onCancel={() => setDeleteOpen(false)} onConfirm={doDelete} />}
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { MotionConfig } from 'motion/react';
 import { resolveSiteFont, siteCssVars } from './design/siteSettings';
@@ -570,4 +570,12 @@ function App() {
   );
 }
 
-export default App;
+// Public applicant links that must not load the site chrome: /anket/<token> -> detailed questionnaire.
+const QuestionnairePage = lazy(() => import('./components/loanTask/questionnaire/QuestionnairePage'));
+const QUESTIONNAIRE_PATH = /^\/anket\/([A-Za-z0-9_-]{43})\/?$/;
+
+export default function AppRoot() {
+  const match = QUESTIONNAIRE_PATH.exec(window.location.pathname);
+  if (match) return <Suspense fallback={<p role="status" style={{ padding: 32 }}>Ачаалж байна…</p>}><QuestionnairePage token={match[1]} /></Suspense>;
+  return <App />;
+}

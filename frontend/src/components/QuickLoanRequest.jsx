@@ -20,7 +20,19 @@ const DOCUMENTS = [
   { key: 'file_credit', label: 'Зээлийн мэдээллийн лавлагаа / ЗМС' },
   { key: 'file_car_photos', label: 'Тээврийн хэрэгслийн зураг' },
   { key: 'file_prop_map', label: 'Үл хөдлөх болон бусад барьцааны зураг' },
+  { key: 'file_court_debt', label: 'Шүүхийн шийдвэрээр бусдад өр төлбөргүй эсэх лавлагаа' },
+  { key: 'file_criminal_record', label: 'Эрүүгийн хэрэгт холбогдож байгаа эсэх лавлагаа' },
 ];
+const ORG_DOCUMENTS = [
+  { key: 'file_org_cert', label: 'Улсын бүртгэлийн гэрчилгээ', required: true },
+  { key: 'file_charter', label: 'Компанийн дүрэм', required: true },
+  { key: 'file_finance', label: 'Санхүүгийн тайлан (сүүлийн жил + сүүлийн улирал)', required: true },
+  { key: 'file_board_resolution', label: 'Хувьцаа эзэмшигчдийн хурлын / ТУЗ-ийн шийдвэр (зээл авах тухай)', required: true },
+  { key: 'file_license', label: 'Тусгай зөвшөөрөл (байгаа бол)' },
+  { key: 'file_shareholders', label: 'Хувьцаа эзэмшигчдийн бүртгэл / эцсийн өмчлөгчийн мэдээлэл' },
+  { key: 'file_org_bank', label: 'Байгууллагын дансны хуулга' },
+];
+const ORG_SHARED_DOCUMENTS = ['file_credit', 'file_car_photos', 'file_prop_map', 'file_court_debt', 'file_criminal_record'];
 const STEPS = ['Холбоо барих', 'Зээлийн хэрэгцээ', 'Баримт ба илгээлт'];
 const MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const INPUT = 'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-normal text-[color:var(--ink)] placeholder:text-slate-400 focus:border-[color:var(--cta)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--accent-rgb)/0.2)] disabled:opacity-60';
@@ -50,7 +62,9 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
   const formRef = useRef(null);
   const successRef = useRef(null);
   const submittingRef = useRef(false);
-  const allFiles = Object.values(files).flat();
+  const isOrg = form.borrowerType === 'organization';
+  const visibleDocuments = isOrg ? [...ORG_DOCUMENTS, ...DOCUMENTS.filter(document => ORG_SHARED_DOCUMENTS.includes(document.key))] : DOCUMENTS;
+  const allFiles = visibleDocuments.flatMap(document => files[document.key] || []);
   const apiUrl = import.meta.env.VITE_API_URL || (['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'http://localhost:5000' : 'https://scm-okjs.onrender.com');
 
   useEffect(() => { if (reference) successRef.current?.focus(); }, [reference]);
@@ -74,6 +88,9 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
       if (!Number.isInteger(Number(form.term)) || Number(form.term) < 1 || Number(form.term) > 120) next.term = '1–120 сарын хугацаа оруулна уу.';
       if (!form.repaymentSource.trim()) next.repaymentSource = 'Зээлээ ямар орлогоос төлөхөө бичнэ үү.';
     }
+    if ((currentStep === 2 || currentStep === 'all') && form.borrowerType === 'organization') {
+      for (const document of ORG_DOCUMENTS) if (document.required && !(files[document.key]?.length)) next[document.key] = `${document.label} заавал хавсаргана уу.`;
+    }
     if ((currentStep === 2 || currentStep === 'all') && !form.consent) next.consent = 'Мэдээллээ хүсэлт судлуулах зорилгоор боловсруулахыг зөвшөөрнө үү.';
     setErrors(next);
     if (Object.keys(next).length) {
@@ -93,7 +110,7 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
     const additions = Array.from(incoming);
     if (additions.some(file => !MIME_TYPES.includes(file.type))) { setUploadError('PDF, JPG, PNG, WEBP файл сонгоно уу.'); return; }
     if (additions.some(file => file.size > 10 * 1024 * 1024 || file.size === 0)) { setUploadError('Файл бүр хоосон биш, 10 MB хүртэл хэмжээтэй байна.'); return; }
-    if ((files[key]?.length || 0) + additions.length > (key === 'file_bank' ? 4 : 3)) { setUploadError(key === 'file_bank' ? 'Дансны хуулга 4 хүртэл файл байна.' : 'Энэ хэсэгт 3 хүртэл файл нэмнэ үү.'); return; }
+    if ((files[key]?.length || 0) + additions.length > (['file_bank', 'file_org_bank'].includes(key) ? 4 : 3)) { setUploadError(['file_bank', 'file_org_bank'].includes(key) ? 'Дансны хуулга 4 хүртэл файл байна.' : 'Энэ хэсэгт 3 хүртэл файл нэмнэ үү.'); return; }
     if (allFiles.length + additions.length > 12 || [...allFiles, ...additions].reduce((sum, file) => sum + file.size, 0) > 50 * 1024 * 1024) { setUploadError('Нийт 12 файл, 50 MB хүртэл хавсаргах боломжтой.'); return; }
     setFiles(previous => ({ ...previous, [key]: [...(previous[key] || []), ...additions] }));
   };
@@ -110,7 +127,7 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
       for (const key of ['borrowerType', 'orgName', 'phone', 'email', 'loanType', 'amount', 'term', 'repaymentSource', 'purpose', 'collateralType']) payload.append(key, String(form[key]).trim());
       payload.append(form.borrowerType === 'organization' ? 'contactName' : 'firstName', form.name.trim());
       payload.append('consent', 'true');
-      Object.entries(files).forEach(([key, list]) => list.forEach(file => payload.append(key, file)));
+      visibleDocuments.forEach(document => (files[document.key] || []).forEach(file => payload.append(document.key, file)));
       const response = await axios.post(`${apiUrl}/api/loans/quick`, payload, { onUploadProgress: event => { if (event.total) setProgress(Math.round(event.loaded / event.total * 100)); } });
       if (!response.data?.applicationReference) throw new Error('Хүсэлтийн дугаар буцаж ирсэнгүй.');
       setReference(response.data.applicationReference);
@@ -152,10 +169,11 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
                   <Field label="Барьцаа хөрөнгө" optional><select {...props('collateralType')}><option value="">Одоогоор тодорхойгүй</option><option value="real_estate">Үл хөдлөх хөрөнгө</option><option value="vehicle">Тээврийн хэрэгсэл</option><option value="account_revenue">Дансны орлого</option><option value="contract">Гэрээ / бусад</option><option value="none">Барьцаа хөрөнгөгүй</option></select></Field>
                 </div>}
                 {step === 2 && <div className="space-y-6">
-                  <p className="text-sm leading-relaxed text-slate-600">Бэлэн байгаа баримтаа нэмээрэй. Одоогоор байхгүй материалыг ажилтантай холбогдсоны дараа нөхөж болно.</p>
+                  <p className="text-sm leading-relaxed text-slate-600">{isOrg ? 'Байгууллагын бүртгэл, дүрэм, санхүүгийн тайлан, ТУЗ-ийн шийдвэр (*) заавал хавсаргана. Бусад баримтыг бэлэн бол нэмнэ үү.' : 'Бэлэн байгаа баримтаа нэмээрэй. Одоогоор байхгүй материалыг ажилтантай холбогдсоны дараа нөхөж болно.'}</p>
                   <p className="rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">PDF, JPG, PNG, WEBP · файл бүр 10 MB хүртэл · нийт 12 файл, 50 MB хүртэл. Дансны хуулга 4, бусад төрөл тус бүр 3 хүртэл файл байна.</p>
-                  <details className="rounded-xl border border-slate-200 p-4"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Баримт хавсаргах · {allFiles.length} файл</summary><div className="mt-4 space-y-5">
-                  {DOCUMENTS.map(document => <div key={document.key} className="border-b border-slate-200 pb-5"><label className="mb-3 block text-sm font-medium" htmlFor={document.key}>{document.label}</label><input id={document.key} name={document.key} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple onChange={event => { attach(document.key, event.target.files); event.target.value = ''; }} className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-3 file:text-sm file:font-medium file:text-[color:var(--ink)]" />
+                  <details open={isOrg || undefined} className="rounded-xl border border-slate-200 p-4"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Баримт хавсаргах · {allFiles.length} файл</summary><div className="mt-4 space-y-5">
+                  {visibleDocuments.map(document => <div key={document.key} className="border-b border-slate-200 pb-5"><label className="mb-3 block text-sm font-medium" htmlFor={document.key}>{document.label}{document.required ? <span className="text-red-700" aria-hidden="true"> *</span> : isOrg && document.key !== 'file_credit' && <span className="ml-2 text-xs font-normal text-slate-500">Заавал биш</span>}</label><input id={document.key} name={document.key} aria-invalid={Boolean(errors[document.key])} aria-describedby={errors[document.key] ? `${document.key}-error` : undefined} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple onChange={event => { attach(document.key, event.target.files); event.target.value = ''; }} className="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:py-3 file:text-sm file:font-medium file:text-[color:var(--ink)]" />
+                    {errors[document.key] && <p id={`${document.key}-error`} role="alert" className="mt-2 text-xs text-red-700">{errors[document.key]}</p>}
                     {(files[document.key] || []).map((file, index) => <div key={`${file.name}-${index}`} className="mt-2 flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs"><Paperclip size={14} className="shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1 break-all">{file.name} <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(1)} MB)</span></span><button type="button" onClick={() => setFiles(previous => ({ ...previous, [document.key]: previous[document.key].filter((_, position) => position !== index) }))} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-red-50 hover:text-red-700" aria-label={`${file.name} файлыг хасах`}><Trash2 size={16} /></button></div>)}
                   </div>)}
                   </div></details>

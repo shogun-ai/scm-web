@@ -43,6 +43,8 @@ import { registerLoanFileRoutes } from './loanFiles.js';
 import { registerPolicyRoutes, createPolicyFetcher, isPdfBuffer } from './policyFiles.js';
 import { registerDashboardStatsRoute } from './dashboardStats.js';
 import { applyLoanTaskSchema, registerLoanTaskRoutes, legacyLoanPostGone, taskLockBlocks, sanitizeLegacyLoanWrite } from './loanTasks.js';
+import { applyLoanQuestionnaireSchema, registerLoanQuestionnaireRoutes, isQuestionnairePublicRequest, QUESTIONNAIRE_PUBLIC_BODY_LIMIT } from './loanQuestionnaire.js';
+import { ORG_EXTRACTIONS, mergeOrgBasics, mergeOrgExtraction } from './orgIntake.js';
 import { createMailer, isValidEmailAddress } from './mailer.js';
 import { createTrustDocService, registerTrustDocRoutes } from './trustDocs.js';
 import { readAssignmentSettings } from './assignmentSettings.js';
@@ -276,10 +278,18 @@ const defaultJsonParser = express.json({
 app.use('/api/admin/news', createNewsBodyParser());
 const onboardingJsonParser = express.json({ limit: ONBOARDING_PUBLIC_BODY_LIMIT });
 const safetyNoticeJsonParser = express.json({ limit: '384kb' });
+// Public questionnaire link endpoints take small JSON bodies: cap them before the 50mb default parser can see them.
+const questionnaireJsonParser = express.json({ limit: QUESTIONNAIRE_PUBLIC_BODY_LIMIT });
 // Generous aggregate bound kept from before trust proxy was configured (one hop, see app.set above).
 const guardPublicSafetyNotices = createSafetyNoticeGuard({ max: 6000 });
 const guardAdminSafetyNotices = createSafetyNoticeGuard({ max: 120, keyFn: req => String(req.user._id) });
 app.use((req, res, next) => {
+    if (isQuestionnairePublicRequest(req)) {
+        return questionnaireJsonParser(req, res, error => {
+            if (error) return res.status(error.type === 'entity.too.large' ? 413 : 400).json({ message: 'Хүсэлтийн хэмжээ эсвэл JSON бүтэц буруу байна.' });
+            return next();
+        });
+    }
     if (isSafetyNoticeRequest(req)) {
         const parseSafetyNoticeRequest = () => {
             if (req.method === 'PUT' && !req.is('application/json')) {
@@ -304,7 +314,7 @@ app.use((req, res, next) => {
 const defaultUrlencodedParser = express.urlencoded({ limit: '50mb', extended: true });
 const onboardingUrlencodedParser = express.urlencoded({ limit: ONBOARDING_PUBLIC_BODY_LIMIT, extended: true });
 app.use((req, res, next) => (
-    isSafetyNoticeRequest(req) ? next() : isPublicOnboardingPost(req)
+    isSafetyNoticeRequest(req) || isQuestionnairePublicRequest(req) ? next() : isPublicOnboardingPost(req)
         ? onboardingUrlencodedParser(req, res, next)
         : defaultUrlencodedParser(req, res, next)
 ));
@@ -433,6 +443,8 @@ const LoanRequestSchema = new mongoose.Schema({
 });
 // Task management fields (no defaults; legacy docs untouched) + indexes.
 applyLoanTaskSchema(LoanRequestSchema);
+// Detailed questionnaire (additive loanQuestionnaires array; legacy docs untouched).
+applyLoanQuestionnaireSchema(LoanRequestSchema);
 const LoanRequest = mongoose.models.LoanRequest || mongoose.model('LoanRequest', LoanRequestSchema);
 
 const ONBOARDING_CUSTOMER_TYPES = ['personal', 'business'];
@@ -2932,6 +2944,12 @@ const loanTasks = registerLoanTaskRoutes({
     getCompanyPhone: async () => { const doc = await SiteConfig.findOne({ key: 'contact_phone' }).lean(); return typeof doc?.value === 'string' ? doc.value : ''; },
 });
 
+registerLoanQuestionnaireRoutes({
+    app, LoanRequest, User, authenticateUser, createLog, mailer: appMailer,
+    getPermissions: user => permissionService.permissionsFor(user),
+    getCompanyPhone: getCompanyPhoneConfig,
+});
+
 registerRejectionReasonRoutes({ app, SiteConfig, authenticateUser, requireAdmin, createLog, getPermissions: user => permissionService.permissionsFor(user) });
 const solongoNews = createNewsModule({ mongoose, SiteConfig, openai, openaiModel: OPENAI_MODEL, axios, Blog });
 registerNewsRoutes({ app, news: solongoNews.service, authenticateUser, requireAdmin, createLog, legacyBlogs: createLegacyBlogCleanup(Blog) });
@@ -3139,7 +3157,7 @@ app.post('/api/loans', (req, res) => {
 app.get('/api/loans', authenticateUser, async (req, res) => {
     try {
         const query = isRequestManager(req.user) ? {} : { $or: [{ intakeVersion: { $ne: 'quick-v1' } }, ...(isRequestStaff(req.user) ? [{ intakeVersion: 'quick-v1', ...requestScope(req.user) }] : [])] };
-        res.json(await LoanRequest.find(query).select('-taskUploadLinks.tokenHash -messenger.psid').sort({ createdAt: -1 }).limit(500).lean());
+        res.json(await LoanRequest.find(query).select('-taskUploadLinks.tokenHash -messenger.psid').select('-loanQuestionnaires').sort({ createdAt: -1 }).limit(500).lean());
     } catch { res.status(500).json({ message: 'Хүсэлтүүдийг ачаалж чадсангүй.' }); }
 });
 
@@ -3445,7 +3463,7 @@ app.post('/api/loans/:id/ai-loan-officer', authenticateUser, async (req, res) =>
         const updated = await updateLoanOfficerAssessment(req.params.id);
         if (!updated) return res.status(404).json({ message: 'Loan not found' });
         await createLog(req.user, 'loan_ai_review_run', `${loanDisplayName(updated)} (${updated._id})`);
-        res.json(updated);
+        res.json(stripTaskSecrets(updated));
     } catch (e) {
         console.error('AI loan officer route error:', e.message);
         res.status(500).json({ message: 'AI дүгнэлт гаргахад алдаа гарлаа' });
@@ -3467,7 +3485,7 @@ app.post('/api/loans/:id/compliance-review', authenticateUser, async (req, res) 
         const updated = await updateComplianceReview(req.params.id);
         if (!updated) return res.status(404).json({ message: 'Loan not found' });
         await createLog(req.user, 'loan_compliance_review_run', `${loanDisplayName(updated)} (${updated._id})`);
-        res.json(updated);
+        res.json(stripTaskSecrets(updated));
     } catch (e) {
         console.error('Compliance review route error:', e.message);
         res.status(500).json({ message: 'Комплаенс дүгнэлт гаргахад алдаа гарлаа' });
@@ -5945,6 +5963,15 @@ async function autoExtractSubmittedFiles(loanDoc) {
         prompt: 'Байгууллагын бүртгэлийн гэрчилгээнээс бүх мэдээллийг гарга.'
     }));
     applicationData = mergeAutoIntakeResult(applicationData, { org: orgResult });
+    applicationData = mergeOrgBasics(applicationData, orgResult);
+
+    // Organization documents (charter / shareholder register / license / board resolution): read only when uploaded.
+    for (const extraction of ORG_EXTRACTIONS) {
+        const orgFiles = filesByFields(fileDetails, extraction.fields);
+        if (!orgFiles.length) continue;
+        const result = await run(extraction.key, () => analyzeRemoteDocuments({ files: orgFiles, schema: extraction.schema, schemaName: extraction.schemaName, instructions: extraction.instructions, prompt: extraction.prompt }));
+        applicationData = mergeOrgExtraction(applicationData, extraction.slot, result);
+    }
 
     if (Array.isArray(applicationData.collaterals) && applicationData.collaterals.length) {
         const analyzedCollaterals = [];

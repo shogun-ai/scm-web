@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, FileUp, FilePlus2, Inbox, Mail, MessageSquare, RefreshCw, Send, StickyNote, UserCheck, UserMinus, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ClipboardList, FileUp, FilePlus2, Inbox, Mail, MessageSquare, RefreshCw, Send, StickyNote, UserCheck, UserMinus, XCircle } from 'lucide-react';
 import { TASK_OUTCOME_LABELS, TASK_STATUS_LABELS } from '@shared/loanTaskStatus';
 
 const CHANNEL_LABELS = { web: 'Вэбээр', messenger: 'Messenger-ээр', webchat: 'Вэб чатаар' };
@@ -8,14 +8,14 @@ const DELIVERY = {
   failed: ['Амжилтгүй', 'bg-[#FF6B86]/[0.14] text-[#FFC9D3]'],
   skipped: ['Алгассан', 'bg-white/[0.08] text-[#C5CEDC]'],
 };
-const EMAIL_PARENT = { applicant_doc_request: 'docs_requested', applicant_rejection: 'status', applicant_ack: 'created', applicant_message: 'message' };
-const TEMPLATE_LABELS = { applicant_ack: 'Хүлээн авсан мэдэгдэл', applicant_doc_request: 'Нэмэлт баримтын хүсэлт', applicant_rejection: 'Татгалзсан хариу', applicant_message: 'Ажилтны мессеж', staff_assignment: 'Хариуцагчид мэдэгдэл', staff_applicant_upload: 'Ажилтанд баримт орсон мэдэгдэл' };
+const EMAIL_PARENT = { applicant_doc_request: 'docs_requested', applicant_rejection: 'status', applicant_ack: 'created', applicant_message: 'message', applicant_questionnaire: 'questionnaire_sent' };
+const TEMPLATE_LABELS = { applicant_ack: 'Хүлээн авсан мэдэгдэл', applicant_doc_request: 'Нэмэлт баримтын хүсэлт', applicant_rejection: 'Татгалзсан хариу', applicant_message: 'Ажилтны мессеж', staff_assignment: 'Хариуцагчид мэдэгдэл', staff_applicant_upload: 'Ажилтанд баримт орсон мэдэгдэл', applicant_questionnaire: 'Дэлгэрэнгүй анкетын холбоос', staff_questionnaire_submitted: 'Ажилтанд анкет орсон мэдэгдэл' };
 const TONES = {
   created: 'text-[#A6E6FF] bg-[#4CC6FF]/15', assigned: 'text-[#B5F5D9] bg-[#34D399]/15', unassigned: 'text-[#F7DC8A] bg-[#F3CB55]/15',
   status: 'text-[#DCC9FF] bg-[#B794FF]/15', reopened: 'text-[#F7DC8A] bg-[#F3CB55]/15', docs_requested: 'text-[#F7DC8A] bg-[#F3CB55]/15',
-  file_added: 'text-[#B5F5D9] bg-[#34D399]/15', message: 'text-[#A6E6FF] bg-[#4CC6FF]/15', note: 'text-[#C5CEDC] bg-white/10', email: 'text-[#C5CEDC] bg-white/10',
+  file_added: 'text-[#B5F5D9] bg-[#34D399]/15', questionnaire_sent: 'text-[#F7DC8A] bg-[#F3CB55]/15', questionnaire_submitted: 'text-[#B5F5D9] bg-[#34D399]/15', message: 'text-[#A6E6FF] bg-[#4CC6FF]/15', note: 'text-[#C5CEDC] bg-white/10', email: 'text-[#C5CEDC] bg-white/10',
 };
-const ICONS = { Inbox, UserCheck, UserMinus, RefreshCw, FilePlus2, FileUp, MessageSquare, StickyNote, Mail, XCircle, CheckCircle2, Send, AlertTriangle };
+const ICONS = { ClipboardList, Inbox, UserCheck, UserMinus, RefreshCw, FilePlus2, FileUp, MessageSquare, StickyNote, Mail, XCircle, CheckCircle2, Send, AlertTriangle };
 
 const ubTime = value => {
   try {
@@ -63,6 +63,8 @@ function describe(event, detail) {
     case 'reopened': return { title: 'Дахин нээсэн', icon: 'RefreshCw' };
     case 'docs_requested': return { title: 'Нэмэлт баримт хүссэн', icon: 'FilePlus2' };
     case 'file_added': return { title: event.actor?.name === 'Харилцагч' ? 'Харилцагч баримт оруулсан' : 'Файл нэмсэн', icon: 'FileUp' };
+    case 'questionnaire_sent': return { title: 'Дэлгэрэнгүй анкет илгээсэн', icon: 'ClipboardList' };
+    case 'questionnaire_submitted': return { title: 'Харилцагч анкет бөглөж илгээсэн', icon: 'ClipboardList' };
     case 'message': return { title: 'Харилцагчид имэйл илгээсэн', icon: 'MessageSquare' };
     case 'note': return { title: 'Тэмдэглэл', icon: 'StickyNote' };
     case 'email': return { title: TEMPLATE_LABELS[event.email?.template] || 'Имэйл', icon: 'Mail' };

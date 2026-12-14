@@ -8,7 +8,11 @@ The public `frontend/` application uses a three-step form: contact details, loan
 
 Supported uploads are PDF, JPEG, PNG, and WEBP. Each file is limited to 10 MB, each submission to 12 files and 50 MB. Bank statements allow four files; other public document fields allow three. The backend validates file signatures before persisting documents. New request documents use authenticated Cloudinary delivery. The public response contains only an application reference.
 
-Document fields: `file_id`, `file_address`, `file_social`, `file_bank`, `file_credit`, `file_car_photos`, and `file_prop_map`. Documents are optional at initial submission; staff determine what further material is needed.
+Document fields: `file_id`, `file_address`, `file_social`, `file_bank`, `file_credit`, `file_car_photos`, and `file_prop_map`. Optional for every request: `file_court_debt` (court-ordered debt clearance) and `file_criminal_record` (criminal case status reference).
+
+### Organization requests
+
+For `borrowerType = organization` the company documents are collected at submission: required `file_org_cert`, `file_charter`, `file_finance`, `file_board_resolution`; optional `file_license`, `file_shareholders`, `file_org_bank`. `POST /api/loans/quick` answers 400 with per-field errors when a required one is missing and rejects company documents on individual requests. In the task-form flow the same documents are the presets `org_cert … org_bank_statement` (visible for organizations only, default config marks the first four required; previously saved product configs must add them in the config editor). When uploaded, the automated reading extracts certificate number, CEO, shareholders, board, ultimate owners, license and board resolution into `applicationData.org` without overwriting existing values; these prefill the organization questionnaire (`docs/design/detailed-questionnaire.md`). Documents are optional at initial submission; staff determine what further material is needed.
 
 ## Request workflow
 
