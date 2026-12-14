@@ -70,3 +70,9 @@ node --check backend/server.js
 node --test backend/loanQuestionnaire.test.js backend/loanTasks.test.js backend/loanTasks.review.test.js backend/loanIntake.test.js backend/safetyNotices.test.js backend/zentroFacebook.test.js shared/heroSliderConfig.test.js
 npm --prefix frontend run build
 ```
+
+## Ажилтны хяналтын шалгах хүрээ (засах / баталгаажуулах / хэвлэх)
+
+1. Анкет ирсэн хүсэлтийг нээх → ногоон «Анкет ирсэн» → нээх → «Засах» → талбар солиод хадгалах (түүхэнд `Ажилтан анкетыг зассан`).
+2. «Баталгаажуулах» → «Анкет баталгаажсан ✓»; «Хэвлэх» идэвхжинэ → анхааруулга → «Ойлголоо, хэвлэх» (popup зөвшөөрнө; түүхэнд «Анкет хэвлэсэн»).
+3. Менежер «Засварлахаар нээх» → дахин засаж болно. Анкетгүй хүсэлтэд улаан «Дэлгэрэнгүй анкет авах».

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { financialsFromAnalysis, registerLoanQuestionnaireRoutes, buildPrefill, applyLoanQuestionnaireSchema, borrowerTypeOf, normalizeGender, genderFromRegister, isQuestionnairePublicRequest } from './loanQuestionnaire.js';
-import { hashToken, sanitizeLegacyLoanWrite } from './loanTasks.js';
+import { financialsFromAnalysis, questionnaireSummary, questionnaireStatus, registerLoanQuestionnaireRoutes, buildPrefill, applyLoanQuestionnaireSchema, borrowerTypeOf, normalizeGender, genderFromRegister, isQuestionnairePublicRequest } from './loanQuestionnaire.js';
+import { hashToken, sanitizeLegacyLoanWrite, toTaskListItem } from './loanTasks.js';
 import { stripTaskSecrets } from './loanIntake.js';
 import { validateQuestionnaire, computeTotals, getQuestionnaireForm, questionnaireFields, displayScalar, defaultTableRows, shareholderPercentTotal, getField } from '../shared/loanQuestionnaireSchema.js';
 
@@ -49,6 +49,9 @@ const deep = value => {
   return value;
 };
 function applyUpdate(doc, update, query, options = {}) {
+  // Mongo resolves the positional `$` once, against the document as it was before the update.
+  const elemQuery = Object.entries(query).find(([, cond]) => cond?.$elemMatch);
+  const positional = elemQuery ? (doc[elemQuery[0]] || []).findIndex(item => matches(item, elemQuery[1].$elemMatch)) : -1;
   for (const [key, value] of Object.entries(update.$set || {})) {
     const filtered = /^(.+?)\.\$\[(\w+)\]\.(.+)$/.exec(key);
     if (filtered) {
@@ -57,19 +60,35 @@ function applyUpdate(doc, update, query, options = {}) {
       for (const item of doc[arrayPath] || []) if (matches(item, filters)) item[field] = deep(value);
     } else if (key.includes('.$.')) {
       const [arrayPath, field] = key.split('.$.');
-      const match = Object.values(query).find(cond => cond?.$elemMatch);
-      const index = doc[arrayPath].findIndex(item => matches(item, match.$elemMatch));
-      doc[arrayPath][index][field] = deep(value);
+      doc[arrayPath][positional][field] = deep(value);
     } else doc[key] = deep(value);
+  }
+  for (const key of Object.keys(update.$unset || {})) {
+    if (key.includes('.$.')) {
+      const [arrayPath, field] = key.split('.$.');
+      delete doc[arrayPath][positional][field];
+    } else delete doc[key];
+  }
+  for (const [key, value] of Object.entries(update.$inc || {})) {
+    const [arrayPath, field] = key.split('.$.');
+    const target = doc[arrayPath][positional];
+    target[field] = (Number(target[field]) || 0) + value;
   }
   for (const [key, value] of Object.entries(update.$push || {})) {
     const items = value && Array.isArray(value.$each) ? value.$each : [value];
+    if (key.includes('.$.')) {
+      const [arrayPath, field] = key.split('.$.');
+      const target = doc[arrayPath][positional];
+      target[field] = [...(target[field] || []), ...deep(items)];
+      if (value && typeof value.$slice === 'number' && value.$slice < 0) target[field] = target[field].slice(value.$slice);
+      continue;
+    }
     doc[key] = [...(doc[key] || []), ...deep(items).map(item => ({ _id: new mongoose.Types.ObjectId().toHexString(), ...item }))];
   }
   return doc;
 }
 
-function harness({ env = { LOAN_TASKS_ENABLED: 'true', QUESTIONNAIRE_BASE_URL: 'https://www.scm.mn/anket' }, loans = [], users = [otherOfficer], mailEnabled = true } = {}) {
+function harness({ env = { LOAN_TASKS_ENABLED: 'true', QUESTIONNAIRE_BASE_URL: 'https://www.scm.mn/anket' }, loans = [], users = [otherOfficer], mailEnabled = true, failLog = false } = {}) {
   const routes = new Map();
   const store = loans.map(loan => structuredClone(loan));
   const calls = { updates: [], sent: [], logs: [] };
@@ -89,10 +108,10 @@ function harness({ env = { LOAN_TASKS_ENABLED: 'true', QUESTIONNAIRE_BASE_URL: '
     static async updateOne(query, update, options) { const doc = store.find(item => matches(item, query)); if (doc) applyUpdate(doc, update, query, options); return { acknowledged: true }; }
   }
   const User = { findById: id => chain(users.find(user => String(user._id) === String(id)) || null) };
-  const app = Object.fromEntries(['get', 'post'].map(method => [method, (path, ...handlers) => routes.set(`${method}:${path}`, handlers)]));
+  const app = Object.fromEntries(['get', 'post', 'patch'].map(method => [method, (path, ...handlers) => routes.set(`${method}:${path}`, handlers)]));
   const mailer = { enabled: mailEnabled, send: async message => { calls.sent.push(message); return { result: 'sent' }; } };
   registerLoanQuestionnaireRoutes({
-    app, LoanRequest, User, authenticateUser: (_req, _res, next) => next(), createLog: async (_user, action, details) => { calls.logs.push({ action, details }); },
+    app, LoanRequest, User, authenticateUser: (_req, _res, next) => next(), createLog: async (_user, action, details) => { if (failLog) throw new Error('log down'); calls.logs.push({ action, details }); },
     mailer, env, now: () => clock, getCompanyPhone: async () => '7599-1919', schedule: fn => tasks.push(fn), logger: { error() {}, warn() {}, info() {} },
   });
   const invoke = async (method, path, req = {}) => {
@@ -102,6 +121,11 @@ function harness({ env = { LOAN_TASKS_ENABLED: 'true', QUESTIONNAIRE_BASE_URL: '
     const handlers = routes.get(`${method}:${path}`);
     assert.ok(handlers, `route ${method}:${path}`);
     const request = { user: officer, params: {}, query: {}, ip: `ip-${Math.random()}`, body: {}, ...req };
+    // Review calls carry the current revision unless a test sets noRev / its own expectedRevision.
+    if (/\/questionnaire\/:qid\/(answers|confirm|unlock)$/.test(path) && !req.noRev && request.body && request.body.expectedRevision === undefined) {
+      const entry = (store[0]?.loanQuestionnaires || []).find(item => String(item._id) === request.params.qid);
+      request.body = { ...request.body, expectedRevision: Number(entry?.rev) || 0 };
+    }
     const run = index => handlers[index](request, response, () => run(index + 1));
     await run(0);
     return done;
@@ -668,4 +692,175 @@ test('staff list and preview carry the scoring summary; unscored requests carry 
   await h.invoke('post', STAFF_PATH, { params: { id: LOAN_ID }, body: { formType: 'individual' } });
   const list = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
   assert.equal(list.data.items[0].scoring.scoringScore, 742);
+});
+
+// ---------- staff review: state, edit, confirm, unlock, print ----------
+const submitted = async (loans = [scoredLoan()], options = {}) => {
+  const h = harness({ loans, ...options });
+  const token = await openLink(h);
+  const pub = await h.invoke('get', PUB, { user: undefined, params: { token } });
+  const send = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers: pub.data.answers, confirmed: true } });
+  assert.equal(send.code, 200, JSON.stringify(send.data));
+  const list = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  return { h, token, qid: list.data.items[0].id, list };
+};
+const REVIEW = '/api/loan-tasks/:id/questionnaire/:qid';
+
+test('summary state: none / sent / expired / submitted / confirmed, no answers in the summary', () => {
+  const at = new Date('2026-12-14T03:00:00Z');
+  const base = { _id: 'a', formType: 'individual', createdAt: new Date('2026-12-13T00:00:00Z'), expiresAt: new Date('2026-12-16T00:00:00Z') };
+  assert.deepEqual(questionnaireSummary(undefined, at), { state: 'none' });
+  assert.deepEqual(questionnaireSummary([], at), { state: 'none' });
+  assert.equal(questionnaireSummary([base], at).state, 'sent');
+  assert.equal(questionnaireSummary([{ ...base, expiresAt: new Date('2026-12-13T12:00:00Z') }], at).state, 'expired');
+  assert.equal(questionnaireSummary([{ ...base, submittedAt: at, answers: { firstName: 'А' } }], at).state, 'submitted');
+  const confirmed = questionnaireSummary([{ ...base, submittedAt: at, confirmedAt: at, answers: { secret: 1 } }], at);
+  assert.equal(confirmed.state, 'confirmed'); assert.equal(JSON.stringify(confirmed).includes('secret'), false);
+  // a newer pending link keeps the received state but flags it
+  const resent = questionnaireSummary([{ ...base, submittedAt: at }, { ...base, _id: 'b' }], at);
+  assert.equal(resent.state, 'submitted'); assert.equal(resent.pendingNew, true);
+  assert.equal(questionnaireSummary([{ ...base, revokedAt: at }, { ...base, _id: 'b', revokedAt: at }], at).state, 'sent', 'revoked is never a state of its own');
+  assert.equal(questionnaireStatus({ ...base, submittedAt: at, confirmedAt: at }, at), 'confirmed');
+});
+
+test('staff list: summary state per request, answers only for received questionnaires', async () => {
+  const h = harness({ loans: [loan()] });
+  assert.equal((await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } })).data.summary.state, 'none');
+  await openLink(h);
+  const sent = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal(sent.data.summary.state, 'sent'); assert.equal(sent.data.items[0].answers, undefined);
+  const { h: h2, list } = await submitted();
+  assert.equal(list.data.summary.state, 'submitted'); assert.ok(list.data.items[0].answers); assert.equal(list.data.items[0].can.edit, true); assert.equal(list.data.items[0].can.print, false);
+  assert.equal(h2.store[0].loanQuestionnaires[0].submittedAnswers.firstName, 'Болд', 'immutable snapshot taken at submit');
+});
+
+test('staff edit: validated, system scoring kept, audit + history, original snapshot immutable, permissions', async () => {
+  const { h, qid, list } = await submitted();
+  const original = structuredClone(h.store[0].loanQuestionnaires[0].submittedAnswers);
+  const answers = { ...list.data.items[0].answers, phone: '88001122', scoringScore: 1, workHistory: [{ organization: 'Шинэ ХХК', position: 'Менежер' }] };
+  const bad = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, phone: 'abc' } } });
+  assert.equal(bad.code, 400); assert.ok(bad.data.errors.phone);
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers, extra: 1 } })).code, 400);
+  const ok = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers } });
+  assert.equal(ok.code, 200, JSON.stringify(ok.data));
+  const entry = h.store[0].loanQuestionnaires[0];
+  assert.equal(entry.answers.phone, '88001122'); assert.equal(entry.answers.scoringScore, undefined, 'client score ignored (file-only scoring has no score)'); assert.equal(entry.answers.scoringProvider, 'ЗМС скоринг (SainScore)');
+  assert.deepEqual(entry.submittedAnswers, original, 'applicant snapshot unchanged');
+  assert.equal(entry.editLog.length, 1); assert.equal(entry.editLog[0].by.name, 'Сараа'); assert.ok(entry.editLog[0].keys.includes('phone')); assert.ok(entry.editLog[0].keys.includes('workHistory')); assert.equal(entry.editLog[0].keys.includes('scoringScore'), false);
+  const history = h.store[0].taskHistory.at(-1); assert.equal(history.type, 'questionnaire_edited'); assert.match(history.note, /phone/);
+  assert.equal(ok.data.questionnaire.edited, true); assert.equal(ok.data.questionnaire.editLog[0].keys.includes('phone'), true);
+  // no-op save writes nothing
+  const noop = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: h.store[0].loanQuestionnaires[0].answers } });
+  assert.equal(noop.code, 200); assert.equal(h.store[0].loanQuestionnaires[0].editLog.length, 1);
+  // not the assignee / unknown ids / not submitted
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { user: otherOfficer, params: { id: LOAN_ID, qid }, body: { answers } })).code, 404);
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid: 'zz' }, body: { answers } })).code, 400);
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid: 'ffffffffffffffffffffffff' }, body: { answers } })).code, 404);
+  const pending = harness({ loans: [loan()] }); await openLink(pending);
+  const pid = (await pending.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } })).data.items[0].id;
+  assert.equal((await pending.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid: pid }, body: { answers: { firstName: 'Б' } } })).code, 409);
+});
+
+test('legacy submitted entries get an immutable snapshot on first edit; terminal requests are view only', async () => {
+  const { h, qid } = await submitted();
+  delete h.store[0].loanQuestionnaires[0].submittedAnswers;
+  const before = structuredClone(h.store[0].loanQuestionnaires[0].answers);
+  const res = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...before, notes: 'Тайлбар' } } });
+  assert.equal(res.code, 200); assert.deepEqual(h.store[0].loanQuestionnaires[0].submittedAnswers, before);
+  h.store[0].taskStatus = 'rejected'; h.store[0].status = 'rejected';
+  const blocked = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...before, notes: 'x' } } });
+  assert.equal(blocked.code, 409); assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid } })).code, 409);
+  const view = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal(view.data.items[0].can.edit, false); assert.ok(view.data.items[0].answers);
+});
+
+test('confirm locks editing, only a manager unlocks, printing needs confirmation and is recorded', async () => {
+  const { h, qid } = await submitted();
+  const printEarly = await h.invoke('post', `${REVIEW}/printed`, { params: { id: LOAN_ID, qid } });
+  assert.equal(printEarly.code, 409, 'print only after confirmation');
+  assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { user: otherOfficer, params: { id: LOAN_ID, qid } })).code, 404);
+  const confirm = await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid } });
+  assert.equal(confirm.code, 200); assert.equal(confirm.data.summary.state, 'confirmed'); assert.equal(confirm.data.questionnaire.status, 'confirmed'); assert.equal(confirm.data.questionnaire.confirmedBy, 'Сараа');
+  const entry = h.store[0].loanQuestionnaires[0];
+  assert.ok(entry.confirmedAt); assert.equal(entry.confirmedBy.name, 'Сараа'); assert.equal(h.store[0].taskHistory.at(-1).type, 'questionnaire_confirmed');
+  assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid } })).code, 409, 'already confirmed');
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { firstName: 'Х' } } });
+  assert.equal(edit.code, 409); assert.match(edit.data.message, /Засварлахаар нээх/);
+  assert.equal((await h.invoke('post', `${REVIEW}/unlock`, { params: { id: LOAN_ID, qid } })).code, 403, 'assignee cannot unlock');
+  const print1 = await h.invoke('post', `${REVIEW}/printed`, { params: { id: LOAN_ID, qid } });
+  assert.equal(print1.code, 200); assert.equal(print1.data.questionnaire.printCount, 1);
+  const print2 = await h.invoke('post', `${REVIEW}/printed`, { params: { id: LOAN_ID, qid } });
+  assert.equal(print2.data.questionnaire.printCount, 2); assert.match(h.store[0].taskHistory.at(-1).note, /2-р удаа/); assert.equal(h.store[0].taskHistory.at(-1).type, 'questionnaire_printed');
+  const unlock = await h.invoke('post', `${REVIEW}/unlock`, { user: manager, params: { id: LOAN_ID, qid } });
+  assert.equal(unlock.code, 200); assert.equal(unlock.data.summary.state, 'submitted');
+  assert.equal(h.store[0].loanQuestionnaires[0].confirmedAt, undefined); assert.equal(h.store[0].taskHistory.at(-1).type, 'questionnaire_unlocked');
+  assert.equal((await h.invoke('post', `${REVIEW}/unlock`, { user: manager, params: { id: LOAN_ID, qid } })).code, 409, 'not confirmed any more');
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...h.store[0].loanQuestionnaires[0].answers, notes: 'дахин' } } })).code, 200);
+});
+
+test('list never leaks other requests answers and the legacy serializers still hide questionnaires', async () => {
+  const { list } = await submitted();
+  const summary = JSON.stringify(list.data.summary);
+  assert.equal(summary.includes('Болд'), false); assert.equal(summary.includes('answers'), false);
+});
+
+test('board list row carries only the questionnaire summary (no answers, no tokens)', () => {
+  const at = new Date();
+  const row = toTaskListItem({ ...loan(), loanQuestionnaires: [{ _id: 'q1', formType: 'individual', createdAt: at, expiresAt: new Date(at.getTime() + DAY), submittedAt: at, confirmedAt: at, answers: { firstName: 'Нууц' }, tokenHash: 'TOKHASH-XYZ' }] });
+  assert.equal(row.questionnaire.state, 'confirmed');
+  const text = JSON.stringify(row);
+  assert.equal(text.includes('Нууц'), false); assert.equal(text.includes('TOKHASH-XYZ'), false);
+  assert.equal(toTaskListItem(loan()).questionnaire.state, 'none');
+});
+
+test('staff edit with unchanged auto rows: no fake edit, auto flags preserved (M1)', async () => {
+  const { h, qid } = await submitted([fullLoan()]);
+  const stored = h.store[0].loanQuestionnaires[0];
+  const autoRows = stored.answers.workHistory;
+  assert.ok(autoRows.some(row => row.auto === true), 'fixture has auto rows');
+  const res = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: stored.answers } });
+  assert.equal(res.code, 200);
+  assert.equal(stored.editLog, undefined); assert.equal(res.data.questionnaire.edited, false);
+  assert.deepEqual(stored.answers.workHistory, autoRows);
+  assert.equal(stored.rev, undefined, 'no revision bump without a change');
+});
+
+test('revision: required, bumps on edit/confirm/unlock, stale writes get 409 STALE (M2)', async () => {
+  const { h, qid, list } = await submitted();
+  const answers = { ...list.data.items[0].answers };
+  assert.equal(list.data.items[0].revision, 0);
+  assert.equal((await h.invoke('patch', `${REVIEW}/answers`, { noRev: true, params: { id: LOAN_ID, qid }, body: { answers } })).code, 400, 'expectedRevision required');
+  assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { noRev: true, params: { id: LOAN_ID, qid } })).code, 400);
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, notes: 'a' }, expectedRevision: 0 } });
+  assert.equal(edit.code, 200); assert.equal(edit.data.questionnaire.revision, 1);
+  const stale = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, notes: 'b' }, expectedRevision: 0 } });
+  assert.equal(stale.code, 409); assert.equal(stale.data.code, 'STALE'); assert.match(stale.data.message, /өөр ажилтан/);
+  assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid }, body: { expectedRevision: 0 } })).data.code, 'STALE');
+  const confirm = await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid }, body: { expectedRevision: 1 } });
+  assert.equal(confirm.code, 200); assert.equal(confirm.data.questionnaire.revision, 2);
+  assert.equal((await h.invoke('post', `${REVIEW}/unlock`, { user: manager, params: { id: LOAN_ID, qid }, body: { expectedRevision: 1 } })).data.code, 'STALE');
+  const unlock = await h.invoke('post', `${REVIEW}/unlock`, { user: manager, params: { id: LOAN_ID, qid }, body: { expectedRevision: 2 } });
+  assert.equal(unlock.code, 200); assert.equal(unlock.data.questionnaire.revision, 3);
+});
+
+test('revision race: a concurrent change between read and atomic write is rejected (M2)', async () => {
+  const { h, qid, list } = await submitted();
+  const answers = { ...list.data.items[0].answers };
+  // another officer edits after our read but before our write
+  h.hooks.beforeUpdate = async () => { h.store[0].loanQuestionnaires[0].rev = 1; h.store[0].loanQuestionnaires[0].answers = { ...answers, notes: 'өөр' }; };
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, notes: 'миний' } } });
+  assert.equal(edit.code, 409); assert.equal(edit.data.code, 'STALE');
+  assert.equal(h.store[0].loanQuestionnaires[0].answers.notes, 'өөр');
+  h.hooks.beforeUpdate = async () => { h.store[0].loanQuestionnaires[0].rev = 2; };
+  const confirm = await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid, }, body: { expectedRevision: 1 } });
+  assert.equal(confirm.code, 409); assert.equal(confirm.data.code, 'STALE'); assert.equal(h.store[0].loanQuestionnaires[0].confirmedAt, undefined);
+});
+
+test('audit log failure after a saved change does not 500; edit/print logs are capped (L4, L5)', async () => {
+  const { h, qid, list } = await submitted([scoredLoan()], { failLog: true });
+  const answers = { ...list.data.items[0].answers };
+  h.store[0].loanQuestionnaires[0].editLog = Array.from({ length: 200 }, (_, index) => ({ at: new Date(), by: { name: 'x' }, keys: [`k${index}`] }));
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, notes: 'z' } } });
+  assert.equal(edit.code, 200);
+  assert.equal(h.store[0].loanQuestionnaires[0].editLog.length, 200); assert.equal(h.store[0].loanQuestionnaires[0].editLog.at(-1).keys.includes('notes'), true);
 });

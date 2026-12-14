@@ -433,3 +433,27 @@ export function displayScalar(field, value) {
     default: return String(value);
   }
 }
+
+// ---------- Status (shared by the request list and the staff panel) ----------
+export const isQuestionnaireReceived = status => status === 'submitted' || status === 'confirmed';
+export const questionnaireStatus = (q, at) => {
+  if (q?.submittedAt) return q.confirmedAt ? 'confirmed' : 'submitted';
+  if (q?.revokedAt) return 'revoked';
+  return new Date(q?.expiresAt).getTime() > at.getTime() ? 'sent' : 'expired';
+};
+// Request-level state for the action button / list badge. No answers. Received (confirmed > submitted, latest) beats the newest link state.
+export function questionnaireSummary(list, at) {
+  const items = (Array.isArray(list) ? list : []).filter(item => item && typeof item === 'object');
+  if (!items.length) return { state: 'none' };
+  const withStatus = items.map(q => ({ q, status: questionnaireStatus(q, at) }));
+  const newest = withStatus[withStatus.length - 1];
+  const reversed = [...withStatus].reverse();
+  const received = reversed.find(item => item.status === 'confirmed') || reversed.find(item => item.status === 'submitted');
+  const pick = received || newest;
+  const pending = Boolean(received) && newest !== received && newest.status === 'sent';
+  const state = pick.status === 'revoked' ? 'sent' : pick.status;
+  return {
+    state, id: String(pick.q._id || ''), formType: pick.q.formType || '', createdAt: pick.q.createdAt || null, expiresAt: pick.q.expiresAt || null,
+    submittedAt: pick.q.submittedAt || null, confirmedAt: pick.q.confirmedAt || null, ...(pending ? { pendingNew: true } : {}),
+  };
+}

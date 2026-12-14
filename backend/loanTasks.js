@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { LOAN_PRODUCTS, PRODUCTS_MAP } from '../shared/loanFormConfig.js';
+import { questionnaireSummary } from '../shared/loanQuestionnaireSchema.js';
 import {
   LOAN_WIDGETS_VERSION, PRESET_WIDGETS, WIDGET_GROUPS, LIMITS, FILE_FORMATS, STORAGE_FIELD_LABELS,
   resolveSteps, validateConfig, validateAnswers, fileRulesFor, presetFileRule, mirrorAnswers, buildDefaultConfig, YESNO_OPTIONS,
@@ -183,7 +184,7 @@ export function deletablePublicIds(loan) {
 const str = (value, max = 300) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MB = 1024 * 1024;
-const LIST_FIELDS = '_id applicationReference userType firstname lastname orgName contactName phone contactPhone selectedProduct amount term status taskStatus taskOutcome assignee formVersion taskForm.productKey taskForm.productName taskForm.subProductId taskForm.subProductName channel createdAt taskUpdatedAt taskRevision';
+const LIST_FIELDS = '_id applicationReference userType firstname lastname orgName contactName phone contactPhone selectedProduct amount term status taskStatus taskOutcome assignee formVersion taskForm.productKey taskForm.productName taskForm.subProductId taskForm.subProductName loanQuestionnaires._id loanQuestionnaires.createdAt loanQuestionnaires.expiresAt loanQuestionnaires.revokedAt loanQuestionnaires.submittedAt loanQuestionnaires.confirmedAt loanQuestionnaires.formType channel createdAt taskUpdatedAt taskRevision';
 const STAFF_FILE_RULE = { formats: Object.keys(FILE_FORMATS), maxBytes: LIMITS.fileMaxMb * MB, maxFiles: 5, required: false };
 const LINK_UPLOAD_CAP = 30;
 
@@ -263,6 +264,7 @@ export function toTaskListItem(loan, { canDelete = false } = {}) {
     subProductName: isTaskForm ? (loan.taskForm?.subProductName || null) : null,
     amount: loan.amount ?? null,
     term: loan.term ?? null,
+    questionnaire: questionnaireSummary(loan.loanQuestionnaires, new Date()),
     taskStatus: state.taskStatus,
     taskStatusSource: state.source,
     legacyStatus: state.legacyStatus,

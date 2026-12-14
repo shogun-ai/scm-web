@@ -4,10 +4,10 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { PRODUCTS_MAP } from '../shared/loanFormConfig.js';
-import { deriveTaskState } from '../shared/loanTaskStatus.js';
+import { TERMINAL_TASK_STATUSES, deriveTaskState } from '../shared/loanTaskStatus.js';
 import {
   QUESTIONNAIRE_FORM_LABELS, QUESTIONNAIRE_FORM_TYPES, QUESTIONNAIRE_LINK_DAYS, QUESTIONNAIRE_VERSION,
-  computeTotals, getQuestionnaireForm, isQuestionnaireFormType, normalizeScalar, questionnaireFields, validateQuestionnaire,
+  computeTotals, getQuestionnaireForm, isQuestionnaireReceived, questionnaireStatus, questionnaireSummary, isQuestionnaireFormType, normalizeScalar, questionnaireFields, validateQuestionnaire,
 } from '../shared/loanQuestionnaireSchema.js';
 import { createIntakeLimiter } from './loanIntake.js';
 import { HttpError, hashToken, maskEmail } from './loanTasks.js';
@@ -30,6 +30,12 @@ const QuestionnaireSchema = new Schema({
   createdBy: { userId: String, name: String },
   prefilledKeys: { type: [String], default: undefined },
   answers: { type: Mixed },
+  // Staff review: the applicant's original answers stay immutable in submittedAnswers; staff edits go to answers + editLog.
+  submittedAnswers: { type: Mixed },
+  rev: Number,
+  confirmedAt: Date, confirmedBy: { userId: String, name: String },
+  editLog: { type: [new Schema({ at: Date, by: { userId: String, name: String }, keys: [String] }, { _id: false })], default: undefined },
+  printLog: { type: [new Schema({ at: Date, by: { userId: String, name: String } }, { _id: false })], default: undefined },
 }, { _id: true });
 
 export const LOAN_QUESTIONNAIRE_SCHEMA_FIELDS = { loanQuestionnaires: { type: [QuestionnaireSchema], default: undefined } };
@@ -334,18 +340,20 @@ export function staffQuestionnaireSubmitted({ reference, productName, adminUrl }
 }
 
 // ---------- Presentation ----------
-export const questionnaireStatus = (q, at) => {
-  if (q?.submittedAt) return 'submitted';
-  if (q?.revokedAt) return 'revoked';
-  return new Date(q?.expiresAt).getTime() > at.getTime() ? 'sent' : 'expired';
-};
-export function toStaffQuestionnaire(q, at) {
+export { questionnaireStatus, questionnaireSummary };
+const isReceived = isQuestionnaireReceived;
+export function toStaffQuestionnaire(q, at, flags = {}) {
   const status = questionnaireStatus(q, at);
   return {
     id: String(q._id || ''), formType: q.formType, formLabel: QUESTIONNAIRE_FORM_LABELS[q.formType] || '', status,
     createdAt: q.createdAt || null, expiresAt: q.expiresAt || null, submittedAt: q.submittedAt || null, draftSavedAt: q.draftSavedAt || null,
     createdBy: { name: q.createdBy?.name || '' }, prefilledKeys: asList(q.prefilledKeys), scoring: scoringOfAnswers(q.answers),
-    ...(status === 'submitted' ? { answers: q.answers || {} } : {}),
+    ...(isReceived(status) ? {
+      revision: Number(q.rev) || 0, answers: q.answers || {}, edited: asList(q.editLog).length > 0,
+      editLog: asList(q.editLog).map(entry => ({ at: entry.at || null, by: entry.by?.name || '', keys: asList(entry.keys) })),
+      confirmedAt: q.confirmedAt || null, confirmedBy: q.confirmedBy?.name || '', printCount: asList(q.printLog).length,
+      can: { edit: status === 'submitted' && Boolean(flags.edit), confirm: status === 'submitted' && Boolean(flags.edit), unlock: status === 'confirmed' && Boolean(flags.unlock), print: status === 'confirmed' },
+    } : {}),
   };
 }
 
@@ -442,6 +450,14 @@ export function registerLoanQuestionnaireRoutes({
     if (asList(loan.loanQuestionnaires).length >= QUESTIONNAIRE_MAX_PER_REQUEST) return { ok: false, reason: 'Анкетын холбоос үүсгэх дээд хязгаарт хүрсэн байна.', code: 'LIMIT' };
     return { ok: true };
   };
+  // Review (edit / confirm): assignee or manager with request_docs, never on rejected / resolved requests.
+  const reviewCheck = (req, loan) => {
+    if (TERMINAL_TASK_STATUSES.includes(deriveTaskState(loan).taskStatus)) return { ok: false, reason: 'Шийдвэрлэсэн хүсэлтийн анкетыг зөвхөн харна.', code: 'TERMINAL' };
+    if (!req.perms?.has('loan_requests.request_docs')) return { ok: false, reason: 'Энэ үйлдлийг хийх эрхгүй байна.', code: 'FORBIDDEN' };
+    if (!(viewsAll(req) || isAssignee(req, loan))) return { ok: false, reason: 'Зөвхөн хариуцагч эсвэл менежер засна.', code: 'FORBIDDEN' };
+    return { ok: true };
+  };
+  const flagsOf = (req, loan) => ({ edit: reviewCheck(req, loan).ok, unlock: viewsAll(req) && reviewCheck(req, loan).ok });
   const emailInfo = loan => {
     const to = typeof loan.email === 'string' ? loan.email.trim() : '';
     return { hasEmail: Boolean(to) && isValidEmailAddress(to), maskedTo: to ? maskEmail(to) : '', mailEnabled: mailEnabled() };
@@ -457,7 +473,8 @@ export function registerLoanQuestionnaireRoutes({
         allowed: { create: check.ok, reason: check.ok ? '' : check.reason, code: check.ok ? '' : check.code },
         defaultFormType: borrowerTypeOf(loan), formTypes: QUESTIONNAIRE_FORM_TYPES.map(value => ({ value, label: QUESTIONNAIRE_FORM_LABELS[value] })),
         linkDays: QUESTIONNAIRE_LINK_DAYS, email: emailInfo(loan),
-        items: asList(loan.loanQuestionnaires).map(q => toStaffQuestionnaire(q, at)).reverse(),
+        summary: questionnaireSummary(loan.loanQuestionnaires, at),
+        items: asList(loan.loanQuestionnaires).map(q => toStaffQuestionnaire(q, at, flagsOf(req, loan))).reverse(),
       });
     } catch (error) { fail(res, error); }
   });
@@ -525,7 +542,7 @@ export function registerLoanQuestionnaireRoutes({
         { $set: { 'loanQuestionnaires.$[e].revokedAt': at } },
         { arrayFilters: [{ 'e._id': { $lt: entry._id }, 'e.submittedAt': null, 'e.revokedAt': null }] },
       );
-      await createLog(req.user, 'loan_questionnaire_sent', `${id}: ${formType}`);
+      await safeLog(req.user, 'loan_questionnaire_sent', `${id}: ${formType}`);
       const url = `${baseUrl()}/${token}`;
       const to = typeof loan.email === 'string' ? loan.email.trim() : '';
       const willEmail = Boolean(to) && isValidEmailAddress(to) && mailEnabled();
@@ -536,6 +553,118 @@ export function registerLoanQuestionnaireRoutes({
         const reference = loan.applicationReference || '';
         deliver(id, async () => ({ to, reference, ...applicantQuestionnaire({ reference, productName: productNameOf(loan), formLabel: QUESTIONNAIRE_FORM_LABELS[formType], link: url, expiresAt, companyPhone: await companyPhone() }) }), actor);
       }
+    } catch (error) { fail(res, error); }
+  });
+
+  // ----- Staff review: edit / confirm / unlock / printed -----
+  const QID = /^[a-f\d]{24}$/i;
+  const loadReview = async (req, { needStatus, allowTerminal = false, managerOnly = false }) => {
+    const id = validId(req.params.id);
+    const qid = String(req.params.qid || '');
+    if (!QID.test(qid)) throw new HttpError('Анкетын ID буруу байна.', 400);
+    const loan = await loadScoped(req, id);
+    const q = asList(loan.loanQuestionnaires).find(item => String(item._id) === qid);
+    if (!q) throw new HttpError('Анкет олдсонгүй.', 404);
+    const check = reviewCheck(req, loan);
+    if (!allowTerminal && !check.ok) throw new HttpError(check.reason, check.code === 'TERMINAL' ? 409 : 403, { code: check.code });
+    if (managerOnly && !viewsAll(req)) throw new HttpError('Зөвхөн менежер нээнэ.', 403, { code: 'FORBIDDEN' });
+    const status = questionnaireStatus(q, now());
+    if (!needStatus.includes(status)) throw new HttpError(status === 'confirmed' ? 'Анкет баталгаажсан тул засах боломжгүй. Менежер «Засварлахаар нээх»-ийг дарна.' : 'Энэ төлөвт үйлдэл хийх боломжгүй.', 409, { code: 'BAD_STATE' });
+    return { id, qid, loan, q, status };
+  };
+  const reviewAnswer = async (req, res, { id, qid, loan }, at) => {
+    const fresh = await loadScoped(req, id);
+    const saved = asList(fresh.loanQuestionnaires).find(item => String(item._id) === qid);
+    res.set('Cache-Control', 'no-store');
+    res.json({ questionnaire: toStaffQuestionnaire(saved, at, flagsOf(req, fresh)), summary: questionnaireSummary(fresh.loanQuestionnaires, at) });
+    return loan;
+  };
+  const changedKeys = (before, after) => [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])].filter(key => JSON.stringify(before?.[key] ?? null) !== JSON.stringify(after?.[key] ?? null)).sort();
+  const STALE_MSG = 'Анкетыг өөр ажилтан өөрчилсөн байна. Дахин ачаалж шалгана уу.';
+  const readRevision = body => {
+    const value = body?.expectedRevision;
+    if (!Number.isInteger(value) || value < 0) throw new HttpError('Анкетын хувилбар (expectedRevision) шаардлагатай.', 400);
+    return value;
+  };
+  const revFilter = expected => (expected === 0 ? { rev: { $not: { $gt: 0 } } } : { rev: expected });
+  const checkRevision = (ctx, expected) => { if ((Number(ctx.q.rev) || 0) !== expected) throw new HttpError(STALE_MSG, 409, { code: 'STALE' }); };
+  const safeLog = async (...args) => { try { await createLog(...args); } catch { logger.error?.('[loan-questionnaire] audit log failed'); } };
+  const LOG_CAP = -200;
+  const elem = (qid, extra = {}) => ({ loanQuestionnaires: { $elemMatch: { _id: new mongoose.Types.ObjectId(qid), ...extra } } });
+
+  app.patch('/api/loan-tasks/:id/questionnaire/:qid/answers', ensureEnabled, authenticateUser, requireStaff, async (req, res) => {
+    try {
+      const ctx = await loadReview(req, { needStatus: ['submitted'] });
+      const body = req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'answers' && key !== 'expectedRevision')) throw new HttpError('Хүсэлт буруу байна.', 400);
+      const expected = readRevision(body);
+      checkRevision(ctx, expected);
+      const result = validateQuestionnaire(ctx.q.formType, readAnswers(body), { final: true, confirmed: true });
+      if (!result.ok) { const errors = { ...result.errors }; delete errors.confirmed; if (Object.keys(errors).length) throw new HttpError('Мэдээллээ шалгана уу.', 400, { errors }); }
+      const next = applySystemFields(ctx.q.formType, restoreAuto(ctx.q.formType, result.value, ctx.q.answers), ctx.q.answers);
+      const keys = changedKeys(ctx.q.answers, next);
+      const at = now();
+      if (!keys.length) return reviewAnswer(req, res, ctx, at);
+      const actor = actorOf(req.user);
+      // Legacy submissions (before this feature) get their immutable snapshot now, once.
+      if (!ctx.q.submittedAnswers) await LoanRequest.updateOne({ _id: ctx.id, ...elem(ctx.qid, { submittedAnswers: { $exists: false } }) }, { $set: { 'loanQuestionnaires.$.submittedAnswers': ctx.q.answers || {} } });
+      const updated = await LoanRequest.findOneAndUpdate(
+        { _id: ctx.id, ...elem(ctx.qid, { submittedAt: { $gt: new Date(0) }, confirmedAt: null, ...revFilter(expected) }) },
+        { $set: { 'loanQuestionnaires.$.answers': next, taskUpdatedAt: at }, $inc: { 'loanQuestionnaires.$.rev': 1 }, $push: { 'loanQuestionnaires.$.editLog': { $each: [{ at, by: { userId: actor.userId, name: actor.name }, keys }], $slice: LOG_CAP }, taskHistory: { $each: [{ at, type: 'questionnaire_edited', note: `Ажилтан анкетыг засав (${keys.length} талбар: ${keys.slice(0, 12).join(', ')}${keys.length > 12 ? '…' : ''}).`, actor }] } } },
+        { new: true, lean: true, projection: '_id' },
+      );
+      if (!updated) throw new HttpError(STALE_MSG, 409, { code: 'STALE' });
+      await safeLog(req.user, 'loan_questionnaire_edited', `${ctx.id}: keys=${keys.length}`);
+      return reviewAnswer(req, res, ctx, at);
+    } catch (error) { fail(res, error); }
+  });
+
+  app.post('/api/loan-tasks/:id/questionnaire/:qid/confirm', ensureEnabled, authenticateUser, requireStaff, async (req, res) => {
+    try {
+      const ctx = await loadReview(req, { needStatus: ['submitted'] });
+      const expected = readRevision(req.body); checkRevision(ctx, expected);
+      const at = now(); const actor = actorOf(req.user);
+      const updated = await LoanRequest.findOneAndUpdate(
+        { _id: ctx.id, ...elem(ctx.qid, { submittedAt: { $gt: new Date(0) }, confirmedAt: null, ...revFilter(expected) }) },
+        { $inc: { 'loanQuestionnaires.$.rev': 1 }, $set: { 'loanQuestionnaires.$.confirmedAt': at, 'loanQuestionnaires.$.confirmedBy': { userId: actor.userId, name: actor.name }, taskUpdatedAt: at }, $push: { taskHistory: { $each: [{ at, type: 'questionnaire_confirmed', note: 'Ажилтан дэлгэрэнгүй анкетыг баталгаажууллаа.', actor }] } } },
+        { new: true, lean: true, projection: '_id' },
+      );
+      if (!updated) throw new HttpError(STALE_MSG, 409, { code: 'STALE' });
+      await safeLog(req.user, 'loan_questionnaire_confirmed', `${ctx.id}`);
+      return reviewAnswer(req, res, ctx, at);
+    } catch (error) { fail(res, error); }
+  });
+
+  app.post('/api/loan-tasks/:id/questionnaire/:qid/unlock', ensureEnabled, authenticateUser, requireStaff, async (req, res) => {
+    try {
+      const ctx = await loadReview(req, { needStatus: ['confirmed'], managerOnly: true });
+      const expected = readRevision(req.body); checkRevision(ctx, expected);
+      const at = now(); const actor = actorOf(req.user);
+      const updated = await LoanRequest.findOneAndUpdate(
+        { _id: ctx.id, ...elem(ctx.qid, { confirmedAt: { $gt: new Date(0) }, ...revFilter(expected) }) },
+        { $inc: { 'loanQuestionnaires.$.rev': 1 }, $unset: { 'loanQuestionnaires.$.confirmedAt': '', 'loanQuestionnaires.$.confirmedBy': '' }, $set: { taskUpdatedAt: at }, $push: { taskHistory: { $each: [{ at, type: 'questionnaire_unlocked', note: 'Менежер баталгаажсан анкетыг засварлахаар нээв.', actor }] } } },
+        { new: true, lean: true, projection: '_id' },
+      );
+      if (!updated) throw new HttpError(STALE_MSG, 409, { code: 'STALE' });
+      await safeLog(req.user, 'loan_questionnaire_unlocked', `${ctx.id}`);
+      return reviewAnswer(req, res, ctx, at);
+    } catch (error) { fail(res, error); }
+  });
+
+  // Printing is allowed for anyone who can see the request (terminal included), only after confirmation.
+  app.post('/api/loan-tasks/:id/questionnaire/:qid/printed', ensureEnabled, authenticateUser, requireStaff, async (req, res) => {
+    try {
+      const ctx = await loadReview(req, { needStatus: ['confirmed'], allowTerminal: true });
+      const at = now(); const actor = actorOf(req.user);
+      const count = asList(ctx.q.printLog).length + 1;
+      const updated = await LoanRequest.findOneAndUpdate(
+        { _id: ctx.id, ...elem(ctx.qid, { confirmedAt: { $gt: new Date(0) } }) },
+        { $push: { 'loanQuestionnaires.$.printLog': { $each: [{ at, by: { userId: actor.userId, name: actor.name } }], $slice: LOG_CAP }, taskHistory: { $each: [{ at, type: 'questionnaire_printed', note: `Дэлгэрэнгүй анкетыг хэвлэв (${count}-р удаа).`, actor }] } } },
+        { new: true, lean: true, projection: '_id' },
+      );
+      if (!updated) throw new HttpError('Анкет баталгаажаагүй байна.', 409, { code: 'BAD_STATE' });
+      await safeLog(req.user, 'loan_questionnaire_printed', `${ctx.id}: #${count}`);
+      return reviewAnswer(req, res, ctx, at);
     } catch (error) { fail(res, error); }
   });
 
@@ -623,7 +752,7 @@ export function registerLoanQuestionnaireRoutes({
       const updated = await LoanRequest.findOneAndUpdate(
         { _id: found.loan._id, ...activeFilter(found.tokenHash, at) },
         {
-          $set: { 'loanQuestionnaires.$.answers': applySystemFields(found.q.formType, restoreAuto(found.q.formType, result.value, found.q.answers), found.q.answers), 'loanQuestionnaires.$.submittedAt': at, taskUpdatedAt: at },
+          $set: { 'loanQuestionnaires.$.answers': applySystemFields(found.q.formType, restoreAuto(found.q.formType, result.value, found.q.answers), found.q.answers), 'loanQuestionnaires.$.submittedAt': at, 'loanQuestionnaires.$.submittedAnswers': applySystemFields(found.q.formType, restoreAuto(found.q.formType, result.value, found.q.answers), found.q.answers), taskUpdatedAt: at },
           $push: { taskHistory: { $each: [{ at, type: 'questionnaire_submitted', note: `Харилцагч дэлгэрэнгүй анкет (${form}) илгээлээ.`, actor: { name: 'Харилцагч', system: false } }] } },
         },
         { new: true, lean: true, projection: '_id' },

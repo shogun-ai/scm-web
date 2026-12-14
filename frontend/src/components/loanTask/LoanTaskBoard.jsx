@@ -4,6 +4,14 @@ import { TASK_STATUSES, TASK_STATUS_LABELS } from '@shared/loanTaskStatus';
 import { LOAN_PRODUCTS } from '@shared/loanFormConfig';
 import TaskStatusBadge from './TaskStatusBadge';
 import ChannelBadge from './ChannelBadge';
+
+const QBADGE = {
+  submitted: ['Анкет ирсэн', 'text-emerald-300'],
+  confirmed: ['Анкет баталгаажсан ✓', 'text-emerald-300'],
+  sent: ['Анкет хүлээгдэж буй', 'text-rose-300'],
+  expired: ['Анкет хугацаа дууссан', 'text-rose-300'],
+};
+const QuestionnaireBadge = ({ q }) => { const entry = QBADGE[q?.state]; return entry ? <span data-testid="questionnaire-badge" className={`mt-1 block text-[11px] font-semibold ${entry[1]}`}>● {entry[0]}</span> : null; };
 import { isManagerUser } from './configHelpers';
 import LoanTaskDetail from './LoanTaskDetail';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
@@ -214,7 +222,7 @@ export default function LoanTaskBoard({ apiUrl, user }) {
               <td className="min-w-[9rem]"><span className="font-semibold text-white">{item.displayName || '—'}</span><span className="block text-xs text-[var(--adm-ink-3)]">{item.phone}</span></td>
               <td className="min-w-[9rem] text-[var(--adm-ink-2)]">{item.productName || item.productKey || '—'}{item.subProductName && <span className="block text-xs text-[var(--adm-ink-3)]">{item.subProductName}</span>}</td>
               <td className="adm-tnum whitespace-nowrap text-right font-semibold text-white">{money(item.amount)}</td>
-              <td><TaskStatusBadge status={item.taskStatus} outcome={item.outcome} legacy={item.taskStatusSource === 'legacy'} tone="dark" /></td>
+              <td><TaskStatusBadge status={item.taskStatus} outcome={item.outcome} legacy={item.taskStatusSource === 'legacy'} tone="dark" /><QuestionnaireBadge q={item.questionnaire} /></td>
               <td>{manager ? <select aria-label={`${item.applicationReference || 'Хүсэлт'} — хариуцагч`} className="adm-field adm-field--sm w-[9.5rem]" value={item.assignee?.userId || ''} onChange={event => quickAssign(item, event.target.value)}><option value="">Хуваарилаагүй</option>{item.assignee?.userId && !assignees.some(person => person._id === item.assignee.userId) && <option value={item.assignee.userId}>{item.assignee.name}</option>}{assignees.map(person => <option key={person._id} value={person._id}>{person.name}</option>)}</select> : <span className="text-[var(--adm-ink-2)]">{item.assignee?.name || '—'}</span>}</td>
               <td className="adm-tnum whitespace-nowrap text-xs text-[var(--adm-ink-3)]">{date(item.createdAt)}</td>
               <td className="whitespace-nowrap"><span className="inline-flex items-center gap-1.5"><button type="button" onClick={() => setOpenId(item._id)} className="adm-row-btn" aria-label={`${item.applicationReference || 'Хүсэлт'} — нээх`}>Нээх<ArrowUpRight size={14} aria-hidden="true" /></button>{deleteButton(item, false)}</span></td>

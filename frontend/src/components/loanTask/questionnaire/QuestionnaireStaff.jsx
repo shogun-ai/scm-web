@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, CheckCircle2, ClipboardList, Copy, Gauge, Loader2, Mail, Printer, Send, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, CheckCircle2, ClipboardList, Copy, Gauge, Loader2, Mail, Send, Sparkles } from 'lucide-react';
 import { QUESTIONNAIRE_FORM_LABELS, displayScalar, getQuestionnaireForm } from '@shared/loanQuestionnaireSchema';
 import { errorMessage } from '../api';
 import { maskRegister } from '../taskFormUtils';
@@ -8,14 +8,15 @@ import { createQuestionnaireLink, fetchQuestionnairePrefill, fetchQuestionnaireP
 const BTN = 'adm-btn disabled:translate-y-0 disabled:opacity-50';
 const BTN_LIGHT = 'adm-chip-action';
 const dt = value => { try { return value ? new Date(value).toLocaleString('mn-MN') : ''; } catch { return ''; } };
-function ScoringLine({ scoring, className = '' }) {
+export function ScoringLine({ scoring, className = '' }) {
   if (!scoring) return null;
   const parts = [scoring.scoringProvider, scoring.scoringScore !== undefined ? `оноо ${scoring.scoringScore}` : '', scoring.scoringDate ? `огноо ${scoring.scoringDate}` : '', scoring.scoringReportType].filter(Boolean);
   return <p data-testid="questionnaire-scoring" className={`flex items-start gap-2 text-xs text-[#A6E6FF] ${className}`}><Gauge size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span><strong>Зээлийн мэдээллийн сангийн скоринг:</strong> {parts.join(' · ')}</span></p>;
 }
 const STATUS = {
   sent: ['Илгээсэн — хүлээгдэж буй', 'bg-[#4CC6FF]/[0.14] text-[#A6E6FF]'],
-  submitted: ['Бөглөсөн', 'bg-[#34D399]/[0.14] text-[#B5F5D9]'],
+  submitted: ['Анкет ирсэн', 'bg-[#34D399]/[0.14] text-[#B5F5D9]'],
+  confirmed: ['Баталгаажсан', 'bg-[#34D399]/[0.14] text-[#B5F5D9]'],
   expired: ['Хугацаа дууссан', 'bg-[#F3CB55]/[0.14] text-[#F7DC8A]'],
   revoked: ['Шинэ холбоосоор солигдсон', 'bg-white/[0.08] text-[#C5CEDC]'],
 };
@@ -84,9 +85,8 @@ export function QuestionnaireDialog({ apiUrl, id, info, onClose, onCreated }) {
   </div>;
 }
 
-const PRINT_CSS = 'body{font:13px/1.45 Arial,sans-serif;margin:24px;color:#000}*{color:#000!important;background:#fff!important;border-color:#999!important}h3,h4,h5{margin:14px 0 6px}table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #999;padding:3px 6px;text-align:left;vertical-align:top}dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}dt{font-weight:bold;font-size:11px}dd{margin:0}button{display:none}';
 
-function AnswerView({ item, showRegister, showEmpty = false }) {
+export function AnswerView({ item, showRegister, showEmpty = false }) {
   const form = getQuestionnaireForm(item.formType);
   const answers = item.answers || {};
   if (!form) return null;
@@ -142,19 +142,11 @@ export function PrefillDialog({ apiUrl, id, info, onClose, onSend }) {
   </div>;
 }
 
-export function QuestionnaireSection({ info, error, onCreate, onView }) {
-  const [showRegister, setShowRegister] = useState(false);
-  const printRef = useRef(null);
+export function QuestionnaireSection({ info, error, onCreate, onView, onReview }) {
   const items = Array.isArray(info?.items) ? info.items : [];
   const latest = items[0];
-  const latestSubmitted = items.find(item => item.status === 'submitted');
+  const latestSubmitted = items.find(item => item.status === 'confirmed') || items.find(item => item.status === 'submitted');
   if (!info && !error) return null;
-  const printAnswers = () => {
-    const win = window.open('', '_blank');
-    if (!win || !printRef.current) return;
-    win.document.write(`<!doctype html><html lang="mn"><head><meta charset="utf-8"><title>Дэлгэрэнгүй анкет</title><style>${PRINT_CSS}</style></head><body><h3>Дэлгэрэнгүй анкет — ${QUESTIONNAIRE_FORM_LABELS[latestSubmitted.formType] || ''}</h3><p>Бөглөсөн: ${dt(latestSubmitted.submittedAt)}</p>${printRef.current.innerHTML}</body></html>`);
-    win.document.close(); win.focus(); win.print();
-  };
   return <section aria-labelledby="questionnaire-section" className="adm-drawer-card">
     <h3 id="questionnaire-section" className="adm-drawer-card__title">Дэлгэрэнгүй анкет</h3>
     {error && <p role="alert" className="rounded-lg bg-[#FF6B86]/10 p-2 text-sm text-[#FFC9D3]">{error}</p>}
@@ -166,18 +158,13 @@ export function QuestionnaireSection({ info, error, onCreate, onView }) {
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
         <span className="text-xs text-[#AEB9CC]">Илгээсэн: {dt(item.createdAt)}{item.createdBy?.name ? ` · ${item.createdBy.name}` : ''}</span>
         {item.status === 'sent' && <span className="text-xs text-[#AEB9CC]">Хүчинтэй: {dt(item.expiresAt)} хүртэл</span>}
-        {item.status === 'submitted' && <span className="text-xs text-[#B5F5D9]">Бөглөсөн: {dt(item.submittedAt)}</span>}
+        {(item.status === 'submitted' || item.status === 'confirmed') && <span className="text-xs text-[#B5F5D9]">Бөглөсөн: {dt(item.submittedAt)}</span>}
         {item.status === 'expired' && <span className="text-xs text-[#F7DC8A]">Дууссан: {dt(item.expiresAt)}</span>}
         <ScoringLine scoring={item.scoring} className="basis-full" />
       </li>;
     })}</ul>}
     {info && onView && <button type="button" className={`${BTN_LIGHT} mt-3 mr-2`} onClick={onView}><ClipboardList size={16} aria-hidden="true" />Урьдчилан бөглөсөн анкет харах</button>}
-    {info?.allowed?.create && <button type="button" className={`${BTN_LIGHT} mt-3`} onClick={onCreate}><Send size={16} aria-hidden="true" />{latest ? (latest.status === 'submitted' ? 'Дахин анкет илгээх' : 'Шинэ холбоос үүсгэх / дахин илгээх') : 'Дэлгэрэнгүй анкет авах'}</button>}
-    {latestSubmitted && <div className="mt-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-bold text-white">Бөглөсөн хариулт · {dt(latestSubmitted.submittedAt)}</h4>
-        <span className="inline-flex gap-2"><button type="button" aria-pressed={showRegister} onClick={() => setShowRegister(value => !value)} className="min-h-8 rounded-lg px-2 text-xs text-[#AEB9CC] hover:bg-white/[0.08]">{showRegister ? 'Регистр нуух' : 'Регистр харах'}</button>
-          <button type="button" onClick={printAnswers} className={BTN_LIGHT}><Printer size={14} aria-hidden="true" />Хэвлэх</button></span></div>
-      <div ref={printRef}><AnswerView item={latestSubmitted} showRegister={showRegister} /></div>
-    </div>}
+    {info?.allowed?.create && <button type="button" className={`${BTN_LIGHT} mt-3`} onClick={onCreate}><Send size={16} aria-hidden="true" />{latest ? (latest.status === 'submitted' || latest.status === 'confirmed' ? 'Дахин анкет илгээх' : 'Шинэ холбоос үүсгэх / дахин илгээх') : 'Дэлгэрэнгүй анкет авах'}</button>}
+    {latestSubmitted && onReview && <button type="button" className={`${BTN_LIGHT} mt-3 ml-2`} onClick={onReview}><CheckCircle2 size={16} aria-hidden="true" />Ирсэн анкетыг нээх</button>}
   </section>;
 }

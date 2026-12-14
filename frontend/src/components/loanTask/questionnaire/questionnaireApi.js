@@ -17,3 +17,8 @@ export const fetchStaffQuestionnaires = (apiUrl, id) => data(axios.get(staffBase
 export const fetchQuestionnairePreview = (apiUrl, id, formType) => data(axios.get(`${staffBase(apiUrl, id)}/preview`, { ...auth(), params: { formType } }));
 export const createQuestionnaireLink = (apiUrl, id, formType) => data(axios.post(staffBase(apiUrl, id), { formType }, auth()));
 export const fetchQuestionnairePrefill = (apiUrl, id, formType) => data(axios.get(`${staffBase(apiUrl, id)}/prefill`, { ...auth(), params: formType ? { formType } : {} }));
+const reviewBase = (apiUrl, id, qid) => `${staffBase(apiUrl, id)}/${encodeURIComponent(qid)}`;
+export const saveStaffQuestionnaireAnswers = (apiUrl, id, qid, answers, expectedRevision) => data(axios.patch(`${reviewBase(apiUrl, id, qid)}/answers`, { answers, expectedRevision }, auth()));
+export const confirmStaffQuestionnaire = (apiUrl, id, qid, expectedRevision) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/confirm`, { expectedRevision }, auth()));
+export const unlockStaffQuestionnaire = (apiUrl, id, qid, expectedRevision) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/unlock`, { expectedRevision }, auth()));
+export const markQuestionnairePrinted = (apiUrl, id, qid) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/printed`, {}, auth()));

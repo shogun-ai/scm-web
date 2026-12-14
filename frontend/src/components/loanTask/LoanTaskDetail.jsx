@@ -7,6 +7,7 @@ import TaskStatusBadge from './TaskStatusBadge';
 import ChannelBadge from './ChannelBadge';
 import LoanTaskTimeline from './LoanTaskTimeline';
 import { PrefillDialog, QuestionnaireDialog, QuestionnaireSection } from './questionnaire/QuestionnaireStaff';
+import QuestionnaireReview from './questionnaire/QuestionnaireReview';
 import { useQuestionnaires } from './questionnaire/useQuestionnaires';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
 import SideDrawer from '../admin/ui/SideDrawer';
@@ -60,6 +61,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const questionnaires = useQuestionnaires(apiUrl, id);
   const [questionnaireOpen, setQuestionnaireOpen] = useState(false);
   const [prefillOpen, setPrefillOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   // Татгалзах шалтгааны загвар: төлөв 'rejected' сонгогдоход нэг удаа ачаална; алдаа гарвал chip нуугдана.
   const [reasons, setReasons] = useState(null);
   useEffect(() => {
@@ -215,6 +217,14 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const selectedAssignee = assignees.find(person => person._id === assigneeId);
   const notifyEmail = assigneeId ? (selectedAssignee ? selectedAssignee.notifyEmail : (assigneeId === detail?.assignee?.userId ? detail.assignee.notifyEmail : undefined)) : undefined;
   const togglePanel = name => setPanel(previous => (previous === name ? null : name));
+  const qSummary = questionnaires.info?.summary;
+  const qState = qSummary?.state || 'none';
+  const qReceived = qState === 'submitted' || qState === 'confirmed';
+  const qItem = qReceived ? (questionnaires.info?.items || []).find(entry => entry.id === qSummary.id) : null;
+  const qHint = qState === 'sent' ? 'Илгээсэн · хүлээгдэж буй' : qState === 'expired' ? 'Илгээсэн · хугацаа дууссан' : '';
+  const questionnaireButton = qReceived
+    ? <button type="button" data-testid="questionnaire-action" data-state={qState} disabled={!qItem} className={`${BTN_LIGHT} !border-emerald-400/60 !bg-emerald-500/20 !text-emerald-100`} onClick={() => setReviewOpen(true)}><CheckCircle2 size={16} aria-hidden="true" />{qState === 'confirmed' ? 'Анкет баталгаажсан ✓' : 'Анкет ирсэн'}</button>
+    : (questionnaires.info?.allowed?.create || qHint) ? <button type="button" data-testid="questionnaire-action" data-state={qState} disabled={!questionnaires.info?.allowed?.create} className={`${BTN_LIGHT} !border-rose-400/60 !bg-rose-500/20 !text-rose-100`} onClick={() => setQuestionnaireOpen(true)}><ClipboardList size={16} aria-hidden="true" />Дэлгэрэнгүй анкет авах{qHint && <span className="text-[11px] font-normal opacity-80">· {qHint}</span>}</button> : null;
   const barButton = (name, label, icon) => <button type="button" aria-expanded={panel === name} aria-controls={`panel-${name}`} onClick={() => togglePanel(name)} className={`${BTN_LIGHT} `}>{icon}{label}</button>;
 
   return <SideDrawer
@@ -230,7 +240,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
     onClose={onClose}
     actions={detail ? <>
         {allowed.requestDocs && barButton('docs', 'Нэмэлт материал хүсэх', <Link2 size={16} aria-hidden="true" />)}
-        {questionnaires.info?.allowed?.create && <button type="button" className={BTN_LIGHT} disabled={busy} onClick={() => setQuestionnaireOpen(true)}><ClipboardList size={16} aria-hidden="true" />Дэлгэрэнгүй анкет авах</button>}
+        {questionnaireButton}
         <button type="button" className={BTN_LIGHT} disabled={busy || !applicantEmail || allowed.message === false} onClick={() => setEmailOpen(true)}><Mail size={16} aria-hidden="true" />Чөлөөт имэйл бичих</button>
         {(statusChoices.length > 0 || allowed.reopen) && barButton('status', 'Төлөв солих', <Check size={16} aria-hidden="true" />)}
         {allowed.assign && barButton('assign', 'Хуваарилах', <UserCheck size={16} aria-hidden="true" />)}
@@ -294,7 +304,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
             </dl>}
         </Section>
 
-        <QuestionnaireSection info={questionnaires.info} error={questionnaires.error} onCreate={() => setQuestionnaireOpen(true)} onView={() => setPrefillOpen(true)} />
+        <QuestionnaireSection info={questionnaires.info} error={questionnaires.error} onCreate={() => setQuestionnaireOpen(true)} onView={() => setPrefillOpen(true)} onReview={() => setReviewOpen(true)} />
 
         <Section title="Баримт">
           {groupedFiles.length === 0 ? <p className="text-sm text-[#AEB9CC]">Файл алга.</p> : <div className="space-y-5">{groupedFiles.map(category => <div key={category.key}><h4 className="mb-2 text-sm font-bold text-white">{category.label}</h4><div className="space-y-3">{category.groups.map(([label, list]) => <div key={label}><h5 className="mb-1 text-xs font-bold text-[#AEB9CC]">{label}</h5><ul className="space-y-1">{list.map(file => <li key={file.id || file.fileName} className="adm-glass-row flex flex-wrap items-center gap-2 px-3 py-2.5 text-sm text-[#E6EBF3]"><FileText size={14} className="shrink-0 text-[#AEB9CC]" aria-hidden="true" /><span className="min-w-0 flex-1 break-all">{file.fileName} <span className="text-xs text-[#AEB9CC]">· {formatSize(file.size)} · {SOURCE_LABELS[file.source] || file.source}</span></span>{file.url && file.ref && <span className="inline-flex shrink-0 items-center gap-3"><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — шинэ табд нээх`}>{fileBusy === file.ref ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : null}Нээх<ExternalLink size={12} aria-hidden="true" /></button><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file, true)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — татах`}>Татах<Download size={12} aria-hidden="true" /></button></span>}</li>)}</ul></div>)}</div></div>)}</div>}
@@ -307,6 +317,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
         </Section>
       </>}
 
+    {reviewOpen && qItem && <QuestionnaireReview apiUrl={apiUrl} id={id} item={qItem} onStale={questionnaires.reload} request={{ reference: detail?.applicationReference, productName: detail?.productName }} onClose={() => { setReviewOpen(false); questionnaires.reload(); load(); }} onChanged={() => { questionnaires.reload(); onChanged?.(); }} />}
     {prefillOpen && <PrefillDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => setPrefillOpen(false)} onSend={() => { setPrefillOpen(false); setQuestionnaireOpen(true); }} />}
     {questionnaireOpen && <QuestionnaireDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => { setQuestionnaireOpen(false); questionnaires.reload(); load(); }} onCreated={() => { questionnaires.reload(); onChanged?.(); }} />}
 
