@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUICK_FILE_FIELDS, automationSetPaths, collateralsFromFiles, isAiAutomationEligible, isAllowedLoanRemoteUrl, quickApplicationData } from './loanIntake.js';
 import { dedupeFiles, filesByFields, mergeAutoIntakeResult, mergeKycResult } from './autoIntakeMerge.js';
-import { buildPrefill } from './loanQuestionnaire.js';
+import { buildPrefill, refreshWithPrefill } from './loanQuestionnaire.js';
 import {
   BANK_OPTIONS, IBAN_RE, getQuestionnaireForm, ibanCheckDigits, ibanChecksumValid, isFieldVisible, migrateLegacyAnswers, missingFields,
   normalizeIban, questionnaireFields, validateQuestionnaire, validateStaffEdit,
@@ -221,4 +221,15 @@ test('AI run writes only changed paths, so staff edits on other keys survive; el
   assert.equal(isAiAutomationEligible({ applicationData: { aiAutomation: true } }), true);
   assert.equal(isAiAutomationEligible({ applicationData: {} }), false, 'old requests never auto-run');
   assert.equal(isAiAutomationEligible({}), false);
+});
+
+test('returned questionnaire is completed with data read from documents after the link was created', () => {
+  const answers = { lastName: 'Бат', firstName: 'Болд', clanName: '', phone: '99001234', addressSources: { application: 'А хаяг' } };
+  const prefill = { answers: { lastName: 'ӨӨР', clanName: 'Боржигин', addressSources: { application: 'А хаяг', idCard: 'ИҮ хаяг', addressReference: 'Лавлагааны хаяг' } } };
+  const { answers: out, filledKeys } = refreshWithPrefill('individual', answers, prefill);
+  assert.equal(out.lastName, 'Бат', 'applicant value wins');
+  assert.equal(out.clanName, 'Боржигин', 'empty field filled from documents');
+  assert.equal(out.phone, '99001234');
+  assert.deepEqual(out.addressSources, prefill.answers.addressSources, 'system field refreshed');
+  assert.deepEqual(filledKeys, ['clanName']);
 });

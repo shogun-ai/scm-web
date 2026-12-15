@@ -247,6 +247,23 @@ function repaymentSourcesOf(loan) {
   return out;
 }
 
+const isEmptyAnswer = value => value === undefined || value === null || (typeof value === 'string' && !value.trim())
+  || (Array.isArray(value) && !value.some(row => (isObject(row) ? Object.entries(row).some(([key, cell]) => key !== 'auto' && !isEmptyAnswer(cell)) : !isEmptyAnswer(row))));
+
+// Re-applies the current request data (e.g. AI read the ID card after the link was created) to an existing answer set:
+// system fields always take the fresh value; other fields are filled only where the applicant left them empty.
+export function refreshWithPrefill(formType, answers, prefill) {
+  const out = { ...(isObject(answers) ? answers : {}) };
+  const filled = [];
+  const fresh = isObject(prefill?.answers) ? prefill.answers : {};
+  for (const field of questionnaireFields(formType)) {
+    if (field.type === 'computed' || fresh[field.key] === undefined) continue;
+    if (field.system) { out[field.key] = fresh[field.key]; continue; }
+    if (isEmptyAnswer(out[field.key]) && !isEmptyAnswer(fresh[field.key])) { out[field.key] = fresh[field.key]; filled.push(field.key); }
+  }
+  return { answers: computeTotals(formType, out), filledKeys: filled };
+}
+
 // -> { answers, prefilledKeys }. Only values with a real source are set; unknown sources stay empty.
 export function buildPrefill(loan, formType) {
   const app = isObject(loan?.applicationData) ? loan.applicationData : {};
@@ -768,13 +785,17 @@ export function registerLoanQuestionnaireRoutes({
       const legacySubmission = wasSubmitted && !asList(ctx.q.submissions).length ? { round: 1, submittedAt: ctx.q.submittedAt, answers: ctx.q.submittedAnswers || ctx.q.answers || {}, legacy: true } : null;
       const staffEdited = wasSubmitted && asList(ctx.q.editLog).length > 0;
       const filter = elem(ctx.qid, { confirmedAt: null, revokedAt: null, ...revFilter(expected), submittedAt: wasSubmitted ? { $gt: new Date(0) } : null });
+      // The returned form starts from the applicant's last answers, completed with anything read from documents since then.
+      const baseAnswers = wasSubmitted ? (ctx.q.submittedAnswers || ctx.q.answers || {}) : (ctx.q.answers || {});
+      const refreshed = refreshWithPrefill(ctx.q.formType, baseAnswers, buildPrefill(ctx.loan, ctx.q.formType));
+      const prefilledKeys = [...new Set([...asList(ctx.q.prefilledKeys), ...refreshed.filledKeys])];
       const updated = await LoanRequest.findOneAndUpdate(
         { _id: ctx.id, ...filter },
         {
           $set: {
             'loanQuestionnaires.$.tokenHash': hashToken(token), 'loanQuestionnaires.$.expiresAt': expiresAt, 'loanQuestionnaires.$.returnedAt': at, 'loanQuestionnaires.$.returnNote': note,
             'loanQuestionnaires.$.returnKeys': keys, 'loanQuestionnaires.$.returnedBy': by, 'loanQuestionnaires.$.submittedAt': null, 'loanQuestionnaires.$.round': round, taskUpdatedAt: at,
-            ...(wasSubmitted ? { 'loanQuestionnaires.$.answers': ctx.q.submittedAnswers || ctx.q.answers || {} } : {}),
+            'loanQuestionnaires.$.answers': refreshed.answers, 'loanQuestionnaires.$.prefilledKeys': prefilledKeys,
           },
           $unset: { 'loanQuestionnaires.$.draftSavedAt': '' },
           $inc: { 'loanQuestionnaires.$.rev': 1 },
@@ -879,6 +900,29 @@ export function registerLoanQuestionnaireRoutes({
     return body.answers;
   };
 
+  // Documents are often read by AI after the link was sent. When the applicant opens the link, fill the fields they left empty
+  // (and refresh system fields such as the three addresses) from the current request data, and store it so drafts/submit agree.
+  // Guarded on draftSavedAt so a concurrent draft save is never overwritten; on any failure the stored answers are served.
+  const syncPrefill = async (loanId, q, tokenHash) => {
+    const stored = { answers: q.answers || {}, prefilledKeys: asList(q.prefilledKeys) };
+    try {
+      const full = await LoanRequest.findOne({ _id: loanId }).select(SELECT).lean();
+      if (!full) return stored;
+      const refreshed = refreshWithPrefill(q.formType, stored.answers, buildPrefill(full, q.formType));
+      const systemChanged = questionnaireFields(q.formType).some(field => field.system && JSON.stringify(refreshed.answers[field.key] ?? null) !== JSON.stringify(stored.answers[field.key] ?? null));
+      if (!refreshed.filledKeys.length && !systemChanged) return stored;
+      const prefilledKeys = [...new Set([...stored.prefilledKeys, ...refreshed.filledKeys])];
+      const updated = await LoanRequest.updateOne(
+        { _id: loanId, loanQuestionnaires: { $elemMatch: { tokenHash, revokedAt: null, submittedAt: null, draftSavedAt: q.draftSavedAt || null } } },
+        { $set: { 'loanQuestionnaires.$.answers': refreshed.answers, 'loanQuestionnaires.$.prefilledKeys': prefilledKeys }, $inc: { 'loanQuestionnaires.$.rev': 1 } },
+      );
+      return updated?.modifiedCount ? { answers: refreshed.answers, prefilledKeys } : stored;
+    } catch {
+      logger.error?.('[loan-questionnaire] prefill sync failed');
+      return stored;
+    }
+  };
+
   app.get('/api/loan-questionnaire/:token', ensureEnabled, readLimiter, async (req, res) => {
     try {
       res.set('Cache-Control', 'no-store');
@@ -888,8 +932,9 @@ export function registerLoanQuestionnaireRoutes({
       const base = { requestNo: loan.applicationReference || '', productName: productNameOf(loan), formType: q.formType, formLabel: QUESTIONNAIRE_FORM_LABELS[q.formType] || '' };
       if (submitted) return res.json({ ...base, status: 'submitted', submittedAt: q.submittedAt });
       const returned = returnedOf(q);
+      const current = await syncPrefill(loan._id, q, found.tokenHash);
       res.json({
-        ...base, status: 'open', expiresAt: q.expiresAt, answers: migrateLegacyAnswers(q.formType, q.answers || {}), prefilledKeys: asList(q.prefilledKeys), draftSavedAt: q.draftSavedAt || null,
+        ...base, status: 'open', expiresAt: q.expiresAt, answers: migrateLegacyAnswers(q.formType, current.answers || {}), prefilledKeys: current.prefilledKeys, draftSavedAt: q.draftSavedAt || null,
         round: roundOf(q) + 1, ...(returned ? { returned: { note: returned.note, keys: returned.keys, at: returned.at, round: returned.round } } : {}),
       });
     } catch (error) { fail(res, error); }
