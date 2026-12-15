@@ -352,12 +352,12 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
 
 const AI_STATUS = { pending: 'Дараалалд байна', running: 'Уншиж байна…', completed: 'Уншиж дууссан', completed_with_warnings: 'Дууссан (анхааруулгатай)', failed: 'Амжилтгүй' };
 function AiIntakeBox({ intake, busy, hasFiles, onRetry, onRefresh }) {
-  const active = ['pending', 'running'].includes(intake.status);
+  const active = ['pending', 'running'].includes(intake.status) && !intake.stale;
   return <div data-testid="ai-intake-box" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4 text-sm">
     <Sparkles size={16} className="shrink-0 text-[#A6E6FF]" aria-hidden="true" />
     <div className="min-w-0 flex-1">
       <p className="text-xs font-bold text-[#C5CEDC]">Файлын AI уншилт (анкет урьдчилан бөглөх)</p>
-      <p className="text-xs text-[#AEB9CC]">{intake.status ? `${AI_STATUS[intake.status] || intake.status}${intake.at ? ` · ${dt(intake.at)}` : ''}${intake.errorCount ? ` · ${intake.errorCount} анхааруулга` : ''}` : 'Хараахан уншаагүй'}{intake.note ? ` — ${intake.note}` : ''}</p>
+      <p className="text-xs text-[#AEB9CC]">{intake.status ? `${AI_STATUS[intake.status] || intake.status}${intake.at ? ` · ${dt(intake.at)}` : ''}${intake.errorCount ? ` · ${intake.errorCount} анхааруулга` : ''}` : 'Хараахан уншаагүй'}{intake.stale ? ' — удаан хугацаанд дуусаагүй тул дахин ажиллуулж болно.' : intake.note ? ` — ${intake.note}` : ''}</p>
     </div>
     {active && <button type="button" className={BTN_LIGHT} onClick={onRefresh}>Дахин ачаалах</button>}
     <button type="button" data-testid="ai-intake-retry" className={BTN_LIGHT} disabled={busy || active || !hasFiles} onClick={onRetry}><Sparkles size={16} aria-hidden="true" />Файлыг AI-аар дахин унших</button>

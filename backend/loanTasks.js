@@ -12,7 +12,7 @@ import {
 import {
   TASK_STATUSES, TERMINAL_TASK_STATUSES, deriveTaskState, taskStatusFilter, allowedTaskActions, validateTaskAction, TaskActionError, DOC_REQUEST_ONLY_MESSAGE,
 } from '../shared/loanTaskStatus.js';
-import { IntakeError, collateralsFromFiles, createIntakeLimiter, isRequestManager, isRequestStaff, rejectOversizedBody, taskLockBlocks } from './loanIntake.js';
+import { AUTO_INTAKE_STALE_MS, IntakeError, collateralsFromFiles, createIntakeLimiter, isRequestManager, isRequestStaff, rejectOversizedBody, taskLockBlocks } from './loanIntake.js';
 import * as emails from './loanTaskEmails.js';
 import { isValidEmailAddress } from './mailer.js';
 import { resolvePermissions } from '../shared/permissions.js';
@@ -340,6 +340,7 @@ export function toTaskDetail(loan, user, { now = new Date(), assigneeNotifyEmail
       return {
         status: String(intake.status || ''), note: String(intake.note || '').slice(0, 300), at: intake.generatedAt || intake.startedAt || null,
         errorCount: Array.isArray(intake.errors) ? intake.errors.length : 0,
+        stale: ['pending', 'running'].includes(intake.status) && (now.getTime() - new Date(intake.startedAt || intake.queuedAt || 0).getTime()) > AUTO_INTAKE_STALE_MS,
         canRetry: loan.intakeVersion === 'quick-v1' && (!finalStatus || isRequestManager(user)) && mayRun,
       };
     })(),

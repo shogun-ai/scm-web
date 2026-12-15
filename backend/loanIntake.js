@@ -167,6 +167,7 @@ const COLLATERAL_FILE_GROUPS = [
   { type: 'deposit', certs: [], others: ['file_deposit_statement'] },
 ];
 // Stamped at creation (applicationData.aiAutomation). Older requests never run AI on their own; staff use the manual retry button.
+export const AUTO_INTAKE_STALE_MS = 15 * 60 * 1000;
 export const isAiAutomationEligible = loan => loan?.applicationData?.aiAutomation === true;
 
 export function collateralsFromFiles(fileDetails = []) {
@@ -365,8 +366,14 @@ export function registerLoanIntakeRoutes({ app, multer, cloudinary, LoanRequest,
       if (!validId(req.params.id)) throw new IntakeError('Хүсэлтийн ID буруу байна.');
       const query = { _id: req.params.id, intakeVersion: 'quick-v1', ...requestScope(req.user) };
       if (!isRequestManager(req.user)) query.status = { $nin: ['approved', 'rejected', 'resolved', 'closed', 'disbursed'] };
-      query['applicationData.autoIntake.status'] = { $nin: ['pending', 'running'] };
-      const queued = await LoanRequest.findOneAndUpdate(query, { $set: { 'applicationData.autoIntake.status': 'pending', 'applicationData.autoIntake.note': 'Баримтын AI шинжилгээг дахин ажиллуулахаар дараалалд орууллаа.' } }, { new: true });
+      // A run that has been pending/running for too long (crash, restart) counts as stale and may be restarted.
+      const staleBefore = new Date(Date.now() - AUTO_INTAKE_STALE_MS);
+      query.$or = [
+        { 'applicationData.autoIntake.status': { $nin: ['pending', 'running'] } },
+        { 'applicationData.autoIntake.status': 'running', 'applicationData.autoIntake.startedAt': { $lt: staleBefore } },
+        { 'applicationData.autoIntake.status': 'pending', 'applicationData.autoIntake.startedAt': { $exists: false }, 'applicationData.autoIntake.queuedAt': { $not: { $gte: staleBefore } } },
+      ];
+      const queued = await LoanRequest.findOneAndUpdate(query, { $set: { 'applicationData.autoIntake.status': 'pending', 'applicationData.autoIntake.queuedAt': new Date(), 'applicationData.autoIntake.note': 'Баримтын AI шинжилгээг дахин ажиллуулахаар дараалалд орууллаа.' }, $unset: { 'applicationData.autoIntake.startedAt': '' } }, { new: true });
       if (!queued) {
         const loan = await LoanRequest.findOne({ _id: req.params.id, intakeVersion: 'quick-v1', ...requestScope(req.user) }).lean();
         if (!loan) throw new IntakeError('Хүсэлт олдсонгүй.', 404);

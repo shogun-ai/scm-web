@@ -1255,4 +1255,8 @@ test('task detail exposes AI intake status and retry permission', () => {
   assert.equal(other.canRetry, false);
   assert.equal(toTaskDetail({ ...loan, status: 'approved' }, officer, { now: NOW, perms: new Set() }).aiIntake.canRetry, false);
   assert.equal(toTaskDetail({ ...loan, intakeVersion: '' }, officer, { now: NOW, perms: new Set() }).aiIntake.canRetry, false);
+  const stuck = { ...loan, applicationData: { autoIntake: { status: 'running', startedAt: new Date(NOW.getTime() - 20 * 60 * 1000) } } };
+  assert.equal(toTaskDetail(stuck, officer, { now: NOW, perms: new Set() }).aiIntake.stale, true);
+  const fresh = { ...loan, applicationData: { autoIntake: { status: 'running', startedAt: new Date(NOW.getTime() - 60 * 1000) } } };
+  assert.equal(toTaskDetail(fresh, officer, { now: NOW, perms: new Set() }).aiIntake.stale, false);
 });

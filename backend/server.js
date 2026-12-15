@@ -5841,13 +5841,16 @@ async function remoteFilesToContentBlocks(files = []) {
             const uploaded = await openai.files.create({
                 file: await toFile(buffer, fileName, { type: mime }),
                 purpose: 'user_data'
-            });
+            }, { timeout: AUTO_INTAKE_CALL_TIMEOUT_MS, maxRetries: 1 });
             uploadedIds.push(uploaded.id);
             blocks.push({ type: 'input_file', file_id: uploaded.id });
         }
     }
     return { blocks, uploadedIds };
 }
+
+// Bounded per-call time so one slow document cannot keep the intake "running" for tens of minutes (SDK default: 10 min x 3 tries).
+const AUTO_INTAKE_CALL_TIMEOUT_MS = Number(process.env.AUTO_INTAKE_CALL_TIMEOUT_MS) || 120000;
 
 async function analyzeRemoteDocuments({ files = [], instructions, prompt, schema, schemaName }) {
     if (!openai || !files.length) return null;
@@ -5859,7 +5862,7 @@ async function analyzeRemoteDocuments({ files = [], instructions, prompt, schema
             instructions,
             input: [{ role: 'user', content: [{ type: 'input_text', text: prompt }, ...blocks] }],
             text: { format: { type: 'json_schema', name: schemaName, schema, strict: true } }
-        });
+        }, { timeout: AUTO_INTAKE_CALL_TIMEOUT_MS, maxRetries: 1 });
         return parseAiJson(response.output_text);
     } finally {
         Promise.allSettled(uploadedIds.map(id => openai.files.delete(id))).catch(() => {});
@@ -6019,7 +6022,20 @@ async function autoExtractSubmittedFiles(loanDoc, { onlyFields = null } = {}) {
     return { applicationData, extracted, errors };
 }
 
-async function runPostSubmissionAutomation(loanId, { onlyFields = null } = {}) {
+async function runPostSubmissionAutomation(loanId, options = {}) {
+    try {
+        return await runPostSubmissionAutomationUnsafe(loanId, options);
+    } catch (error) {
+        // Never leave the request stuck in pending/running: staff must be able to see the failure and retry.
+        await LoanRequest.updateOne(
+            { _id: loanId, 'applicationData.autoIntake.status': { $in: ['pending', 'running'] } },
+            { $set: { 'applicationData.autoIntake.status': 'failed', 'applicationData.autoIntake.generatedAt': new Date(), 'applicationData.autoIntake.note': 'AI уншилт алдаагаар зогслоо. Дахин ажиллуулна уу.' } },
+        ).catch(() => {});
+        throw error;
+    }
+}
+
+async function runPostSubmissionAutomationUnsafe(loanId, { onlyFields = null } = {}) {
     let loan = await LoanRequest.findById(loanId);
     if (!loan) return null;
 
@@ -6044,6 +6060,7 @@ async function runPostSubmissionAutomation(loanId, { onlyFields = null } = {}) {
         status: errors.length ? 'completed_with_warnings' : 'completed',
         version: AUTO_INTAKE_VERSION,
         generatedAt: new Date(),
+        note: errors.length ? `${errors.length} баримтыг уншиж чадсангүй.` : '',
         extracted,
         errors,
     };

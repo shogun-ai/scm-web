@@ -190,7 +190,11 @@ test('retry is scoped and atomically excludes running and final employee cases',
   assert.equal(response.code, 202); assert.deepEqual(response.data, { queued: true });
   const query = h.calls.updates[0].query;
   assert.equal(query.intakeVersion, 'quick-v1'); assert.equal(query['assignee.userId'], ID);
-  assert.deepEqual(query['applicationData.autoIntake.status'], { $nin: ['pending', 'running'] });
+  assert.deepEqual(query.$or[0], { 'applicationData.autoIntake.status': { $nin: ['pending', 'running'] } });
+  // A stale run (crash/restart) can be restarted: running older than the stale window, or pending without a recent queue time.
+  assert.equal(query.$or[1]['applicationData.autoIntake.status'], 'running'); assert.ok(query.$or[1]['applicationData.autoIntake.startedAt'].$lt instanceof Date);
+  assert.equal(query.$or[2]['applicationData.autoIntake.status'], 'pending'); assert.ok(query.$or[2]['applicationData.autoIntake.queuedAt'].$not.$gte instanceof Date);
+  assert.ok(Date.now() - query.$or[1]['applicationData.autoIntake.startedAt'].$lt.getTime() >= 15 * 60 * 1000 - 1000);
   assert.ok(query.status.$nin.includes('approved')); assert.equal(h.calls.automation, 1);
   const running = harness({ updateResult: null });
   response = await running.invoke('post', '/api/loan-requests/:id/intake-automation');
