@@ -7,6 +7,7 @@ import ChannelBadge from './ChannelBadge';
 
 const QBADGE = {
   submitted: ['Анкет ирсэн', 'text-emerald-300'],
+  returned: ['Буцаагдсан – бөглөж байна', 'text-amber-300'],
   confirmed: ['Анкет баталгаажсан ✓', 'text-emerald-300'],
   sent: ['Анкет хүлээгдэж буй', 'text-rose-300'],
   expired: ['Анкет хугацаа дууссан', 'text-rose-300'],

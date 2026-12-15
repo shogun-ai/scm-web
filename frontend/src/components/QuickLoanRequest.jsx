@@ -18,8 +18,11 @@ const DOCUMENTS = [
   { key: 'file_social', label: 'НДШ-ийн лавлагаа' },
   { key: 'file_bank', label: 'Дансны хуулгууд' },
   { key: 'file_credit', label: 'Зээлийн мэдээллийн лавлагаа / ЗМС' },
-  { key: 'file_car_photos', label: 'Тээврийн хэрэгслийн зураг' },
-  { key: 'file_prop_map', label: 'Үл хөдлөх болон бусад барьцааны зураг' },
+  { key: 'file_car_cert', label: 'Тээврийн хэрэгслийн гэрчилгээ', collateral: 'vehicle' },
+  { key: 'file_car_photos', label: 'Тээврийн хэрэгслийн зураг', collateral: 'vehicle' },
+  { key: 'file_prop_cert', label: 'Үл хөдлөх хөрөнгийн гэрчилгээ', collateral: 'real_estate' },
+  { key: 'file_prop_photos', label: 'Үл хөдлөх хөрөнгийн зураг', collateral: 'real_estate' },
+  { key: 'file_prop_map', label: 'Кадастрын зураг (байгаа бол)', collateral: 'real_estate' },
   { key: 'file_court_debt', label: 'Шүүхийн шийдвэрээр бусдад өр төлбөргүй эсэх лавлагаа' },
   { key: 'file_criminal_record', label: 'Эрүүгийн хэрэгт холбогдож байгаа эсэх лавлагаа' },
 ];
@@ -32,7 +35,7 @@ const ORG_DOCUMENTS = [
   { key: 'file_shareholders', label: 'Хувьцаа эзэмшигчдийн бүртгэл / эцсийн өмчлөгчийн мэдээлэл' },
   { key: 'file_org_bank', label: 'Байгууллагын дансны хуулга' },
 ];
-const ORG_SHARED_DOCUMENTS = ['file_credit', 'file_car_photos', 'file_prop_map', 'file_court_debt', 'file_criminal_record'];
+const ORG_SHARED_DOCUMENTS = ['file_credit', 'file_car_cert', 'file_car_photos', 'file_prop_cert', 'file_prop_photos', 'file_prop_map', 'file_court_debt', 'file_criminal_record'];
 const STEPS = ['Холбоо барих', 'Зээлийн хэрэгцээ', 'Баримт ба илгээлт'];
 const MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const INPUT = 'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base font-normal text-[color:var(--ink)] placeholder:text-slate-400 focus:border-[color:var(--cta)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--accent-rgb)/0.2)] disabled:opacity-60';
@@ -63,7 +66,9 @@ function LegacyQuickLoanRequest({ onBack, initialProduct }) {
   const successRef = useRef(null);
   const submittingRef = useRef(false);
   const isOrg = form.borrowerType === 'organization';
-  const visibleDocuments = isOrg ? [...ORG_DOCUMENTS, ...DOCUMENTS.filter(document => ORG_SHARED_DOCUMENTS.includes(document.key))] : DOCUMENTS;
+  // Collateral documents depend on the chosen collateral type (vehicle: certificate + photos; real estate: certificate + photos + cadastre).
+  const byCollateral = document => !document.collateral || document.collateral === form.collateralType;
+  const visibleDocuments = (isOrg ? [...ORG_DOCUMENTS, ...DOCUMENTS.filter(document => ORG_SHARED_DOCUMENTS.includes(document.key))] : DOCUMENTS).filter(byCollateral);
   const allFiles = visibleDocuments.flatMap(document => files[document.key] || []);
   const apiUrl = import.meta.env.VITE_API_URL || (['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'http://localhost:5000' : 'https://scm-okjs.onrender.com');
 

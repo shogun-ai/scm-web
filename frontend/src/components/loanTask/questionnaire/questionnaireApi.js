@@ -22,3 +22,5 @@ export const saveStaffQuestionnaireAnswers = (apiUrl, id, qid, answers, expected
 export const confirmStaffQuestionnaire = (apiUrl, id, qid, expectedRevision) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/confirm`, { expectedRevision }, auth()));
 export const unlockStaffQuestionnaire = (apiUrl, id, qid, expectedRevision) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/unlock`, { expectedRevision }, auth()));
 export const markQuestionnairePrinted = (apiUrl, id, qid) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/printed`, {}, auth()));
+export const returnStaffQuestionnaire = (apiUrl, id, qid, { note, keys, expectedRevision }) => data(axios.post(`${reviewBase(apiUrl, id, qid)}/return`, { note, keys, expectedRevision }, auth()));
+export const fetchQuestionnaireSubmission = (apiUrl, id, qid, round) => data(axios.get(`${reviewBase(apiUrl, id, qid)}/submissions/${encodeURIComponent(round)}`, auth()));

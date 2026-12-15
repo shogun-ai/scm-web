@@ -1,6 +1,6 @@
 // A4 print view of a confirmed detailed questionnaire ("Зээлдэгчийн анкет", loan policy appendix 1.3). Pure: returns an HTML document string.
 // Staff edits are intentionally not marked here (they live in the audit log); nothing is masked: this is the document the applicant signs.
-import { displayScalar, getQuestionnaireForm, shareholderPercentTotal } from '../../../../../shared/loanQuestionnaireSchema.js';
+import { displayScalar, getQuestionnaireForm, isFieldVisible, shareholderPercentTotal } from '../../../../../shared/loanQuestionnaireSchema.js';
 
 export const PRINT_COMPANY = 'Солонго Капитал ББСБ ХХК';
 export const PRINT_APPENDIX = 'Зээлийн бодлого журмын хавсралт 1.3';
@@ -51,8 +51,10 @@ tr { break-inside: avoid; }
 
 function fieldHtml(field, answers) {
   const raw = answers[field.key];
-  const value = isEmpty(raw) ? '' : displayScalar(field, raw);
-  const wide = ['textarea', 'multiselect', 'option_text'].includes(field.type) || String(field.label).length > 48;
+  let value = isEmpty(raw) ? '' : displayScalar(field, raw);
+  // The chosen residence is printed with its address text (the typed address field is only shown for «Өөр хаяг»).
+  if (field.type === 'residence' && value && raw !== 'other' && answers.residenceAddress) value = `${value}: ${answers.residenceAddress}`;
+  const wide = ['textarea', 'multiselect', 'option_text', 'addresses', 'residence'].includes(field.type) || String(field.label).length > 48;
   return `<div class="f${wide ? ' wide' : ''}"><span class="l">${esc(field.label)}</span><span class="v">${esc(value)}</span></div>`;
 }
 
@@ -60,7 +62,7 @@ function tableHtml(field, answers) {
   const rows = Array.isArray(answers[field.key]) ? answers[field.key].filter(row => row && typeof row === 'object') : [];
   const data = rows.length ? rows : Array.from({ length: blankRows(field) }, () => ({}));
   const head = `<tr><th style="width:22px">№</th>${field.columns.map(column => `<th>${esc(column.label)}</th>`).join('')}</tr>`;
-  const body = data.map((row, index) => `<tr><td>${index + 1}</td>${field.columns.map(column => { const value = isEmpty(row[column.key]) ? '' : displayScalar(column, row[column.key]); return `<td${value ? '' : ' class="b"'}>${esc(value)}</td>`; }).join('')}</tr>`).join('');
+  const body = data.map((row, index) => `<tr><td>${index + 1}</td>${field.columns.map(column => { const value = isEmpty(row[column.key]) || !isFieldVisible(column, row) ? '' : displayScalar(column, row[column.key]); return `<td${value ? '' : ' class="b"'}>${esc(value)}</td>`; }).join('')}</tr>`).join('');
   const sum = field.percentTotal && rows.length && shareholderPercentTotal(rows).hasValues ? `<p class="sum">Нийт эзлэх хувь: <b>${shareholderPercentTotal(rows).total}%</b></p>` : '';
   return `<h3>${esc(field.label)}</h3><table><thead>${head}</thead><tbody>${body}</tbody></table>${sum}`;
 }
@@ -68,9 +70,10 @@ function tableHtml(field, answers) {
 export function buildPrintHtml({ formType, answers = {}, requestNo = '', productName = '', submittedAt = null, confirmedAt = null, confirmedBy = '', logoUrl = '' } = {}) {
   const form = getQuestionnaireForm(formType);
   if (!form) throw new Error('Unknown questionnaire form');
-  const sections = form.sections.filter(section => !section.system).map((section, index) => {
-    const scalars = section.fields.filter(field => field.type !== 'table');
-    const tables = section.fields.filter(field => field.type === 'table');
+  const sections = form.sections.filter(section => !section.system && isFieldVisible(section, answers)).map((section, index) => {
+    const visible = section.fields.filter(field => isFieldVisible(field, answers));
+    const scalars = visible.filter(field => field.type !== 'table');
+    const tables = visible.filter(field => field.type === 'table');
     const long = tables.some(field => (answers[field.key]?.length || 0) > 4);
     return `<section${long ? ' class="long"' : ''}><h2>${index + 1}. ${esc(section.title)}</h2>${section.note ? `<p class="note">${esc(section.note)}</p>` : ''}`
       + (scalars.length ? `<div class="grid">${scalars.map(field => fieldHtml(field, answers)).join('')}</div>` : '')

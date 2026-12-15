@@ -27,7 +27,7 @@
 3. **Бүтээгдэхүүн**: кодын `shared/loanFormConfig.js` `LOAN_PRODUCTS` (8) нь бүтээгдэхүүний жагсаалтын эх үүсвэр хэвээр. Шинэ `LoanFormConfig` collection — бүтээгдэхүүн бүрт 1 баримт, дэд бүтээгдэхүүн embedded. `ProductContent`, `FormConfig`-д хүрэхгүй.
 4. **Статус**: `taskStatus` шинэ талбар + уншихдаа хуучин `status`-аас mapping. Хуучин `status`, `workflowRevision`-ийг шинэ endpoint хэзээ ч бичихгүй; конкурент хамгаалалт `taskRevision`.
 5. **Хуваарилалт**: одоогийн `assignee{userId,name}` талбарыг ашиглана (одоогийн PATCH аль хэдийн үүнийг бичдэг workflow талбар). **Хэрэглэгчийн батлах шаардлагатай** (ADR 0004 D5).
-6. **AI автомат** (`runPostSubmissionAutomation`): task-v1 илгээлтэд default-оор ажиллуулахгүй (`LOAN_TASKS_AI_AUTOMATION=true` үед л). "Баримт AI уншилт" цэс өөрчлөгдөхгүй.
+6. **AI автомат** (`runPostSubmissionAutomation`): task-v1 илгээлтэд default-оор **ажиллана** (2026-12-15-аас; `LOAN_TASKS_AI_AUTOMATION=false` үед л унтарна). "Баримт AI уншилт" цэс өөрчлөгдөхгүй.
 7. **Feature flag**: backend env `LOAN_TASKS_ENABLED` + бүтээгдэхүүн бүрийн `isActive`. Flag унтраавал frontend өөрөө хуучин QuickLoanRequest ба LoanOrigination руу буцна.
 8. **Имэйл**: `nodemailer` SMTP (itools), process дотор background, queue-гүй.
 
@@ -349,7 +349,7 @@ Backend дараалал (мэдээлэл алдагдуулахгүй, Cloudin
 6. Authenticated Cloudinary-д upload (`folder: 'scm_loan_private'`, `type: 'authenticated'`, `resource_type: 'raw'`; `fieldName = storageField`); алдаа гарвал оруулсан бүгдийг destroy (одоогийн хэв маяг).
 7. Default хүлээн авагч: `sub.defaultAssigneeId || config.defaultAssigneeId` → `User.findById` идэвхтэй staff эсэх; биш бол хуваарилахгүй, console.warn (ID-гүй PII-гүй) ба `taskHistory` `note` (system).
 8. Бичлэг хадгалах (§3.3) → 201 `{ applicationReference }` л буцаана (файлын URL, ID буцаахгүй).
-9. Background: имэйл (§8), `LOAN_TASKS_AI_AUTOMATION==='true'` үед л `automate(loan._id)`. Эдгээр алдаа хариуд нөлөөлөхгүй.
+9. Background: имэйл (§8), `LOAN_TASKS_AI_AUTOMATION!=='false'` үед `automate(loan._id)`. Эдгээр алдаа хариуд нөлөөлөхгүй.
 
 ### 5.4 Жагсаалт (S1) query ба TaskListItem
 

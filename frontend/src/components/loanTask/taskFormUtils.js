@@ -98,7 +98,7 @@ export { FILE_CATEGORIES };
 const CATEGORY_BY_KEY = {
   id_reference: 'personal', address_reference: 'personal', court_debt_reference: 'personal', criminal_record_reference: 'personal',
   ndsh_reference: 'income', bank_statement: 'income', zms_reference: 'income', zms_scoring: 'income', income_other_file: 'income',
-  car_photos: 'collateral', property_docs: 'collateral',
+  car_photos: 'collateral', property_docs: 'collateral', property_photos: 'collateral',
 };
 export const categoryOf = field => {
   if (FILE_CATEGORIES.some(item => item.key === field?.category)) return field.category;

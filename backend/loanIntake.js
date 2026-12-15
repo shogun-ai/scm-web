@@ -4,7 +4,7 @@ import { TERMINAL_TASK_STATUSES } from '../shared/loanTaskStatus.js';
 // Company documents: collected for organizations only (required ones block submit, the rest are optional).
 export const ORG_REQUIRED_FILE_FIELDS = ['file_org_cert', 'file_charter', 'file_finance', 'file_board_resolution'];
 export const ORG_ONLY_FILE_FIELDS = [...ORG_REQUIRED_FILE_FIELDS, 'file_license', 'file_shareholders', 'file_org_bank'];
-export const QUICK_FILE_FIELDS = ['file_id', 'file_address', 'file_social', 'file_bank', 'file_credit', 'file_car_photos', 'file_prop_map', 'file_court_debt', 'file_criminal_record', ...ORG_ONLY_FILE_FIELDS];
+export const QUICK_FILE_FIELDS = ['file_id', 'file_address', 'file_social', 'file_bank', 'file_credit', 'file_car_cert', 'file_car_photos', 'file_prop_cert', 'file_prop_photos', 'file_prop_map', 'file_cadastre', 'file_deposit_statement', 'file_court_debt', 'file_criminal_record', ...ORG_ONLY_FILE_FIELDS];
 const ORG_FILE_LABELS = { file_org_cert: 'Улсын бүртгэлийн гэрчилгээ', file_charter: 'Компанийн дүрэм', file_finance: 'Санхүүгийн тайлан', file_board_resolution: 'ТУЗ / хувьцаа эзэмшигчдийн шийдвэр' };
 export const REQUEST_STATUSES = ['pending', 'created', 'assigned', 'data_collection', 'studying', 'assessment', 'committee', 'returned', 'approved', 'rejected', 'resolved', 'closed', 'disbursed'];
 const PRODUCT_IDS = new Set(LOAN_PRODUCTS.map(item => item.id));
@@ -159,25 +159,67 @@ export function createIntakeLimiter({ max = 5, windowMs = 15 * 60 * 1000, now = 
   };
 }
 
+// Collateral items from the uploaded files (shared by the quick form and the task form). One item per certificate file, so
+// several vehicles / properties ("add another collateral") become several items; photos / cadastre drawings ride with the first.
+const COLLATERAL_FILE_GROUPS = [
+  { type: 'vehicle', certs: ['file_car_cert'], others: ['file_car_photos'] },
+  { type: 'real_estate', certs: ['file_prop_cert'], others: ['file_prop_photos', 'file_prop_map', 'file_cadastre'] },
+  { type: 'deposit', certs: [], others: ['file_deposit_statement'] },
+];
+// Stamped at creation (applicationData.aiAutomation). Older requests never run AI on their own; staff use the manual retry button.
+export const isAiAutomationEligible = loan => loan?.applicationData?.aiAutomation === true;
+
+export function collateralsFromFiles(fileDetails = []) {
+  const make = (type, files) => ({ type, files, fields: {}, valuation: {}, notes: '', auditLog: [] });
+  const out = [];
+  for (const group of COLLATERAL_FILE_GROUPS) {
+    const certs = fileDetails.filter(file => group.certs.includes(file.fieldName));
+    const others = fileDetails.filter(file => group.others.includes(file.fieldName));
+    if (certs.length > 1) certs.forEach((cert, index) => out.push(make(group.type, index === 0 ? [cert, ...others] : [cert])));
+    else if (certs.length + others.length) out.push(make(group.type, [...certs, ...others]));
+  }
+  return out;
+}
+
 export function quickApplicationData(payload, fileDetails) {
   const person = { firstName: payload.firstname, lastName: payload.lastname, phone: payload.phone, email: payload.email };
-  const collaterals = [];
-  for (const [type, fieldName] of [['vehicle', 'file_car_photos'], ['real_estate', 'file_prop_map']]) {
-    const files = fileDetails.filter(file => file.fieldName === fieldName);
-    if (files.length) collaterals.push({ type, files, fields: {}, valuation: {}, notes: '', auditLog: [] });
-  }
+  const collaterals = collateralsFromFiles(fileDetails);
   return { borrowerType: payload.userType, borrower: person, org: { orgName: payload.orgName, contactName: payload.contactName, contactPhone: payload.contactPhone, email: payload.email }, loanRequest: { product: payload.selectedProduct, amount: String(payload.amount), term: String(payload.term), purpose: payload.purpose, repaymentSource: payload.repaymentSource, collateralType: payload.collateralType }, collaterals, guarantors: [], otherLoans: [], creditBureau: {}, incomeResearch: { bankStatementAnalyses: [], socialInsuranceAnalysis: null }, consents: { dataProcessing: true, acceptedAt: new Date() }, intake: { version: 'quick-v1', documentsOptional: true } };
 }
 
-export function isAllowedLoanRemoteUrl(value) {
+export function isAllowedLoanRemoteUrl(value, cloudName = process.env.CLOUDINARY_CLOUD_NAME) {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com' && !url.username && !url.password && url.port === '';
+    if (url.protocol !== 'https:' || url.username || url.password || url.port !== '') return false;
+    if (url.hostname === 'res.cloudinary.com') return true;
+    // Server-signed private download URLs (cloudinary.utils.private_download_url): only our own cloud's /v1_1/<cloud>/ path.
+    if (url.hostname === 'api.cloudinary.com' && cloudName && /^[A-Za-z0-9_-]{1,64}$/.test(cloudName)) return url.pathname.startsWith(`/v1_1/${cloudName}/`) && !url.pathname.includes('..');
+    return false;
   } catch { return false; }
 }
 
 export function automationWriteQuery(id, snapshot) {
   return { _id: id, ...(snapshot ? { applicationData: structuredClone(snapshot) } : {}) };
+}
+
+// Targeted $set paths for an AI run: only the (sub)keys the run actually changed, so edits staff saved meanwhile on other keys survive.
+export function automationSetPaths(base, next) {
+  const out = {};
+  const same = (left, right) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
+  const plain = value => value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date);
+  const safeKey = key => key && !key.includes('.') && !key.startsWith('$');
+  for (const key of Object.keys(next || {})) {
+    if (!safeKey(key) || same(base?.[key], next[key])) continue;
+    const before = base?.[key]; const after = next[key];
+    if (plain(before) && plain(after)) {
+      for (const sub of Object.keys(after)) {
+        if (same(before[sub], after[sub])) continue;
+        if (safeKey(sub)) out[`applicationData.${key}.${sub}`] = after[sub];
+        else { out[`applicationData.${key}`] = after; break; }
+      }
+    } else out[`applicationData.${key}`] = after;
+  }
+  return out;
 }
 
 export function assertLinkedResearchAccess(user, loan, write = false) {
@@ -265,8 +307,17 @@ export function registerLoanIntakeRoutes({ app, multer, cloudinary, LoanRequest,
         const loan = await LoanRequest.findOneAndUpdate(updateQuery, { $push: { fileDetails: { $each: persisted }, fileNames: { $each: persisted.map(file => file.fileUrl) } }, $inc: { workflowRevision: 1 } }, { new: true });
         if (!loan) throw new IntakeError('Хүсэлт олдсонгүй.', 404);
         saved = true;
-        // D6: task-form requests skip AI automation unless explicitly enabled (manual retry still works).
-        if (loan.formVersion !== 'task-v1' || process.env.LOAN_TASKS_AI_AUTOMATION === 'true') automate(loan._id);
+        // D6 (revised): task-form requests run AI automation too unless LOAN_TASKS_AI_AUTOMATION='false' (manual retry always works).
+        if (loan.formVersion !== 'task-v1') automate(loan._id);
+        else if (isAiAutomationEligible(loan) && process.env.LOAN_TASKS_AI_AUTOMATION !== 'false') {
+          // Task-form request: only requests stamped eligible at creation, never while a run is pending/running, and only the uploaded field groups.
+          const queued = await LoanRequest.findOneAndUpdate(
+            { _id: loan._id, 'applicationData.autoIntake.status': { $nin: ['pending', 'running'] } },
+            { $set: { 'applicationData.autoIntake.status': 'pending', 'applicationData.autoIntake.note': 'Шинэ баримтыг уншихаар дараалалд орууллаа.' } },
+            { new: true, projection: '_id' },
+          );
+          if (queued) automate(loan._id, { onlyFields: persisted.map(file => file.fieldName).filter(Boolean) });
+        }
         res.json(stripTaskSecrets(loan));
       } catch (error) {
         if (!saved) await Promise.allSettled(persisted.map(file => cloudinary.uploader.destroy(file.publicId, { resource_type: 'raw', type: 'authenticated' })));

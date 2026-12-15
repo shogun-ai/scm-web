@@ -12,7 +12,7 @@ import {
 import {
   TASK_STATUSES, TERMINAL_TASK_STATUSES, deriveTaskState, taskStatusFilter, allowedTaskActions, validateTaskAction, TaskActionError, DOC_REQUEST_ONLY_MESSAGE,
 } from '../shared/loanTaskStatus.js';
-import { IntakeError, createIntakeLimiter, isRequestManager, isRequestStaff, rejectOversizedBody, taskLockBlocks } from './loanIntake.js';
+import { IntakeError, collateralsFromFiles, createIntakeLimiter, isRequestManager, isRequestStaff, rejectOversizedBody, taskLockBlocks } from './loanIntake.js';
 import * as emails from './loanTaskEmails.js';
 import { isValidEmailAddress } from './mailer.js';
 import { resolvePermissions } from '../shared/permissions.js';
@@ -360,16 +360,13 @@ export function toTaskDetail(loan, user, { now = new Date(), assigneeNotifyEmail
 }
 
 function taskApplicationData(mirror, value, fileDetails, { productKey, subProductId, at }) {
-  const collaterals = [];
-  for (const [type, fieldNames] of [['vehicle', ['file_car_photos', 'file_car_cert']], ['real_estate', ['file_prop_map', 'file_prop_cert', 'file_cadastre']]]) {
-    const files = fileDetails.filter(file => fieldNames.includes(file.fieldName));
-    if (files.length) collaterals.push({ type, files, fields: {}, valuation: {}, notes: '', auditLog: [] });
-  }
+  const collaterals = collateralsFromFiles(fileDetails);
   // D11: collateral_types (multiselect) feeds the legacy single collateralType when collateral_type is absent.
   const collateralTypes = Array.isArray(value.collateral_types) ? value.collateral_types : [];
   const collateralType = value.collateral_type || ['real_estate', 'vehicle'].find(type => collateralTypes.includes(type)) || 'none';
   return {
     borrowerType: mirror.userType,
+    aiAutomation: true, // created after AI automation became the default: uploads may trigger a (guarded) run
     borrower: {
       firstName: mirror.firstname || '', lastName: mirror.lastname || '', phone: mirror.phone || '', email: mirror.email || '',
       ...(value.register_number ? { regNo: value.register_number } : {}),
@@ -796,7 +793,8 @@ export function registerLoanTaskRoutes({
         if (answers.value.email) deliver(loan._id, async () => ({ to: answers.value.email, reference, ...emails.applicantAcknowledgement({ ...context, companyPhone: await companyPhone() }) }));
         if (assignee) deliver(loan._id, async () => ({ to: await staffEmail(assignee.userId), reference, ...emails.staffAssignment({ ...context, adminUrl: adminUrl() }) }));
         else notifyUnassigned(loan._id, context);
-        if (env.LOAN_TASKS_AI_AUTOMATION === 'true' && typeof automate === 'function') automate(loan._id);
+        // AI document reading (ID card, address, certificates, bureau reports...) runs for task-form requests too; LOAN_TASKS_AI_AUTOMATION='false' opts out.
+        if (env.LOAN_TASKS_AI_AUTOMATION !== 'false' && typeof automate === 'function') automate(loan._id);
       } catch (error) {
         if (!saved) await destroyAll(persisted);
         if (!res.headersSent) fail(res, error);

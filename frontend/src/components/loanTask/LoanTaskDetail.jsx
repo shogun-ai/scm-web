@@ -8,6 +8,7 @@ import ChannelBadge from './ChannelBadge';
 import LoanTaskTimeline from './LoanTaskTimeline';
 import { PrefillDialog, QuestionnaireDialog, QuestionnaireSection } from './questionnaire/QuestionnaireStaff';
 import QuestionnaireReview from './questionnaire/QuestionnaireReview';
+import ReturnDialog from './questionnaire/QuestionnaireReturn';
 import { useQuestionnaires } from './questionnaire/useQuestionnaires';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
 import SideDrawer from '../admin/ui/SideDrawer';
@@ -60,6 +61,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const [fileError, setFileError] = useState('');
   const questionnaires = useQuestionnaires(apiUrl, id);
   const [questionnaireOpen, setQuestionnaireOpen] = useState(false);
+  const [reissueOpen, setReissueOpen] = useState(false);
   const [prefillOpen, setPrefillOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   // Татгалзах шалтгааны загвар: төлөв 'rejected' сонгогдоход нэг удаа ачаална; алдаа гарвал chip нуугдана.
@@ -221,8 +223,11 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
   const qState = qSummary?.state || 'none';
   const qReceived = qState === 'submitted' || qState === 'confirmed';
   const qItem = qReceived ? (questionnaires.info?.items || []).find(entry => entry.id === qSummary.id) : null;
+  const qReturnedItem = qState === 'returned' ? (questionnaires.info?.items || []).find(entry => entry.id === qSummary.id) : null;
   const qHint = qState === 'sent' ? 'Илгээсэн · хүлээгдэж буй' : qState === 'expired' ? 'Илгээсэн · хугацаа дууссан' : '';
-  const questionnaireButton = qReceived
+  const questionnaireButton = qReturnedItem
+    ? <button type="button" data-testid="questionnaire-action" data-state="returned" disabled={!qReturnedItem.can?.return} className={`${BTN_LIGHT} !border-amber-400/60 !bg-amber-500/20 !text-amber-100`} onClick={() => setReissueOpen(true)}><ClipboardList size={16} aria-hidden="true" />Буцаагдсан – бөглөж байна{qReturnedItem.round > 1 && <span className="text-[11px] font-normal opacity-80">· {qReturnedItem.round}-р илгээлт</span>}</button>
+    : qReceived
     ? <button type="button" data-testid="questionnaire-action" data-state={qState} disabled={!qItem} className={`${BTN_LIGHT} !border-emerald-400/60 !bg-emerald-500/20 !text-emerald-100`} onClick={() => setReviewOpen(true)}><CheckCircle2 size={16} aria-hidden="true" />{qState === 'confirmed' ? 'Анкет баталгаажсан ✓' : 'Анкет ирсэн'}</button>
     : (questionnaires.info?.allowed?.create || qHint) ? <button type="button" data-testid="questionnaire-action" data-state={qState} disabled={!questionnaires.info?.allowed?.create} className={`${BTN_LIGHT} !border-rose-400/60 !bg-rose-500/20 !text-rose-100`} onClick={() => setQuestionnaireOpen(true)}><ClipboardList size={16} aria-hidden="true" />Дэлгэрэнгүй анкет авах{qHint && <span className="text-[11px] font-normal opacity-80">· {qHint}</span>}</button> : null;
   const barButton = (name, label, icon) => <button type="button" aria-expanded={panel === name} aria-controls={`panel-${name}`} onClick={() => togglePanel(name)} className={`${BTN_LIGHT} `}>{icon}{label}</button>;
@@ -318,6 +323,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
       </>}
 
     {reviewOpen && qItem && <QuestionnaireReview apiUrl={apiUrl} id={id} item={qItem} onStale={questionnaires.reload} request={{ reference: detail?.applicationReference, productName: detail?.productName }} onClose={() => { setReviewOpen(false); questionnaires.reload(); load(); }} onChanged={() => { questionnaires.reload(); onChanged?.(); }} />}
+    {reissueOpen && qReturnedItem && <ReturnDialog apiUrl={apiUrl} id={id} item={qReturnedItem} onStale={questionnaires.reload} onDone={() => { questionnaires.reload(); onChanged?.(); }} onClose={() => { setReissueOpen(false); questionnaires.reload(); load(); }} />}
     {prefillOpen && <PrefillDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => setPrefillOpen(false)} onSend={() => { setPrefillOpen(false); setQuestionnaireOpen(true); }} />}
     {questionnaireOpen && <QuestionnaireDialog apiUrl={apiUrl} id={id} info={questionnaires.info} onClose={() => { setQuestionnaireOpen(false); questionnaires.reload(); load(); }} onCreated={() => { questionnaires.reload(); onChanged?.(); }} />}
 

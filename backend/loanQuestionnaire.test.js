@@ -4,8 +4,11 @@ import mongoose from 'mongoose';
 import { financialsFromAnalysis, questionnaireSummary, questionnaireStatus, registerLoanQuestionnaireRoutes, buildPrefill, applyLoanQuestionnaireSchema, borrowerTypeOf, normalizeGender, genderFromRegister, isQuestionnairePublicRequest } from './loanQuestionnaire.js';
 import { hashToken, sanitizeLegacyLoanWrite, toTaskListItem } from './loanTasks.js';
 import { stripTaskSecrets } from './loanIntake.js';
-import { validateQuestionnaire, computeTotals, getQuestionnaireForm, questionnaireFields, displayScalar, defaultTableRows, shareholderPercentTotal, getField } from '../shared/loanQuestionnaireSchema.js';
+import { ibanCheckDigits, ibanChecksumValid, isFieldVisible, migrateLegacyAnswers, missingFields, validateQuestionnaire, computeTotals, getQuestionnaireForm, questionnaireFields, displayScalar, defaultTableRows, shareholderPercentTotal, getField } from '../shared/loanQuestionnaireSchema.js';
 
+const IBAN = `MN${ibanCheckDigits('1234567890123456')}1234567890123456`;
+// Fields that are required on submit since the bank / residence rework (bank, IBAN account, chosen residence).
+const withRequired = (answers = {}) => ({ bankName: 'khan', accountNumber: IBAN, residenceChoice: 'other', residenceAddress: 'УБ, СБД, 1-р хороо', ...answers });
 const NOW = new Date('2026-12-14T03:00:00Z');
 const DAY = 86400000;
 const LOAN_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
@@ -122,7 +125,7 @@ function harness({ env = { LOAN_TASKS_ENABLED: 'true', QUESTIONNAIRE_BASE_URL: '
     assert.ok(handlers, `route ${method}:${path}`);
     const request = { user: officer, params: {}, query: {}, ip: `ip-${Math.random()}`, body: {}, ...req };
     // Review calls carry the current revision unless a test sets noRev / its own expectedRevision.
-    if (/\/questionnaire\/:qid\/(answers|confirm|unlock)$/.test(path) && !req.noRev && request.body && request.body.expectedRevision === undefined) {
+    if (/\/questionnaire\/:qid\/(answers|confirm|unlock|return)$/.test(path) && !req.noRev && request.body && request.body.expectedRevision === undefined) {
       const entry = (store[0]?.loanQuestionnaires || []).find(item => String(item._id) === request.params.qid);
       request.body = { ...request.body, expectedRevision: Number(entry?.rev) || 0 };
     }
@@ -179,11 +182,11 @@ test('schema: both forms are declarative and computed totals are server-side', (
 });
 
 test('schema: validation of types, enums, lengths, row caps and required fields', () => {
-  const base = { firstName: 'Болд', regNo: 'уб 90050112', phone: '99001234' };
+  const base = { firstName: 'Болд', regNo: 'уб 90050112', phone: '99001234', ...withRequired() };
   let result = validateQuestionnaire('individual', base, { final: true, confirmed: true });
   assert.equal(result.ok, true, JSON.stringify(result.errors)); assert.equal(result.value.regNo, 'УБ90050112'); assert.equal(result.value.currency, 'MNT');
   result = validateQuestionnaire('individual', {}, { final: true });
-  assert.deepEqual(Object.keys(result.errors).sort(), ['confirmed', 'firstName', 'phone', 'regNo']);
+  assert.deepEqual(Object.keys(result.errors).sort(), ['accountNumber', 'bankName', 'confirmed', 'firstName', 'phone', 'regNo', 'residenceChoice']);
   assert.equal(validateQuestionnaire('individual', {}, { final: false }).ok, true, 'draft needs nothing');
   assert.ok(validateQuestionnaire('individual', { ...base, gender: 'x' }).errors.gender);
   assert.ok(validateQuestionnaire('individual', { ...base, email: 'nope' }).errors.email);
@@ -194,14 +197,13 @@ test('schema: validation of types, enums, lengths, row caps and required fields'
   assert.ok(validateQuestionnaire('individual', { ...base, repaymentDay: '25' }).errors.repaymentDay);
   assert.ok(validateQuestionnaire('individual', { ...base, repaymentSources: ['salary', 'hack'] }).errors.repaymentSources);
   assert.ok(validateQuestionnaire('individual', { ...base, purpose: 'x'.repeat(1001) }).errors.purpose);
-  assert.ok(validateQuestionnaire('individual', { ...base, housing: { type: 'castle' } }).errors.housing);
   assert.ok(validateQuestionnaire('individual', { ...base, workHistory: Array.from({ length: 9 }, () => ({ organization: 'A' })) }).errors.workHistory);
   assert.ok(validateQuestionnaire('individual', { ...base, contactPersons: Array.from({ length: 4 }, () => ({ name: 'A' })) }).errors.contactPersons);
-  assert.ok(validateQuestionnaire('individual', { ...base, workHistory: [{ organization: 'A', salary: 'lots' }] }).errors['workHistory.0.salary']);
+  assert.deepEqual(validateQuestionnaire('individual', { ...base, workHistory: [{ organization: 'A', salary: 'lots' }] }).value.workHistory, [{ organization: 'A' }], 'previous-job salary column is gone');
   assert.ok(validateQuestionnaire('individual', { ...base, workHistory: 'x' }).errors.workHistory);
   const polluted = validateQuestionnaire('individual', JSON.parse('{"firstName":"A","__proto__":{"x":1},"constructor":{"y":1},"unknown":"z","workHistory":[{"organization":"B","evil":"1","auto":true}]}'));
   assert.deepEqual(polluted.value.workHistory, [{ organization: 'B' }], 'client auto flag dropped'); assert.equal(polluted.value.unknown, undefined); assert.equal(({}).x, undefined);
-  assert.equal(validateQuestionnaire('organization', { legalName: 'Эрдэнэ ХХК', orgRegNo: '1234567', phone: '99001234' }, { final: true, confirmed: true }).ok, true);
+  assert.equal(validateQuestionnaire('organization', { legalName: 'Эрдэнэ ХХК', orgRegNo: '1234567', phone: '99001234', ...withRequired() }, { final: true, confirmed: true }).ok, true);
   assert.ok(validateQuestionnaire('organization', { foundedDate: '2020-13-40' }).errors.foundedDate);
   assert.ok(validateQuestionnaire('individual', { ...base, notes: 'x'.repeat(2001) }).errors.notes);
   // total size cap
@@ -214,16 +216,17 @@ test('prefill: maps request fields, ID/address, НДШ, ЗМС and collateral so
   const { answers, prefilledKeys } = buildPrefill(fullLoan(), 'individual');
   assert.equal(answers.lastName, 'Бат'); assert.equal(answers.firstName, 'Болд'); assert.equal(answers.regNo, 'УБ90050112');
   assert.equal(answers.gender, 'male'); assert.equal(answers.phone, '99001234'); assert.equal(answers.email, 'bold@example.mn');
-  assert.equal(answers.address, 'Улаанбаатар, СБД, 1-р хороо, 12-5');
+  assert.equal(answers.address, undefined, 'single address field replaced by three sources + residence choice');
+  assert.deepEqual(answers.addressSources, { application: 'Улаанбаатар, СБД, 1-р хороо, 12-5' });
   assert.equal(answers.loanType, 'Хэрэглээний зээл'); assert.equal(answers.amount, 5000000); assert.equal(answers.termMonths, 12); assert.equal(answers.purpose, 'Орон сууцны засвар');
   assert.equal(answers.incomeBorrower, 2400000); assert.equal(answers.expenseLoanPayment, 660000); assert.equal(answers.incomeHousehold, 2400000);
-  assert.equal(answers.workHistory[0].organization, 'Номин ХХК'); assert.equal(answers.workHistory[0].salary, 2400000); assert.equal(answers.workHistory[0].period, '2022-06 – 2026-11 (54 сар)');
-  assert.equal(answers.workHistory[1].salary, 1500000);
-  assert.equal(answers.loanHistory.length, 2, 'deposit-secured loan excluded');
-  assert.deepEqual(answers.loanHistory.map(row => row.institution), ['Хаан банк', 'Голомт']);
-  assert.equal(answers.loanHistory[0].term, '24 сар'); assert.equal(answers.loanHistory[0].payment, 250000);
-  assert.match(answers.assets[0].name, /Toyota Prius/);
-  assert.ok(['lastName', 'regNo', 'workHistory', 'loanHistory', 'assets', 'incomeBorrower'].every(key => prefilledKeys.includes(key)));
+  assert.equal(answers.workHistory[0].organization, 'Номин ХХК'); assert.equal(answers.workHistory[0].salary, undefined); assert.equal(answers.workHistory[0].period, '2022-06 – 2026-11 (54 сар)');
+  assert.equal(answers.loanHistory.length, 3, 'every active bureau loan is listed (deposit-secured included)');
+  assert.deepEqual(answers.loanHistory.map(row => row.institution), ['Төрийн банк', 'Хаан банк', 'Голомт']);
+  const khan = answers.loanHistory.find(row => row.institution === 'Хаан банк');
+  assert.equal(khan.term, '24 сар'); assert.equal(khan.payment, 250000); assert.equal(khan.collateral, undefined, 'no collateral column');
+  assert.equal(answers.collaterals[0].type, 'vehicle'); assert.equal(answers.collaterals[0].make, 'Toyota'); assert.equal(answers.collaterals[0].plateNumber, '1234УБА'); assert.equal(answers.assets, undefined);
+  assert.ok(['lastName', 'regNo', 'workHistory', 'loanHistory', 'collaterals', 'incomeBorrower', 'addressSources'].every(key => prefilledKeys.includes(key)));
   assert.equal(prefilledKeys.includes('currency'), false); assert.equal(prefilledKeys.includes('clanName'), false);
   // sparse sources leave fields empty
   const bare = buildPrefill({ _id: LOAN_ID, firstname: 'А' }, 'individual');
@@ -336,7 +339,7 @@ test('public GET returns only questionnaire data; invalid, expired and rejected 
   const token = await openLink(h);
   let response = await h.invoke('get', PUB, { user: undefined, params: { token } });
   assert.equal(response.code, 200); assert.equal(response.headers['Cache-Control'], 'no-store');
-  assert.deepEqual(Object.keys(response.data).sort(), ['answers', 'draftSavedAt', 'expiresAt', 'formLabel', 'formType', 'prefilledKeys', 'productName', 'requestNo', 'status']);
+  assert.deepEqual(Object.keys(response.data).sort(), ['answers', 'draftSavedAt', 'expiresAt', 'formLabel', 'formType', 'prefilledKeys', 'productName', 'requestNo', 'round', 'status']);
   assert.equal(response.data.status, 'open'); assert.equal(response.data.requestNo, 'SCM-2026-AAAAAA'); assert.equal(response.data.productName, 'Хэрэглээний зээл'); assert.equal(response.data.answers.firstName, 'Болд');
   const text = JSON.stringify(response.data);
   for (const secret of ['tokenHash', 'Сараа', 'assignee', 'createdBy', OFFICER_ID]) assert.equal(text.includes(secret), false, secret);
@@ -353,7 +356,7 @@ test('submit: validates, consumes the link, records history, notifies staff only
   const h = harness({ loans: [fullLoan()], users: [{ ...officer, email: 'saraa@scm.mn', isActive: true }] });
   const token = await openLink(h);
   await h.flush();
-  const answers = { ...buildPrefill(fullLoan(), 'individual').answers, familySize: '4', housing: { type: 'own' }, contactPersons: [{ name: 'А', phone: '99112233' }] };
+  const answers = { ...withRequired(buildPrefill(fullLoan(), 'individual').answers), familySize: '4', housing: { type: 'own' }, contactPersons: [{ name: 'А', phone: '99112233' }] };
   // validation failures never consume the link
   let response = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers, confirmed: false } });
   assert.equal(response.code, 400); assert.ok(response.data.errors.confirmed);
@@ -396,7 +399,7 @@ test('submit: validates, consumes the link, records history, notifies staff only
 test('submit does not email when mail is disabled and a concurrent second submit loses', async () => {
   const h = harness({ loans: [fullLoan()], mailEnabled: false });
   const token = await openLink(h);
-  const answers = buildPrefill(fullLoan(), 'individual').answers;
+  const answers = withRequired(buildPrefill(fullLoan(), 'individual').answers);
   const [a, b] = await Promise.all([
     h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers, confirmed: true } }),
     h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers, confirmed: true } }),
@@ -446,7 +449,7 @@ test('schema addition is additive and tokens/answers never leak through legacy s
 test('M1: creating a new link only pushes + revokes; a concurrent submit is never lost', async () => {
   const h = harness({ loans: [fullLoan()] });
   const tokenA = await openLink(h);
-  const answers = buildPrefill(fullLoan(), 'individual').answers;
+  const answers = withRequired(buildPrefill(fullLoan(), 'individual').answers);
   // The applicant submits link A right after staff read the document but before staff's write lands.
   h.hooks.beforeUpdate = async () => {
     const res = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token: tokenA }, body: { answers, confirmed: true } });
@@ -520,7 +523,7 @@ test('scoring: score + file prefill the system group for both forms; absent when
   assert.equal(answers.scoringDate, '2026-12-01'); assert.equal(answers.scoringReportType, 'Скорингийн тайлан');
   for (const key of ['scoringProvider', 'scoringScore', 'scoringDate', 'scoringReportType']) assert.ok(prefilledKeys.includes(key));
   assert.equal(buildPrefill({ ...scored, userType: 'organization' }, 'organization').answers.scoringScore, 742);
-  assert.equal(buildPrefill({ ...fullLoan(), fileDetails: [] }, 'individual').answers.loanHistory.length, 2, 'loan history prefill unchanged');
+  assert.equal(buildPrefill({ ...fullLoan(), fileDetails: [] }, 'individual').answers.loanHistory.length, 3, 'loan history prefill: all active loans');
   // score from the AI reference without any scoring file: provider = bureau name
   const scoreOnly = buildPrefill(withBureau({ creditBureauScore: 650, bureauName: 'Equifax' }), 'individual').answers;
   assert.equal(scoreOnly.scoringProvider, 'Equifax'); assert.equal(scoreOnly.scoringScore, 650);
@@ -548,7 +551,7 @@ test('scoring: read-only enforcement on draft/submit and internal fields never r
   assert.equal(pub.data.answers.scoringScore, 742); assert.ok(pub.data.prefilledKeys.includes('scoringScore'));
   const text = JSON.stringify(pub.data);
   for (const hidden of ['finalRating', 'САЙН', 'analysis', 'INTERNAL', 'creditBureauScore', 'estimatedMonthlyPayment', 'primaryLoans', 'Сараа']) assert.equal(text.includes(hidden), false, hidden);
-  const forged = { ...pub.data.answers, scoringScore: 999, scoringProvider: 'Хуурамч', scoringDate: '2000-01-01', scoringReportType: 'x' };
+  const forged = { ...withRequired(pub.data.answers), scoringScore: 999, scoringProvider: 'Хуурамч', scoringDate: '2000-01-01', scoringReportType: 'x' };
   assert.equal((await h.invoke('post', `${PUB}/draft`, { user: undefined, params: { token }, body: { answers: forged } })).code, 200);
   const afterDraft = h.store[0].loanQuestionnaires[0].answers;
   assert.equal(afterDraft.scoringScore, 742); assert.equal(afterDraft.scoringProvider, 'ЗМС скоринг (SainScore)'); assert.equal(afterDraft.scoringDate, '2026-12-01');
@@ -591,9 +594,9 @@ const orgLoan = (extra = {}) => ({
 test('individual form: current workplace block, work table has position/address/phone, contacts default to 3 rows', () => {
   const form = getQuestionnaireForm('individual');
   assert.deepEqual(form.sections.find(section => section.id === 'currentWork').fields.map(field => field.key), ['currentEmployer', 'currentPosition', 'currentWorkAddress', 'currentWorkPhone', 'currentWorkSince']);
-  assert.deepEqual(getField('individual', 'workHistory').columns.map(column => column.key), ['organization', 'position', 'period', 'salary', 'address', 'phone']);
+  assert.deepEqual(getField('individual', 'workHistory').columns.map(column => column.key), ['organization', 'position', 'period', 'address', 'phone']);
   assert.equal(defaultTableRows(getField('individual', 'contactPersons')), 3);
-  for (const key of ['familyMembers', 'workHistory', 'educationHistory', 'loanHistory', 'assets', 'currentBusiness']) assert.equal(defaultTableRows(getField('individual', key)), 1, key);
+  for (const key of ['familyMembers', 'workHistory', 'educationHistory', 'loanHistory', 'collaterals', 'currentBusiness']) assert.equal(defaultTableRows(getField('individual', key)), 1, key);
   assert.equal(defaultTableRows(getField('organization', 'financials')), 2);
   assert.equal(defaultTableRows(getField('individual', 'firstName')), 0);
   // empty default rows are dropped by the server, a filled one is kept
@@ -610,8 +613,8 @@ test('individual form: current workplace block, work table has position/address/
 
 test('organization form: every required section exists, negative equity/profit allowed, shareholder percent helper', () => {
   const ids = getQuestionnaireForm('organization').sections.map(section => section.id);
-  for (const id of ['company', 'activity', 'shareholders', 'board', 'owner', 'director', 'accountant', 'financials', 'finance', 'loanHistory', 'assets', 'boardApproval', 'scoring', 'notes']) assert.ok(ids.includes(id), id);
-  const ok = validateQuestionnaire('organization', { legalName: 'А ХХК', orgRegNo: '1234567', phone: '99112233', financials: [{ period: '2025', equity: -500000, netProfit: -100 }, { totalAssets: 10 }] }, { final: true, confirmed: true });
+  for (const id of ['company', 'activity', 'shareholders', 'board', 'owner', 'director', 'accountant', 'financials', 'finance', 'loanHistory', 'collateral', 'boardApproval', 'scoring', 'notes']) assert.ok(ids.includes(id), id);
+  const ok = validateQuestionnaire('organization', { legalName: 'А ХХК', orgRegNo: '1234567', phone: '99112233', ...withRequired(), financials: [{ period: '2025', equity: -500000, netProfit: -100 }, { totalAssets: 10 }] }, { final: true, confirmed: true });
   assert.equal(ok.ok, true, JSON.stringify(ok.errors)); assert.equal(ok.value.financials[0].equity, -500000);
   assert.equal(validateQuestionnaire('organization', { legalName: 'А', financials: [{ totalAssets: -1 }] }).ok, false, 'assets stay non-negative');
   assert.equal(validateQuestionnaire('organization', { legalName: 'А', financials: [{}, {}, {}] }).ok, false, 'max 2 periods');
@@ -699,7 +702,7 @@ const submitted = async (loans = [scoredLoan()], options = {}) => {
   const h = harness({ loans, ...options });
   const token = await openLink(h);
   const pub = await h.invoke('get', PUB, { user: undefined, params: { token } });
-  const send = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers: pub.data.answers, confirmed: true } });
+  const send = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers: withRequired(pub.data.answers), confirmed: true } });
   assert.equal(send.code, 200, JSON.stringify(send.data));
   const list = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
   return { h, token, qid: list.data.items[0].id, list };
@@ -863,4 +866,160 @@ test('audit log failure after a saved change does not 500; edit/print logs are c
   const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...answers, notes: 'z' } } });
   assert.equal(edit.code, 200);
   assert.equal(h.store[0].loanQuestionnaires[0].editLog.length, 200); assert.equal(h.store[0].loanQuestionnaires[0].editLog.at(-1).keys.includes('notes'), true);
+});
+
+// ---------- return to applicant (item O) ----------
+const RET = `${REVIEW}/return`;
+const NOTE = 'Банкны дансны дугаарыг шалгана уу.';
+const returnIt = (h, qid, body = {}, extra = {}) => h.invoke('post', RET, { params: { id: LOAN_ID, qid }, body: { note: NOTE, keys: ['accountNumber'], ...body }, ...extra });
+const submitAgain = async (h, token, patch = {}) => {
+  const pub = await h.invoke('get', PUB, { user: undefined, params: { token } });
+  assert.equal(pub.code, 200, JSON.stringify(pub.data));
+  const send = await h.invoke('post', `${PUB}/submit`, { user: undefined, params: { token }, body: { answers: withRequired({ ...pub.data.answers, ...patch }), confirmed: true } });
+  return { pub, send };
+};
+
+test('return: submitted -> returned -> submitted keeps every submission, round numbers, history and a fresh link', async () => {
+  const { h, token: oldToken, qid } = await submitted();
+  await h.flush();
+  const firstAnswers = structuredClone(h.store[0].loanQuestionnaires[0].answers);
+  // staff edits stay apart from the applicant's submission
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...firstAnswers, notes: 'Ажилтны засвар' } } });
+  assert.equal(edit.code, 200);
+  const response = await returnIt(h, qid);
+  assert.equal(response.code, 200, JSON.stringify(response.data));
+  assert.equal(response.data.questionnaire.status, 'returned'); assert.equal(response.data.summary.state, 'returned');
+  assert.match(response.data.url, /^https:\/\/www\.scm\.mn\/anket\//); assert.ok(new Date(response.data.expiresAt) > NOW);
+  assert.equal(response.data.email.result, 'queued');
+  const entry = h.store[0].loanQuestionnaires[0];
+  assert.equal(entry.submittedAt, null); assert.equal(entry.returnNote, NOTE); assert.deepEqual(entry.returnKeys, ['accountNumber']);
+  assert.equal(entry.answers.notes, undefined, 'form base is the applicant last submission, not staff edits');
+  assert.equal(entry.returnLog[0].staffAnswers.notes, 'Ажилтны засвар', 'staff edits kept separately');
+  assert.equal(entry.submissions.length, 1);
+  const history = h.store[0].taskHistory.at(-1);
+  assert.equal(history.type, 'questionnaire_returned'); assert.ok(history.note.includes('Анкет'));
+  assert.equal(h.store[0].status, 'studying'); assert.equal(h.store[0].taskStatus, 'in_review');
+  await h.flush();
+  const mail = h.calls.sent.find(message => message.template === 'applicant_questionnaire_returned');
+  assert.equal(mail.to, 'bold@example.mn'); assert.ok(mail.text.includes(NOTE)); assert.ok(mail.text.includes(response.data.url));
+  // old link is dead, new one works and shows the notice with highlighted keys
+  assert.equal((await h.invoke('get', PUB, { user: undefined, params: { token: oldToken } })).code, 404);
+  const newToken = response.data.url.split('/anket/')[1];
+  const pub = await h.invoke('get', PUB, { user: undefined, params: { token: newToken } });
+  assert.equal(pub.code, 200); assert.equal(pub.data.round, 2);
+  assert.equal(pub.data.returned.note, NOTE); assert.deepEqual(pub.data.returned.keys, ['accountNumber']);
+  assert.equal(pub.data.answers.firstName, firstAnswers.firstName); assert.equal(pub.data.answers.notes, undefined);
+  // resubmission
+  const { send } = await submitAgain(h, newToken, { notes: 'Харилцагчийн нэмэлт' });
+  assert.equal(send.code, 200, JSON.stringify(send.data));
+  const after = h.store[0].loanQuestionnaires[0];
+  assert.equal(after.submissions.length, 2); assert.equal(after.submissions[0].round, 1); assert.equal(after.submissions[1].round, 2);
+  assert.equal(after.submissions[0].answers.notes, undefined, 'first submission is immutable'); assert.equal(after.submissions[1].answers.notes, 'Харилцагчийн нэмэлт');
+  assert.equal(after.submittedAnswers.notes, 'Харилцагчийн нэмэлт', 'latest submission is the reference');
+  assert.match(h.store[0].taskHistory.at(-1).note, /2-р илгээлт/);
+  const staff = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal(staff.data.items[0].status, 'submitted'); assert.equal(staff.data.items[0].round, 2); assert.equal(staff.data.items[0].submissions.length, 2);
+  assert.equal(staff.data.items[0].returnLog.length, 1); assert.equal(typeof staff.data.items[0].missing.length, 'number');
+  assert.equal(staff.data.items[0].can.return, true);
+  // previous submission is viewable, unknown rounds are 404
+  const prev = await h.invoke('get', `${REVIEW}/submissions/:round`, { params: { id: LOAN_ID, qid, round: '1' } });
+  assert.equal(prev.code, 200); assert.equal(prev.data.round, 1); assert.equal(prev.data.answers.notes, undefined);
+  assert.equal((await h.invoke('get', `${REVIEW}/submissions/:round`, { params: { id: LOAN_ID, qid, round: '9' } })).code, 404);
+});
+
+test('return: validation, confirmed cannot be returned, permissions, stale revision and re-issue', async () => {
+  const { h, qid } = await submitted();
+  assert.equal((await returnIt(h, qid, { note: 'жаахан' }, {})).code === 200, true, '5+ characters is enough');
+  const again = await submitted();
+  const bad = await returnIt(again.h, again.qid, { note: 'abc' });
+  assert.equal(bad.code, 400); assert.ok(bad.data.errors.note);
+  assert.equal((await returnIt(again.h, again.qid, { note: '   ' })).code, 400);
+  assert.equal((await returnIt(again.h, again.qid, { keys: ['nope'] })).code, 400);
+  assert.equal((await returnIt(again.h, again.qid, { keys: 'accountNumber' })).code, 400);
+  assert.equal((await returnIt(again.h, again.qid, { evil: 1 })).code, 400);
+  assert.equal(again.h.store[0].loanQuestionnaires[0].returnedAt, undefined, 'rejected requests change nothing');
+  assert.equal((await returnIt(again.h, again.qid, {}, { user: otherOfficer })).code, 404, 'unassigned officer cannot see it');
+  // stale revision
+  assert.equal((await returnIt(again.h, again.qid, { expectedRevision: 99 })).code, 409);
+  assert.equal((await returnIt(again.h, again.qid, { expectedRevision: 99 })).data.code, 'STALE');
+  assert.equal((await again.h.invoke('post', RET, { params: { id: LOAN_ID, qid: again.qid }, body: { note: NOTE }, noRev: true })).code, 400, 'revision is required');
+  // confirmed cannot be returned until a manager unlocks it
+  const confirm = await again.h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid: again.qid } });
+  assert.equal(confirm.code, 200);
+  assert.equal((await returnIt(again.h, again.qid)).code, 409);
+  assert.equal(again.h.store[0].loanQuestionnaires[0].returnedAt, undefined);
+  assert.equal((await again.h.invoke('post', `${REVIEW}/unlock`, { user: manager, params: { id: LOAN_ID, qid: again.qid } })).code, 200);
+  assert.equal((await returnIt(again.h, again.qid)).code, 200, 'allowed again once unlocked');
+  // re-issue: a returned questionnaire gets a fresh link and the previous returned link stops working
+  const first = again.h.store[0].loanQuestionnaires[0].tokenHash;
+  const reissue = await returnIt(again.h, again.qid, { note: 'Дахин шалгана уу.' });
+  assert.equal(reissue.code, 200, JSON.stringify(reissue.data));
+  assert.notEqual(again.h.store[0].loanQuestionnaires[0].tokenHash, first);
+  assert.equal(again.h.store[0].loanQuestionnaires[0].returnLog.length, 2);
+  assert.equal(again.h.store[0].loanQuestionnaires[0].submissions.length, 1, 're-issuing is not a submission');
+  // a sent (never submitted) questionnaire cannot be returned
+  const sent = harness({ loans: [fullLoan()] });
+  await openLink(sent);
+  const list = await sent.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal((await returnIt(sent, list.data.items[0].id)).code, 409);
+});
+
+test('return: no email when mail is off, expired returned link keeps its state, summary and list show returned', async () => {
+  const { h, qid } = await submitted([scoredLoan()], { mailEnabled: false });
+  const response = await returnIt(h, qid);
+  assert.equal(response.code, 200); assert.equal(response.data.email.result, 'skipped');
+  await h.flush();
+  assert.equal(h.calls.sent.some(message => message.template === 'applicant_questionnaire_returned'), false);
+  const staff = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal(staff.data.summary.state, 'returned'); assert.equal(staff.data.items[0].returned.note, NOTE);
+  assert.equal(JSON.stringify(staff.data).includes('tokenHash'), false);
+  h.setNow(new Date(NOW.getTime() + 4 * DAY));
+  const expired = await h.invoke('get', STAFF_PATH, { params: { id: LOAN_ID } });
+  assert.equal(expired.data.items[0].status, 'expired'); assert.equal(expired.data.items[0].can.return, true, 'an expired returned link can be re-issued');
+  const reissue = await returnIt(h, qid, { note: 'Дахин илгээв.' });
+  assert.equal(reissue.code, 200);
+  assert.equal(questionnaireStatus(h.store[0].loanQuestionnaires[0], new Date(NOW.getTime() + 4 * DAY)), 'returned');
+});
+
+test('return: a legacy submission (no submissions[]) is preserved as round 1 and the resubmission is round 2', async () => {
+  const { h, qid } = await submitted();
+  const entry = h.store[0].loanQuestionnaires[0];
+  const original = structuredClone(entry.submittedAnswers || entry.answers);
+  delete entry.submissions; delete entry.round; delete entry.submittedAnswers; // as stored before the feature
+  const response = await returnIt(h, qid);
+  assert.equal(response.code, 200, JSON.stringify(response.data));
+  const after = h.store[0].loanQuestionnaires[0];
+  assert.equal(after.submissions.length, 1); assert.equal(after.submissions[0].round, 1); assert.equal(after.submissions[0].legacy, true);
+  assert.deepEqual(after.submissions[0].answers, original);
+  const token = response.data.url.split('/anket/')[1];
+  const { send } = await submitAgain(h, token);
+  assert.equal(send.code, 200, JSON.stringify(send.data));
+  const done = h.store[0].loanQuestionnaires[0];
+  assert.deepEqual(done.submissions.map(item => item.round), [1, 2]);
+  const prev = await h.invoke('get', `${REVIEW}/submissions/:round`, { params: { id: LOAN_ID, qid, round: '1' } });
+  assert.equal(prev.code, 200); assert.deepEqual(prev.data.answers, migrateLegacyAnswers('individual', original));
+});
+
+test('return: creating a new link while a returned one is active is blocked; returns are capped at 10 rounds', async () => {
+  const { h, qid } = await submitted();
+  assert.equal((await returnIt(h, qid)).code, 200);
+  const create = await h.invoke('post', STAFF_PATH, { params: { id: LOAN_ID }, body: { formType: 'individual' } });
+  assert.equal(create.code, 409); assert.equal(create.data.code, 'RETURNED_ACTIVE');
+  assert.equal(h.store[0].loanQuestionnaires.length, 1, 'nothing was created or revoked');
+  assert.equal(h.store[0].loanQuestionnaires[0].revokedAt, undefined);
+  h.store[0].loanQuestionnaires[0].round = 10;
+  const capped = await returnIt(h, qid);
+  assert.equal(capped.code, 409); assert.equal(capped.data.code, 'MAX_ROUNDS');
+});
+
+test('staff edit: a legacy submission with new-required gaps can still be edited when the gaps are untouched', async () => {
+  const { h, qid } = await submitted();
+  const entry = h.store[0].loanQuestionnaires[0];
+  for (const key of ['bankName', 'accountNumber', 'residenceChoice', 'residenceAddress']) delete entry.answers[key];
+  const edit = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...entry.answers, notes: 'Ажилтны тэмдэглэл' } } });
+  assert.equal(edit.code, 200, JSON.stringify(edit.data));
+  assert.equal(h.store[0].loanQuestionnaires[0].answers.notes, 'Ажилтны тэмдэглэл');
+  const bad = await h.invoke('patch', `${REVIEW}/answers`, { params: { id: LOAN_ID, qid }, body: { answers: { ...h.store[0].loanQuestionnaires[0].answers, accountNumber: '123' } } });
+  assert.equal(bad.code, 400); assert.ok(bad.data.errors.accountNumber);
+  assert.equal((await h.invoke('post', `${REVIEW}/confirm`, { params: { id: LOAN_ID, qid } })).code, 200);
 });

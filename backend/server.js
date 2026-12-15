@@ -34,7 +34,7 @@ import ZentroTransaction from './models/ZentroTransaction.js';
 import ZentroImportBatch from './models/ZentroImportBatch.js';
 import { createZentroFacebookIntegration } from './zentroFacebook.js';
 import { classifyTransaction as classifyStatementTransaction, DEFAULT_INCOME_WEIGHTS } from '../shared/statementWorkbenchUtils.js';
-import { registerLoanIntakeRoutes, canAccessRequest, isRequestManager, isRequestStaff, requestScope, isAllowedLoanRemoteUrl, automationWriteQuery, researchVisibilityStages, assertLinkedResearchAccess, TRUST_PROXY_HOPS, stripTaskSecrets } from './loanIntake.js';
+import { registerLoanIntakeRoutes, canAccessRequest, isRequestManager, isRequestStaff, requestScope, isAllowedLoanRemoteUrl, automationWriteQuery, automationSetPaths, researchVisibilityStages, assertLinkedResearchAccess, TRUST_PROXY_HOPS, stripTaskSecrets } from './loanIntake.js';
 import nodemailer from 'nodemailer';
 import LoanFormConfig from './models/LoanFormConfig.js';
 import { createBotContentSource, registerBotRoutes } from './botEngine.js';
@@ -42,7 +42,7 @@ import { createScmMessenger, registerScmMessengerRoutes, createMongoSessionStore
 import { registerLoanFileRoutes } from './loanFiles.js';
 import { registerPolicyRoutes, createPolicyFetcher, isPdfBuffer } from './policyFiles.js';
 import { registerDashboardStatsRoute } from './dashboardStats.js';
-import { applyLoanTaskSchema, registerLoanTaskRoutes, legacyLoanPostGone, taskLockBlocks, sanitizeLegacyLoanWrite } from './loanTasks.js';
+import { applyLoanTaskSchema, registerLoanTaskRoutes, legacyLoanPostGone, taskLockBlocks, sanitizeLegacyLoanWrite, fileDownloadUrl } from './loanTasks.js';
 import { applyLoanQuestionnaireSchema, registerLoanQuestionnaireRoutes, isQuestionnairePublicRequest, QUESTIONNAIRE_PUBLIC_BODY_LIMIT } from './loanQuestionnaire.js';
 import { ORG_EXTRACTIONS, mergeOrgBasics, mergeOrgExtraction } from './orgIntake.js';
 import { createMailer, isValidEmailAddress } from './mailer.js';
@@ -178,6 +178,7 @@ const ZentroLoanRequest = mongoose.models.ZentroLoanRequest || mongoose.model('Z
 import fs from 'fs'; // Ð¤Ð°Ð¹Ð» ÑƒÑÑ‚Ð³Ð°Ñ…Ð°Ð´ Ñ…ÑÑ€ÑÐ³Ñ‚ÑÐ¹
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { dedupeFiles, filesByFields, mergeAutoIntakeResult, mergeKycResult } from './autoIntakeMerge.js';
 
 dotenv.config();
 
@@ -1301,8 +1302,8 @@ function runLoanOfficerAssessmentInBackground(loanId) {
     updateLoanOfficerAssessment(String(loanId)).catch(e => console.error('AI loan officer background error:', e.message));
 }
 
-function runPostSubmissionAutomationInBackground(loanId) {
-    runPostSubmissionAutomation(String(loanId)).catch(e => console.error('Post-submission automation background error:', e.message));
+function runPostSubmissionAutomationInBackground(loanId, options = {}) {
+    runPostSubmissionAutomation(String(loanId), options).catch(e => console.error('Post-submission automation background error:', e.message));
 }
 
 const COMPLIANCE_REVIEW_VERSION = '2026-05-06';
@@ -4985,8 +4986,9 @@ const filesToContentBlocks = async (files = [], fileUrls = []) => {
 // ============================================================
 const idDocumentSchema = {
     type: 'object', additionalProperties: false,
-    required: ['lastName','firstName','fatherName','regNo','dob','gender','citizenship','address','issueDate','expiryDate'],
+    required: ['clanName','lastName','firstName','fatherName','regNo','dob','gender','citizenship','address','issueDate','expiryDate'],
     properties: {
+        clanName: { type: 'string' },
         lastName: { type: 'string' }, firstName: { type: 'string' },
         fatherName: { type: 'string' },
         regNo: { type: 'string' }, dob: { type: 'string' },
@@ -4995,6 +4997,18 @@ const idDocumentSchema = {
         expiryDate: { type: 'string' }
     }
 };
+
+// Registered-address reference (file_address) is read separately from the ID card: it yields its own address, date and issuer.
+const addressReferenceSchema = {
+    type: 'object', additionalProperties: false,
+    required: ['address', 'referenceDate', 'issuer', 'fullName', 'regNo'],
+    properties: {
+        address: { type: 'string' }, referenceDate: { type: 'string' }, issuer: { type: 'string' },
+        fullName: { type: 'string' }, regNo: { type: 'string' }
+    }
+};
+const ID_CARD_INSTRUCTIONS = 'Та бол Монголын KYC мэргэжилтэн. Иргэний үнэмлэхний (ID карт) бүх талаас мэдээллийг яг таг гарга. clanName = «Ургийн овог», lastName = «Овог» (эцэг/эхийн нэр), firstName = «Нэр», fatherName = эцгийн нэр бичигдсэн бол түүнийг. address = үнэмлэхэнд бичигдсэн хаяг. Огноог YYYY-MM-DD хэлбэрээр бич. Мэдээлэл олдохгүй бол хоосон мөр ашигла, таамаглахгүй.';
+const ADDRESS_REFERENCE_INSTRUCTIONS = 'Та бол Монголын KYC мэргэжилтэн. Оршин суугаа газрын хаягийн лавлагаанаас (иргэний бүртгэлийн лавлагаа) бүртгэлтэй бүрэн хаяг (аймаг/хот, дүүрэг/сум, хороо/баг, гудамж, байр, тоот), лавлагаа олгосон огноо (YYYY-MM-DD), олгосон байгууллага, иргэний овог нэр, регистрийг яг таг гарга. Мэдээлэл олдохгүй бол хоосон мөр ашигла, таамаглахгүй.';
 
 app.post('/api/loans/analyze-id-document', authenticateUser, (req, res) => {
     analyzeUpload(req, res, async (err) => {
@@ -5149,7 +5163,7 @@ app.post('/api/loans/analyze-property-document', authenticateUser, (req, res) =>
 // ============================================================
 const creditReferenceSchema = {
     type: 'object', additionalProperties: false,
-    required: ['registrationNumber','reportDate','currency','bureauName','reportType','creditBureauScore','hardInquiries','revolvingUtilization','publicRecords','primaryLoans','coLoans','summary','analysis','finalRating'],
+    required: ['registrationNumber','reportDate','currency','bureauName','reportType','creditBureauScore','scoreRatingText','scoreScaleMin','scoreScaleMax','hardInquiries','revolvingUtilization','publicRecords','primaryLoans','coLoans','summary','analysis','finalRating'],
     properties: {
         registrationNumber: { type: 'string' },
         reportDate: { type: 'string' },
@@ -5157,6 +5171,9 @@ const creditReferenceSchema = {
         bureauName: { type: 'string' },
         reportType: { type: 'string' },
         creditBureauScore: { type: ['number','null'] },
+        scoreRatingText: { type: 'string' },
+        scoreScaleMin: { type: ['number','null'] },
+        scoreScaleMax: { type: ['number','null'] },
         hardInquiries: { type: 'number' },
         revolvingUtilization: { type: ['number','null'] },
         publicRecords: { type: 'number' },
@@ -5242,6 +5259,8 @@ const analyzeCreditReferenceWithAI = async ({ files = [], fileUrls = [], borrowe
 - bureauName-д Experian, Equifax, TransUnion, Sainscore эсвэл баримтын эх сурвалжийг бич
 - reportType-д credit_report, credit_score_report, credit_bureau_reference гэсэн утгын аль тохирохыг бич
 - АНУ-ын тайланд hard inquiries, revolving utilization %, public records/collections мэдээлэл байвал тусгай талбарт гарга; олдохгүй бол 0 эсвэл null хэрэглэ
+- scoreRatingText: баримтад өөрт нь бичигдсэн оноон үнэлгээний үг (жишээ нь «Сайн», «Good», «Excellent») байвал яг тэр хэвээр, байхгүй бол хоосон мөр. Өөрөө үнэлэхгүй
+- scoreScaleMin / scoreScaleMax: баримтад оноон хуваарийн доод/дээд хязгаар (жишээ нь 300–850) бичигдсэн бол тэр, үгүй бол null
 - primaryLoans: Үндсэн зээлдэгчээр орсон хүснэгтийн БҮХ мөрийг гарга
 - coLoans: Хамтран зээлдэгчээр орсон хүснэгтийн БҮХ мөрийг гарга
 - Идэвхтэй зээл: үлдэгдэл > 0 ЭСВЭЛ төлөгдсөн огноо хоосон/null
@@ -5790,23 +5809,17 @@ app.post('/api/loans/analyze-projected-account-revenue', authenticateUser, (req,
 
 const AUTO_INTAKE_VERSION = '2026-05-26';
 const FIELD_GROUPS = {
-    id: ['file_id', 'file_address'],
+    id: ['file_id'],
+    address: ['file_address'],
     org: ['file_org_cert', 'file_charter'],
     financial: ['file_finance'],
     bank: ['file_bank', 'file_org_bank'],
     social: ['file_social'],
     vehicle: ['file_car_cert', 'file_car_photos'],
-    property: ['file_prop_cert', 'file_prop_map'],
+    property: ['file_prop_cert', 'file_prop_map', 'file_cadastre'],
     credit: ['file_credit', 'file_fico', 'file_sainscore'],
 };
 
-const filesByFields = (fileDetails = [], fields = []) => {
-    const fieldSet = new Set(fields);
-    return safeList(fileDetails).filter(file => {
-        const fieldName = String(file.fieldName || '');
-        return file.fileUrl && (fieldSet.has(fieldName) || fields.some(field => fieldName.endsWith(`_${field}`)));
-    });
-};
 
 const fileUrlsOf = (files = []) => files
     .filter(file => file?.fileUrl)
@@ -5853,83 +5866,17 @@ async function analyzeRemoteDocuments({ files = [], instructions, prompt, schema
     }
 }
 
-function firstTruthy(...values) {
-    return values.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '';
-}
 
-function mergeAutoIntakeResult(appData = {}, result = {}) {
-    const next = JSON.parse(JSON.stringify(appData || {}));
-    if (result.borrower) {
-        next.borrower = {
-            ...(next.borrower || {}),
-            lastName: firstTruthy(next.borrower?.lastName, result.borrower.lastName),
-            firstName: firstTruthy(next.borrower?.firstName, result.borrower.firstName),
-            fatherName: firstTruthy(next.borrower?.fatherName, result.borrower.fatherName),
-            regNo: firstTruthy(next.borrower?.regNo, result.borrower.regNo),
-            dob: firstTruthy(next.borrower?.dob, result.borrower.dob),
-            gender: firstTruthy(next.borrower?.gender, result.borrower.gender),
-            citizenship: firstTruthy(next.borrower?.citizenship, result.borrower.citizenship),
-            address: firstTruthy(next.borrower?.address, result.borrower.address),
-            idIssueDate: firstTruthy(next.borrower?.idIssueDate, result.borrower.issueDate),
-            idExpiryDate: firstTruthy(next.borrower?.idExpiryDate, result.borrower.expiryDate),
-        };
-    }
-    if (result.org) {
-        next.org = {
-            ...(next.org || {}),
-            orgName: firstTruthy(next.org?.orgName, result.org.orgName),
-            orgRegNo: firstTruthy(next.org?.orgRegNo, result.org.orgRegNo),
-            foundedDate: firstTruthy(next.org?.foundedDate, result.org.foundedDate),
-            legalForm: firstTruthy(next.org?.legalForm, result.org.legalForm),
-            industry: firstTruthy(next.org?.industry, result.org.industry),
-            orgAddress: firstTruthy(next.org?.orgAddress, next.org?.address, result.org.address),
-            address: firstTruthy(next.org?.address, next.org?.orgAddress, result.org.address),
-        };
-    }
-    if (result.vehicle) {
-        const collaterals = Array.isArray(next.collaterals) ? [...next.collaterals] : [];
-        const idx = collaterals.findIndex(c => c.type === 'vehicle');
-        const current = idx >= 0 ? collaterals[idx] : { type: 'vehicle' };
-        const vehicle = {
-            ...(current.vehicle || {}),
-            plateNumber: firstTruthy(current.vehicle?.plateNumber, result.vehicle.plateNumber),
-            make: firstTruthy(current.vehicle?.make, result.vehicle.make),
-            model: firstTruthy(current.vehicle?.model, result.vehicle.model),
-            year: firstTruthy(current.vehicle?.year, result.vehicle.year),
-            color: firstTruthy(current.vehicle?.color, result.vehicle.color),
-            engineNumber: firstTruthy(current.vehicle?.engineNumber, result.vehicle.engineNumber),
-            chassisNumber: firstTruthy(current.vehicle?.chassisNumber, result.vehicle.chassisNumber),
-            ownerName: firstTruthy(current.vehicle?.ownerName, result.vehicle.ownerName),
-            ownerRegNo: firstTruthy(current.vehicle?.ownerRegNo, result.vehicle.ownerRegNo),
-        };
-        const merged = { ...current, type: 'vehicle', vehicle };
-        if (idx >= 0) collaterals[idx] = merged; else collaterals.push(merged);
-        next.collaterals = collaterals;
-    }
-    if (result.property) {
-        const collaterals = Array.isArray(next.collaterals) ? [...next.collaterals] : [];
-        const idx = collaterals.findIndex(c => c.type === 'real_estate');
-        const current = idx >= 0 ? collaterals[idx] : { type: 'real_estate' };
-        const property = {
-            ...(current.property || {}),
-            certificateNumber: firstTruthy(current.property?.certificateNumber, result.property.certificateNumber),
-            propertyType: firstTruthy(current.property?.propertyType, result.property.propertyType),
-            address: firstTruthy(current.property?.address, result.property.address),
-            area: firstTruthy(current.property?.area, result.property.area),
-            ownerName: firstTruthy(current.property?.ownerName, result.property.ownerName),
-            ownerRegNo: firstTruthy(current.property?.ownerRegNo, result.property.ownerRegNo),
-            registrationDate: firstTruthy(current.property?.registrationDate, result.property.registrationDate),
-        };
-        const merged = { ...current, type: 'real_estate', property };
-        if (idx >= 0) collaterals[idx] = merged; else collaterals.push(merged);
-        next.collaterals = collaterals;
-    }
-    return next;
-}
-
-async function autoExtractSubmittedFiles(loanDoc) {
+async function autoExtractSubmittedFiles(loanDoc, { onlyFields = null } = {}) {
     const loan = loanDoc.toObject ? loanDoc.toObject() : loanDoc;
-    const fileDetails = safeList(loan.fileDetails);
+    // Task-form requests keep later (applicant link / staff) uploads in taskFiles without a stored URL: sign a short-lived one now.
+    const taskFileDetails = safeList(loan.taskFiles).filter(file => file?.fieldName).map(file => ({ ...file, fileUrl: file.fileUrl || fileDownloadUrl(file, { cloudinary, ttlSeconds: 1800 }) })).filter(file => file.fileUrl);
+    // fileDetails + taskFiles can describe the same upload: de-duplicate by publicId (else URL).
+    const fileDetails = dedupeFiles([...safeList(loan.fileDetails), ...taskFileDetails]);
+    // onlyFields: an upload-triggered run re-reads just the field groups that received new files.
+    const only = Array.isArray(onlyFields) && onlyFields.length ? new Set(onlyFields) : null;
+    const have = fields => !only || fields.some(field => only.has(field));
+    const grp = group => (have(FIELD_GROUPS[group]) ? filesByFields(fileDetails, FIELD_GROUPS[group]) : []);
     if (!openai || !fileDetails.length) return { applicationData: loan.applicationData || {}, extracted: [], errors: [] };
 
     let applicationData = JSON.parse(JSON.stringify(loan.applicationData || {}));
@@ -5946,17 +5893,26 @@ async function autoExtractSubmittedFiles(loanDoc) {
         }
     };
 
-    const idResult = await run('id', () => analyzeRemoteDocuments({
-        files: filesByFields(fileDetails, FIELD_GROUPS.id),
+    // ID card and address reference are read by two separate calls (each with its own schema) and stored separately.
+    const idResult = await run('id_card', () => analyzeRemoteDocuments({
+        files: grp('id'),
         schema: idDocumentSchema,
-        schemaName: 'auto_id_document',
-        instructions: 'Та бол Монголын KYC мэргэжилтэн. Иргэний үнэмлэх эсвэл оршин суугаа газрын лавлагаанаас мэдээллийг яг таг гарга. Мэдээлэл олдохгүй бол хоосон мөр ашигла.',
-        prompt: 'Иргэний үнэмлэх/лавлагаанаас бүх мэдээллийг гарга.'
+        schemaName: 'auto_id_card',
+        instructions: ID_CARD_INSTRUCTIONS,
+        prompt: 'Иргэний үнэмлэхээс бүх мэдээллийг гарга.'
     }));
     applicationData = mergeAutoIntakeResult(applicationData, { borrower: idResult });
+    const addressResult = await run('address_reference', () => analyzeRemoteDocuments({
+        files: grp('address'),
+        schema: addressReferenceSchema,
+        schemaName: 'auto_address_reference',
+        instructions: ADDRESS_REFERENCE_INSTRUCTIONS,
+        prompt: 'Оршин суугаа газрын хаягийн лавлагаанаас мэдээллийг гарга.'
+    }));
+    applicationData = mergeKycResult(applicationData, { idCard: idResult, addressReference: addressResult });
 
     const orgResult = await run('org', () => analyzeRemoteDocuments({
-        files: filesByFields(fileDetails, FIELD_GROUPS.org),
+        files: grp('org'),
         schema: orgDocSchema,
         schemaName: 'auto_org_document',
         instructions: 'Та бол Монгол улсын бизнесийн бүртгэлийн мэргэжилтэн. Байгууллагын бүртгэлийн баримтаас мэдээллийг яг таг гарга.',
@@ -5967,17 +5923,18 @@ async function autoExtractSubmittedFiles(loanDoc) {
 
     // Organization documents (charter / shareholder register / license / board resolution): read only when uploaded.
     for (const extraction of ORG_EXTRACTIONS) {
-        const orgFiles = filesByFields(fileDetails, extraction.fields);
+        const orgFiles = have(extraction.fields) ? filesByFields(fileDetails, extraction.fields) : [];
         if (!orgFiles.length) continue;
         const result = await run(extraction.key, () => analyzeRemoteDocuments({ files: orgFiles, schema: extraction.schema, schemaName: extraction.schemaName, instructions: extraction.instructions, prompt: extraction.prompt }));
         applicationData = mergeOrgExtraction(applicationData, extraction.slot, result);
     }
 
     if (Array.isArray(applicationData.collaterals) && applicationData.collaterals.length) {
+        const collateralTouched = have([...FIELD_GROUPS.vehicle, ...FIELD_GROUPS.property, 'file_cadastre', 'file_deposit_statement']);
         const analyzedCollaterals = [];
         for (const [idx, item] of applicationData.collaterals.entries()) {
             const itemFiles = safeList(item.files).filter(file => file.fileUrl);
-            if (!itemFiles.length || !['vehicle', 'real_estate'].includes(item.type)) {
+            if (!collateralTouched || !itemFiles.length || !['vehicle', 'real_estate'].includes(item.type)) {
                 analyzedCollaterals.push(item);
                 continue;
             }
@@ -6002,7 +5959,7 @@ async function autoExtractSubmittedFiles(loanDoc) {
         applicationData.collaterals = analyzedCollaterals;
     } else {
         const vehicleResult = await run('vehicle', () => analyzeRemoteDocuments({
-            files: filesByFields(fileDetails, FIELD_GROUPS.vehicle),
+            files: grp('vehicle'),
             schema: vehicleDocSchema,
             schemaName: 'auto_vehicle_document',
             instructions: 'Та бол Монгол улсын тээврийн хэрэгслийн бүртгэлийн мэргэжилтэн. Техникийн паспорт/гэрчилгээнээс мэдээллийг гарга.',
@@ -6011,7 +5968,7 @@ async function autoExtractSubmittedFiles(loanDoc) {
         applicationData = mergeAutoIntakeResult(applicationData, { vehicle: vehicleResult });
 
         const propertyResult = await run('property', () => analyzeRemoteDocuments({
-            files: filesByFields(fileDetails, FIELD_GROUPS.property),
+            files: grp('property'),
             schema: propertyDocSchema,
             schemaName: 'auto_property_document',
             instructions: 'Та бол Монгол улсын үл хөдлөх хөрөнгийн бүртгэлийн мэргэжилтэн. Эд хөрөнгийн гэрчилгээ/кадастрын зургаас мэдээллийг гарга.',
@@ -6020,7 +5977,7 @@ async function autoExtractSubmittedFiles(loanDoc) {
         applicationData = mergeAutoIntakeResult(applicationData, { property: propertyResult });
     }
 
-    const bankUrls = fileUrlsOf(filesByFields(fileDetails, FIELD_GROUPS.bank));
+    const bankUrls = fileUrlsOf(grp('bank'));
     const bankAnalysis = await run('bank_statement', () => bankUrls.length ? analyzeStatementsWithAI({ fileUrls: bankUrls, borrower: applicationData.borrower || applicationData.org || {} }) : null);
     if (bankAnalysis) {
         applicationData.incomeResearch = {
@@ -6030,7 +5987,7 @@ async function autoExtractSubmittedFiles(loanDoc) {
     }
 
     const socialResult = await run('social_insurance', () => analyzeRemoteDocuments({
-        files: filesByFields(fileDetails, FIELD_GROUPS.social),
+        files: grp('social'),
         schema: socialInsuranceSchema,
         schemaName: 'auto_social_insurance',
         instructions: 'Та бол Монголын зээлийн шинжээч. Нийгмийн даатгалын лавлагааг уншиж орлогын тогтвортой байдал, ажил олгогч, цалингийн мэдээллийг бүтцээр гарга.',
@@ -6044,13 +6001,13 @@ async function autoExtractSubmittedFiles(loanDoc) {
     }
 
     const creditUrls = fileUrlsOf([
-        ...filesByFields(fileDetails, FIELD_GROUPS.credit),
-        ...fileDetails.filter(f => `${f.fieldName || ''} ${f.fileName || ''}`.toLowerCase().includes('credit')),
+        ...grp('credit'),
+        ...(have(FIELD_GROUPS.credit) ? fileDetails.filter(f => `${f.fieldName || ''} ${f.fileName || ''}`.toLowerCase().includes('credit')) : []),
     ]);
     const creditResult = await run('credit_reference', () => creditUrls.length ? analyzeCreditReferenceWithAI({ fileUrls: creditUrls, borrower: applicationData.borrower || applicationData.org || {} }) : null);
     if (creditResult) applicationData.creditBureau = creditResult;
 
-    const financialUrls = fileUrlsOf(filesByFields(fileDetails, FIELD_GROUPS.financial));
+    const financialUrls = fileUrlsOf(grp('financial'));
     const financialResult = await run('financial_statements', () => financialUrls.length ? analyzeFinancialStatementsWithAI({ fileUrls: financialUrls, borrower: applicationData.borrower || applicationData.org || {} }) : null);
     if (financialResult) {
         applicationData.financialReports = {
@@ -6062,7 +6019,7 @@ async function autoExtractSubmittedFiles(loanDoc) {
     return { applicationData, extracted, errors };
 }
 
-async function runPostSubmissionAutomation(loanId) {
+async function runPostSubmissionAutomation(loanId, { onlyFields = null } = {}) {
     let loan = await LoanRequest.findById(loanId);
     if (!loan) return null;
 
@@ -6077,11 +6034,12 @@ async function runPostSubmissionAutomation(loanId) {
         complianceReview: buildComplianceStatus('running', 'Файл уншилт дуусмагц комплианс, хуулийн агент ажиллана.'),
     });
 
-    // Quick cases must not replace data saved by an employee while AI is running.
-    if (loan.intakeVersion === 'quick-v1') loan = await LoanRequest.findById(loanId);
-    const extractionBase = loan.intakeVersion === 'quick-v1' ? structuredClone(loan.toObject().applicationData || {}) : null;
+    // Data saved by an employee while AI is running must survive: re-read now and write back only the keys this run changed.
+    loan = await LoanRequest.findById(loanId);
+    if (!loan) return null;
+    const extractionBase = structuredClone(loan.toObject().applicationData || {});
     const extractionLoanId = loan._id;
-    const { applicationData, extracted, errors } = await autoExtractSubmittedFiles(loan);
+    const { applicationData, extracted, errors } = await autoExtractSubmittedFiles(loan, { onlyFields });
     applicationData.autoIntake = {
         status: errors.length ? 'completed_with_warnings' : 'completed',
         version: AUTO_INTAKE_VERSION,
@@ -6091,9 +6049,9 @@ async function runPostSubmissionAutomation(loanId) {
     };
 
     loan = await LoanRequest.findOneAndUpdate(
-        automationWriteQuery(loan._id, extractionBase),
+        { _id: loan._id },
         {
-            applicationData,
+            ...automationSetPaths(extractionBase, applicationData),
             lastname: applicationData.borrower?.lastName || loan.lastname,
             firstname: applicationData.borrower?.firstName || loan.firstname,
             regNo: applicationData.borrower?.regNo || loan.regNo,

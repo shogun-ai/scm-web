@@ -65,7 +65,7 @@ Flag OFF first:
    - [ ] Admin log entries: `loan_task_config_saved`, `loan_task_status`, `loan_task_assign`, `loan_task_doc_request`, `loan_task_file_added`.
 8. Regression with flag on
    - [ ] "Баримт AI уншилт" menu works; `/api/loan-research/analyze-statement` ok.
-   - [ ] Old LOS list/edit/committee on legacy requests; task-v1 requests skip AI automation unless `LOAN_TASKS_AI_AUTOMATION=true`; manual retry works.
+   - [ ] Old LOS list/edit/committee on legacy requests; task-v1 requests run AI automation by default (opt-out `LOAN_TASKS_AI_AUTOMATION=false`); manual retry works.
    - [ ] 400 px width: public form, upload page, board, drawer usable; keyboard order; Esc closes drawer.
 9. Rollback
    - [ ] Flag off: public pages return to the old form (after cache TTL up to 60 s), admin returns to old LOS; task-created requests stay visible in old LOS.

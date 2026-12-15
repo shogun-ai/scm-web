@@ -204,7 +204,7 @@ test('valid submission stores a task-v1 request and returns only the reference',
   assert.deepEqual(loan.applicationData.otherLoans, [{ source: 'self_declared', lender: 'Хаан', balance: 100, monthlyPayment: 10 }]);
   assert.equal(loan.applicationData.intake.version, 'task-v1');
   assert.equal(loan.taskHistory[0].type, 'created');
-  assert.equal(h.calls.automation, 0, 'D6: AI automation off by default');
+  assert.equal(h.calls.automation, 1, 'AI automation runs for task-form requests by default');
   await h.flush();
   assert.equal(h.calls.sent.length, 1);
   assert.equal(h.calls.sent[0].template, 'applicant_ack'); assert.equal(h.calls.sent[0].to, 'bold@example.mn');
@@ -287,12 +287,26 @@ test('default assignee: active staff assigned + notified (D10 replyTo), inactive
   assert.ok(h.records[0].taskHistory.some(entry => entry.type === 'note' && entry.actor.system));
 });
 
-test('mail failures never affect the response; AI automation only with flag', async () => {
+test('mail failures never affect the response; AI automation can be switched off', async () => {
   const h = harness({ configs: [activeConfig()], env: { LOAN_TASKS_ENABLED: 'true', LOAN_TASKS_AI_AUTOMATION: 'true' }, mailer: { send: async () => { throw new Error('smtp'); } } });
   const response = await submit(h);
   assert.equal(response.code, 201);
   await h.flush();
   assert.equal(h.calls.automation, 1);
+});
+
+test('task-form requests are stamped AI-eligible at creation', async () => {
+  const h = harness({ configs: [activeConfig()] });
+  assert.equal((await submit(h)).code, 201);
+  assert.equal(h.records[0].applicationData.aiAutomation, true);
+});
+
+test('AI automation is opt-out: LOAN_TASKS_AI_AUTOMATION=false skips it for task-form requests', async () => {
+  const h = harness({ configs: [activeConfig()], env: { LOAN_TASKS_ENABLED: 'true', LOAN_TASKS_AI_AUTOMATION: 'false' } });
+  const response = await submit(h);
+  assert.equal(response.code, 201);
+  await h.flush();
+  assert.equal(h.calls.automation, 0);
 });
 
 test('admin config CRUD: admin only, validation, optimistic version, cache invalidation', async () => {

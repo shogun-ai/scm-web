@@ -55,7 +55,7 @@ export const FILE_CATEGORIES = Object.freeze([
 ].map(item => Object.freeze(item)));
 const FILE_CATEGORY_KEYS = FILE_CATEGORIES.map(item => item.key);
 const DEFAULT_FILE = { accept: ['pdf', 'jpg', 'png', 'webp'], maxSizeMb: 10, maxFiles: 3 };
-const FILE_CATEGORY_BY_PRESET = {'court_debt_reference': 'personal', 'criminal_record_reference': 'personal', 'id_reference': 'personal', 'address_reference': 'personal', 'ndsh_reference': 'income', 'bank_statement': 'income', 'income_other_file': 'income', 'zms_reference': 'income', 'zms_scoring': 'income', 'car_photos': 'collateral', 'property_docs': 'collateral', 'collateral_property_certificate': 'collateral', 'collateral_cadastre': 'collateral', 'collateral_vehicle_certificate': 'collateral', 'collateral_deposit_statement': 'collateral', 'collateral_equipment_invoice': 'collateral', 'collateral_other_file': 'collateral'};
+const FILE_CATEGORY_BY_PRESET = {'court_debt_reference': 'personal', 'criminal_record_reference': 'personal', 'id_reference': 'personal', 'address_reference': 'personal', 'ndsh_reference': 'income', 'bank_statement': 'income', 'income_other_file': 'income', 'zms_reference': 'income', 'zms_scoring': 'income', 'car_photos': 'collateral', 'property_docs': 'collateral', 'property_photos': 'collateral', 'collateral_property_certificate': 'collateral', 'collateral_cadastre': 'collateral', 'collateral_vehicle_certificate': 'collateral', 'collateral_deposit_statement': 'collateral', 'collateral_equipment_invoice': 'collateral', 'collateral_other_file': 'collateral'};
 const file = (key, label, storage, extra = {}) => ({ key, label, type: 'file', group: 'documents', storage, category: FILE_CATEGORY_BY_PRESET[key] || 'other', ...DEFAULT_FILE, ...extra });
 
 const ORG_ONLY = { key: 'borrower_type', op: 'equals', value: 'organization' };
@@ -95,9 +95,10 @@ export const PRESET_WIDGETS = [
   file('zms_scoring', 'ЗМС скоринг', 'file_sainscore'),
   file('car_photos', 'Тээврийн хэрэгслийн зураг', 'file_car_photos'),
   file('property_docs', 'Үл хөдлөх / барьцааны материал', 'file_prop_map'),
+  file('property_photos', 'Үл хөдлөх хөрөнгийн зураг', 'file_prop_photos', { showWhen: { key: 'collateral_types', op: 'includes', value: ['real_estate'] } }),
   { key: 'collateral_types', label: 'Барьцааны төрөл', type: 'multiselect', group: 'loan', options: COLLATERAL_TYPES_OPTIONS, storage: 'answers.collateral_types' },
   file('collateral_property_certificate', 'Өмчлөлийн гэрчилгээ', 'file_prop_cert', { showWhen: { key: 'collateral_types', op: 'includes', value: ['real_estate'] } }),
-  file('collateral_cadastre', 'Кадастрын лавлагаа', 'file_cadastre', { showWhen: { key: 'collateral_types', op: 'includes', value: ['real_estate'] } }),
+  file('collateral_cadastre', 'Кадастрын зураг / лавлагаа (байгаа бол)', 'file_cadastre', { showWhen: { key: 'collateral_types', op: 'includes', value: ['real_estate'] } }),
   file('collateral_vehicle_certificate', 'Тээврийн хэрэгслийн гэрчилгээ', 'file_car_cert', { showWhen: { key: 'collateral_types', op: 'includes', value: ['vehicle'] } }),
   file('collateral_deposit_statement', 'Хадгаламжийн дансны тодорхойлолт', 'file_deposit_statement', { showWhen: { key: 'collateral_types', op: 'includes', value: ['deposit'] } }),
   file('collateral_equipment_invoice', 'Худалдан авалтын баримт', 'file_equipment_invoice', { showWhen: { key: 'collateral_types', op: 'includes', value: ['equipment'] } }),
@@ -786,7 +787,7 @@ export function buildDefaultConfig(productKey) {
         presetRef('org_license'), presetRef('org_shareholders'), presetRef('org_bank_statement'),
         presetRef('ndsh_reference'), presetRef('bank_statement'), presetRef('income_other_note', true), presetRef('income_other_file'),
         presetRef('zms_reference'),
-        presetRef('collateral_property_certificate'), presetRef('collateral_cadastre'), presetRef('collateral_vehicle_certificate'),
+        presetRef('collateral_property_certificate'), presetRef('property_photos'), presetRef('collateral_cadastre'), presetRef('collateral_vehicle_certificate'),
         { ...presetRef('car_photos'), showWhen: { key: 'collateral_types', op: 'includes', value: ['vehicle'] } },
         presetRef('collateral_deposit_statement'), presetRef('collateral_equipment_invoice'), presetRef('collateral_other_note', true), presetRef('collateral_other_file'),
       ] },

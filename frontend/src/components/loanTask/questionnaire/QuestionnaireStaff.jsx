@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, CheckCircle2, ClipboardList, Copy, Gauge, Loader2, Mail, Send, Sparkles } from 'lucide-react';
-import { QUESTIONNAIRE_FORM_LABELS, displayScalar, getQuestionnaireForm } from '@shared/loanQuestionnaireSchema';
+import { AlertTriangle, Check, CheckCircle2, ClipboardList, Copy, Gauge, Loader2, Mail, Send, Sparkles } from 'lucide-react';
+import { QUESTIONNAIRE_FORM_LABELS, displayScalar, getQuestionnaireForm, isFieldVisible } from '@shared/loanQuestionnaireSchema';
 import { errorMessage } from '../api';
 import { maskRegister } from '../taskFormUtils';
 import { createQuestionnaireLink, fetchQuestionnairePrefill, fetchQuestionnairePreview } from './questionnaireApi';
+import { packFields } from './questionnaireFormUtils';
 
 const BTN = 'adm-btn disabled:translate-y-0 disabled:opacity-50';
 const BTN_LIGHT = 'adm-chip-action';
@@ -15,6 +16,7 @@ export function ScoringLine({ scoring, className = '' }) {
 }
 const STATUS = {
   sent: ['Илгээсэн — хүлээгдэж буй', 'bg-[#4CC6FF]/[0.14] text-[#A6E6FF]'],
+  returned: ['Буцаагдсан – бөглөж байна', 'bg-[#F3CB55]/[0.18] text-[#F7DC8A]'],
   submitted: ['Анкет ирсэн', 'bg-[#34D399]/[0.14] text-[#B5F5D9]'],
   confirmed: ['Баталгаажсан', 'bg-[#34D399]/[0.14] text-[#B5F5D9]'],
   expired: ['Хугацаа дууссан', 'bg-[#F3CB55]/[0.14] text-[#F7DC8A]'],
@@ -27,6 +29,7 @@ export function QuestionnaireDialog({ apiUrl, id, info, onClose, onCreated }) {
   const [previewError, setPreviewError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState(''); // RETURNED_ACTIVE etc.: an expected business state, shown as guidance (amber), not a failure
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -39,9 +42,9 @@ export function QuestionnaireDialog({ apiUrl, id, info, onClose, onCreated }) {
   }, [apiUrl, id, formType]);
 
   const create = async () => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setErrorCode('');
     try { const data = await createQuestionnaireLink(apiUrl, id, formType); setResult(data); onCreated?.(); }
-    catch (err) { setError(errorMessage(err, 'Холбоос үүсгэж чадсангүй.')); }
+    catch (err) { setError(errorMessage(err, 'Холбоос үүсгэж чадсангүй.')); setErrorCode(err.response?.data?.code || ''); }
     finally { setBusy(false); }
   };
   const copy = async () => {
@@ -69,9 +72,9 @@ export function QuestionnaireDialog({ apiUrl, id, info, onClose, onCreated }) {
         </div>
         <p role="note" className={`mt-3 flex items-start gap-2 rounded-lg p-2 text-xs ${email.hasEmail && email.mailEnabled ? 'bg-[#4CC6FF]/10 text-[#A6E6FF]' : 'bg-[#F3CB55]/10 text-[#F7DC8A]'}`}><Mail size={14} className="mt-0.5 shrink-0" aria-hidden="true" />{emailLine}</p>
         <p className="mt-2 text-xs text-[#AEB9CC]">Холбоос {info?.linkDays || 3} хоног хүчинтэй. Шинэ холбоос үүсгэхэд өмнөх идэвхтэй холбоос хүчингүй болно.</p>
-        {error && <p role="alert" className="mt-3 rounded-lg bg-[#FF6B86]/10 p-2 text-sm text-[#FFC9D3]">{error}</p>}
+        {error && <p role="alert" data-testid="questionnaire-create-error" className={`mt-3 flex items-start gap-2 rounded-xl p-3 text-sm ${errorCode === 'RETURNED_ACTIVE' ? 'border border-[#F3CB55]/40 bg-[#F3CB55]/10 text-[#F7DC8A]' : 'bg-[#FF6B86]/10 text-[#FFC9D3]'}`}><AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{error}</p>}
         <div className="mt-5 flex flex-wrap justify-end gap-2"><button type="button" className={BTN_LIGHT} disabled={busy} onClick={onClose}>Болих</button>
-          <button type="button" className={BTN} disabled={busy} onClick={create}>{busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}Холбоос үүсгэх</button></div>
+          <button type="button" className={BTN} disabled={busy || errorCode === 'RETURNED_ACTIVE'} onClick={create}>{busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}Холбоос үүсгэх</button></div>
       </> : <div className="mt-4 space-y-3">
         <p role="status" className="flex items-start gap-2 rounded-xl bg-[#34D399]/10 p-3 text-sm text-[#B5F5D9]"><CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{sent === 'queued' ? `Анкетын холбоос ${email.maskedTo} хаяг руу имэйлээр илгээгдэж байна.` : 'Анкетын холбоос үүслээ. Имэйл илгээгдээгүй — холбоосыг хуулж харилцагчид илгээнэ үү.'}</p>
         <div><p className="mb-1 text-xs font-semibold text-[#AEB9CC]">Холбоос · {dt(result.expiresAt)} хүртэл</p>
@@ -90,18 +93,29 @@ export function AnswerView({ item, showRegister, showEmpty = false }) {
   const form = getQuestionnaireForm(item.formType);
   const answers = item.answers || {};
   if (!form) return null;
-  return <div className="space-y-5">{form.sections.map(section => {
-    const present = field => (field.type === 'table' ? Array.isArray(answers[field.key]) && answers[field.key].length : answers[field.key] !== undefined && answers[field.key] !== '');
-    const fields = showEmpty && !section.system ? section.fields : section.fields.filter(present);
+  const present = field => (field.type === 'table' ? Array.isArray(answers[field.key]) && answers[field.key].length > 0 : answers[field.key] !== undefined && answers[field.key] !== '');
+  const cell = (field, value) => (field.type === 'register' && !showRegister ? maskRegister(value) : displayScalar(field, value));
+  return <div className="space-y-3">{form.sections.filter(section => isFieldVisible(section, answers)).map(section => {
+    const visible = section.fields.filter(field => isFieldVisible(field, answers));
+    const fields = showEmpty && !section.system ? visible : visible.filter(present);
     if (!fields.length) return null;
-    return <div key={section.id}><h4 className="mb-2 border-b border-white/10 pb-1 text-xs font-bold uppercase text-[#AEB9CC]">{section.title}{section.system && <span className="ml-2 font-normal normal-case text-[#A6E6FF]">· систем автоматаар бөглөсөн</span>}</h4>
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">{fields.filter(field => field.type !== 'table').map(field => <div key={field.key} className={field.type === 'textarea' ? 'sm:col-span-2' : ''}><dt className="text-xs font-semibold text-[#AEB9CC]">{field.label}</dt>
-        <dd className="whitespace-pre-wrap break-words text-[#E6EBF3]">{!present(field) ? '—' : field.type === 'register' && !showRegister ? maskRegister(answers[field.key]) : displayScalar(field, answers[field.key])}</dd></div>)}</dl>
-      {fields.filter(field => field.type === 'table').map(field => <div key={field.key} className="mt-3 overflow-x-auto"><h5 className="mb-1 text-xs font-bold text-[#C5CEDC]">{field.label}</h5>
-        {!present(field) && <p className="text-xs text-[#8FA0B8]">Мэдээлэл алга.</p>}
-        {present(field) && <table className="w-full min-w-[520px] border-collapse text-left text-xs text-[#E6EBF3]"><thead><tr>{field.columns.map(column => <th key={column.key} className="border-b border-white/15 px-2 py-1 font-semibold text-[#AEB9CC]">{column.label}</th>)}</tr></thead>
-          <tbody>{answers[field.key].map((row, index) => <tr key={index}>{field.columns.map(column => <td key={column.key} className="border-b border-white/5 px-2 py-1 align-top">{row[column.key] === undefined ? '—' : column.type === 'register' && !showRegister ? maskRegister(row[column.key]) : displayScalar(column, row[column.key])}</td>)}</tr>)}</tbody></table>}</div>)}
-    </div>;
+    const scalars = fields.filter(field => field.type !== 'table');
+    const spans = packFields(scalars, answers);
+    const filled = fields.filter(present).length;
+    return <section key={section.id} aria-label={section.title} className="rounded-2xl border border-white/[0.08] bg-white/[0.025] p-4">
+      <h4 className="mb-3 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-[#E6EBF3]">{section.title}
+        {section.system ? <span className="rounded-full bg-[#4CC6FF]/10 px-2 py-0.5 text-[11px] font-medium text-[#A6E6FF]">Системээс</span> : <span className="text-[11px] font-normal tabular-nums text-[#8FA0B8]">{filled}/{fields.length}</span>}</h4>
+      {scalars.length > 0 && <dl className="grid grid-cols-12 gap-x-5 gap-y-3 text-sm">{scalars.map(field => <div key={field.key} className={`min-w-0 ${spans[field.key] || 'col-span-12'}`}>
+        <dt className="text-xs text-[#8FA0B8]">{field.label}</dt>
+        <dd className={`mt-0.5 whitespace-pre-wrap break-words ${present(field) ? 'text-[#E6EBF3]' : 'text-[#5F6E85]'}`}>{present(field) ? cell(field, answers[field.key]) : '\u2014'}</dd></div>)}</dl>}
+      {fields.filter(field => field.type === 'table').map(field => <div key={field.key} className={scalars.length ? 'mt-4' : ''}>
+        {(scalars.length > 0 || section.fields.length > 1) && <h5 className="mb-1.5 text-xs font-semibold text-[#C5CEDC]">{field.label}</h5>}
+        {!present(field) ? <p className="text-xs text-[#8FA0B8]">Мэдээлэл алга.</p>
+          : <div className="overflow-x-auto rounded-xl border border-white/[0.08]"><table className="w-full min-w-[560px] border-collapse text-left text-xs text-[#E6EBF3]">
+            <thead className="bg-white/[0.04]"><tr><th scope="col" className="w-8 px-2.5 py-2 font-medium text-[#8FA0B8]">#</th>{field.columns.map(column => <th key={column.key} scope="col" className="px-2.5 py-2 font-medium text-[#AEB9CC]">{column.label}</th>)}</tr></thead>
+            <tbody className="divide-y divide-white/[0.06]">{answers[field.key].map((row, index) => <tr key={index}><td className="px-2.5 py-2 align-top tabular-nums text-[#8FA0B8]">{index + 1}</td>{field.columns.map(column => <td key={column.key} className="px-2.5 py-2 align-top">{!isFieldVisible(column, row) || row[column.key] === undefined ? <span className="text-[#5F6E85]">{'\u2014'}</span> : cell(column, row[column.key])}</td>)}</tr>)}</tbody></table></div>}
+      </div>)}
+    </section>;
   })}</div>;
 }
 
@@ -159,6 +173,7 @@ export function QuestionnaireSection({ info, error, onCreate, onView, onReview }
         <span className="text-xs text-[#AEB9CC]">Илгээсэн: {dt(item.createdAt)}{item.createdBy?.name ? ` · ${item.createdBy.name}` : ''}</span>
         {item.status === 'sent' && <span className="text-xs text-[#AEB9CC]">Хүчинтэй: {dt(item.expiresAt)} хүртэл</span>}
         {(item.status === 'submitted' || item.status === 'confirmed') && <span className="text-xs text-[#B5F5D9]">Бөглөсөн: {dt(item.submittedAt)}</span>}
+        {item.status === 'returned' && <span className="text-xs text-[#F7DC8A]">Хүчинтэй: {dt(item.expiresAt)} хүртэл</span>}
         {item.status === 'expired' && <span className="text-xs text-[#F7DC8A]">Дууссан: {dt(item.expiresAt)}</span>}
         <ScoringLine scoring={item.scoring} className="basis-full" />
       </li>;

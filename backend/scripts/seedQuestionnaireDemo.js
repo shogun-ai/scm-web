@@ -22,11 +22,16 @@ const individual = {
   selectedProduct: 'cons_loan', amount: 12000000, term: 24, purpose: 'Орон сууцны засвар', repaymentSource: 'Цалин',
   status: 'studying', taskStatus: 'in_review', taskRevision: 0, taskUpdatedAt: at, taskForm: { productKey: 'cons_loan', productName: 'Хэрэглээний зээл', steps: [] },
   taskAnswers: { income_source: 'salary' },
-  fileDetails: [{ fieldName: 'file_sainscore', fileName: 'sainscore-demo.pdf', mimeType: 'application/pdf' }],
+  fileDetails: ['file_id', 'file_address', 'file_sainscore'].map(fieldName => ({ fieldName, fileName: `${fieldName.slice(5)}-demo.pdf`, mimeType: 'application/pdf' })),
   taskHistory: history({ type: 'created', to: 'new', actor: { name: 'Вэб маягт', system: true } }),
   applicationData: {
     borrowerType: 'individual',
     borrower: { firstName: 'Болд', lastName: 'Бат', fatherName: 'Бат', regNo: 'УБ90050112', dob: '1990-05-01', gender: 'Эр', citizenship: 'Монгол', address: 'Улаанбаатар хот, Сүхбаатар дүүрэг, 1-р хороо, Сүхбаатарын талбай 3-р байр 12 тоот', phone: '99001234', email: 'bold.demo@example.test', employer: 'Номин Лэнд ХХК', position: 'Борлуулалтын менежер', workAddress: 'Улаанбаатар, Чингэлтэй дүүрэг, 1-р хороо, Номин төв 5 давхар', workPhone: '77112233' },
+    // Separately stored AI results: ID card (иргэний үнэмлэх) and address reference (хаягийн лавлагаа). The applicant's own address stays in borrower.address.
+    kyc: {
+      idCard: { lastName: 'Бат', firstName: 'Болд', clanName: 'Боржигин', regNo: 'УБ90050112', address: 'Улаанбаатар хот, Баянзүрх дүүрэг, 5-р хороо, 12-р байр, 34 тоот' },
+      addressReference: { address: 'Улаанбаатар хот, Хан-Уул дүүрэг, 3-р хороо, 7-р байр, 21 тоот', issuedDate: '2026-11-15' },
+    },
     loanRequest: { product: 'cons_loan', amount: '12000000', term: '24', purpose: 'Орон сууцны засвар', repaymentSource: 'Цалин' },
     collaterals: [{ type: 'vehicle', files: [], vehicle: { make: 'Toyota', model: 'Prius', year: '2015', plateNumber: '1234УБА', ownerName: 'Бат Болд' } }],
     otherLoans: [], incomeResearch: {
@@ -41,7 +46,7 @@ const individual = {
       },
     },
     creditBureau: {
-      reportDate: '2026-12-01', bureauName: 'SainScore', reportType: 'credit_score_report', creditBureauScore: 742,
+      reportDate: '2026-12-01', bureauName: 'SainScore', reportType: 'credit_score_report', creditBureauScore: 742, scoreRatingText: 'Сайн', scoreScaleMin: 300, scoreScaleMax: 850,
       finalRating: 'САЙН', analysis: 'INTERNAL-ONLY: зээлийн шинжээчийн дотоод дүгнэлт (анкетад гарах ёсгүй)',
       primaryLoans: [
         { loanType: 'Хэрэглээний зээл', institution: 'Хаан банк', balance: 3200000, interestRate: 1.8, issueDate: '2025-01-10', dueDate: '2027-01-10', collateralType: 'Барьцаагүй', estimatedMonthlyPayment: 250000 },
