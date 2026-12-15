@@ -332,6 +332,17 @@ export function toTaskDetail(loan, user, { now = new Date(), assigneeNotifyEmail
       phone: loan.phone || '', email: loan.email || '', address: loan.address || '', orgName: loan.orgName || '', contactName: loan.contactName || '',
     },
     request: { amount: loan.amount ?? null, term: loan.term ?? null, purpose: loan.purpose || '', repaymentSource: loan.repaymentSource || '' },
+    // File AI reading status + whether this user may re-run it (server route re-checks scope/status).
+    aiIntake: (() => {
+      const intake = loan.applicationData?.autoIntake || {};
+      const finalStatus = ['approved', 'rejected', 'resolved', 'closed', 'disbursed'].includes(loan.status);
+      const mayRun = isRequestManager(user) || Boolean(perms?.has?.('loan_requests.view_all')) || isAssigneeOf(user, loan);
+      return {
+        status: String(intake.status || ''), note: String(intake.note || '').slice(0, 300), at: intake.generatedAt || intake.startedAt || null,
+        errorCount: Array.isArray(intake.errors) ? intake.errors.length : 0,
+        canRetry: loan.intakeVersion === 'quick-v1' && (!finalStatus || isRequestManager(user)) && mayRun,
+      };
+    })(),
     taskForm: steps ? {
       productKey: loan.taskForm.productKey, productName: loan.taskForm.productName || '', subProductId: loan.taskForm.subProductId || null,
       subProductName: loan.taskForm.subProductName || null, configVersion: loan.taskForm.configVersion ?? null, steps,

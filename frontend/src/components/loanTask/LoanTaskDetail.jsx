@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, Check, CheckCircle2, ClipboardList, Copy, Download, ExternalLink, FileText, Link2, Loader2, Mail, MessageSquare, Phone, Plus, Send, Trash2, UserCheck } from 'lucide-react';
+import { Bell, Check, Sparkles, CheckCircle2, ClipboardList, Copy, Download, ExternalLink, FileText, Link2, Loader2, Mail, MessageSquare, Phone, Plus, Send, Trash2, UserCheck } from 'lucide-react';
 import { LEGACY_STATUS_LABELS, TASK_OUTCOMES, TASK_OUTCOME_LABELS, TASK_STATUS_LABELS } from '@shared/loanTaskStatus';
 import { PRESET_WIDGETS } from '@shared/loanWidgets';
 import TaskField from './TaskField';
@@ -12,7 +12,7 @@ import ReturnDialog from './questionnaire/QuestionnaireReturn';
 import { useQuestionnaires } from './questionnaire/useQuestionnaires';
 import ConfirmDeleteDialog from '../admin/ConfirmDeleteDialog';
 import SideDrawer from '../admin/ui/SideDrawer';
-import { deleteLoanRequest, errorMessage, fetchRejectionReasons, fetchTaskDetail, openLoanFile, postDocRequest, postTaskAction, postTaskFiles, postTaskMessage } from './api';
+import { deleteLoanRequest, errorMessage, fetchRejectionReasons, fetchTaskDetail, openLoanFile, postAiIntakeRetry, postDocRequest, postTaskAction, postTaskFiles, postTaskMessage } from './api';
 import { FILE_CATEGORIES, categoryOf, categoryOfFile, formatMoney, isFileField, isVisible, maskRegister } from './taskFormUtils';
 
 const BOX = 'adm-field py-2 disabled:opacity-60';
@@ -120,6 +120,13 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
     } finally { setBusy(false); }
   };
 
+  // 409 here means "AI is already running", not a revision conflict.
+  const doAiRetry = async () => {
+    setBusy(true); setMessage(''); setError('');
+    try { await postAiIntakeRetry(apiUrl, id); setMessage('AI уншилт дараалалд орлоо. Хэдэн минутын дараа «Дахин ачаалах»-аар шалгана уу.'); await load(); }
+    catch (err) { setError(errorMessage(err, 'AI уншилтыг эхлүүлж чадсангүй.')); }
+    finally { setBusy(false); }
+  };
   const doAssign = () => run(() => postTaskAction(apiUrl, id, { type: 'assign', assigneeId, expectedRevision: revision }), 'Хариуцагч шинэчлэгдлээ.');
   const doStatus = async () => {
     const action = { type: 'status', to: statusTo, expectedRevision: revision };
@@ -313,6 +320,7 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
 
         <Section title="Баримт">
           {groupedFiles.length === 0 ? <p className="text-sm text-[#AEB9CC]">Файл алга.</p> : <div className="space-y-5">{groupedFiles.map(category => <div key={category.key}><h4 className="mb-2 text-sm font-bold text-white">{category.label}</h4><div className="space-y-3">{category.groups.map(([label, list]) => <div key={label}><h5 className="mb-1 text-xs font-bold text-[#AEB9CC]">{label}</h5><ul className="space-y-1">{list.map(file => <li key={file.id || file.fileName} className="adm-glass-row flex flex-wrap items-center gap-2 px-3 py-2.5 text-sm text-[#E6EBF3]"><FileText size={14} className="shrink-0 text-[#AEB9CC]" aria-hidden="true" /><span className="min-w-0 flex-1 break-all">{file.fileName} <span className="text-xs text-[#AEB9CC]">· {formatSize(file.size)} · {SOURCE_LABELS[file.source] || file.source}</span></span>{file.url && file.ref && <span className="inline-flex shrink-0 items-center gap-3"><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — шинэ табд нээх`}>{fileBusy === file.ref ? <Loader2 size={12} className="animate-spin" aria-hidden="true" /> : null}Нээх<ExternalLink size={12} aria-hidden="true" /></button><button type="button" disabled={fileBusy === file.ref} onClick={() => openFile(file, true)} className="adm-row-btn disabled:opacity-50" aria-label={`${file.fileName} — татах`}>Татах<Download size={12} aria-hidden="true" /></button></span>}</li>)}</ul></div>)}</div></div>)}</div>}
+          {detail.aiIntake?.canRetry && <AiIntakeBox intake={detail.aiIntake} busy={busy} hasFiles={groupedFiles.length > 0} onRetry={doAiRetry} onRefresh={load} />}
           {fileError && <p role="alert" className="mt-3 rounded-lg bg-[#FF6B86]/10 px-3 py-2 text-sm text-[#FFC9D3]">{fileError}</p>}
           {allowed.uploadFiles && <div className="mt-5 space-y-2 rounded-xl border border-white/10 p-4"><p className="text-xs font-bold text-[#C5CEDC]">Файл нэмэх</p><label className="block text-xs font-semibold text-[#AEB9CC]">Хэсэг<select className={`${BOX} mt-1 min-h-11 w-full`} value={uploadKey} onChange={event => setUploadKey(event.target.value)}><option value="additional">Нэмэлт баримт</option>{fileFields.map(field => <option key={field.key} value={field.key}>{field.label}</option>)}</select></label><input type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" aria-label="Нэмэх файл" onChange={event => setUploadFiles(Array.from(event.target.files || []).slice(0, 5))} className="block w-full text-xs file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:text-sm file:font-medium file:text-white text-[#C5CEDC]" /><button type="button" className={BTN} disabled={busy || !uploadFiles.length} onClick={doUpload}>Файл илгээх ({uploadFiles.length})</button></div>}
         </Section>
@@ -340,6 +348,20 @@ export default function LoanTaskDetail({ apiUrl, id, assignees = [], onClose, on
       </div>
     </div>}
   </SideDrawer>;
+}
+
+const AI_STATUS = { pending: 'Дараалалд байна', running: 'Уншиж байна…', completed: 'Уншиж дууссан', completed_with_warnings: 'Дууссан (анхааруулгатай)', failed: 'Амжилтгүй' };
+function AiIntakeBox({ intake, busy, hasFiles, onRetry, onRefresh }) {
+  const active = ['pending', 'running'].includes(intake.status);
+  return <div data-testid="ai-intake-box" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4 text-sm">
+    <Sparkles size={16} className="shrink-0 text-[#A6E6FF]" aria-hidden="true" />
+    <div className="min-w-0 flex-1">
+      <p className="text-xs font-bold text-[#C5CEDC]">Файлын AI уншилт (анкет урьдчилан бөглөх)</p>
+      <p className="text-xs text-[#AEB9CC]">{intake.status ? `${AI_STATUS[intake.status] || intake.status}${intake.at ? ` · ${dt(intake.at)}` : ''}${intake.errorCount ? ` · ${intake.errorCount} анхааруулга` : ''}` : 'Хараахан уншаагүй'}{intake.note ? ` — ${intake.note}` : ''}</p>
+    </div>
+    {active && <button type="button" className={BTN_LIGHT} onClick={onRefresh}>Дахин ачаалах</button>}
+    <button type="button" data-testid="ai-intake-retry" className={BTN_LIGHT} disabled={busy || active || !hasFiles} onClick={onRetry}><Sparkles size={16} aria-hidden="true" />Файлыг AI-аар дахин унших</button>
+  </div>;
 }
 
 function MaskedRegister({ value }) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { registerLoanTaskRoutes, CHANNELS, toTaskListItem, LOAN_TASK_SCHEMA_FIELDS, applyLoanTaskSchema, legacyLoanPostGone, taskLockBlocks, hashToken, detectFileFormat, validateTaskFiles } from './loanTasks.js';
+import { registerLoanTaskRoutes, CHANNELS, toTaskListItem, toTaskDetail, LOAN_TASK_SCHEMA_FIELDS, applyLoanTaskSchema, legacyLoanPostGone, taskLockBlocks, hashToken, detectFileFormat, validateTaskFiles } from './loanTasks.js';
 import { buildDefaultConfig } from '../shared/loanWidgets.js';
 
 const NOW = new Date('2026-11-20T03:00:00Z');
@@ -1245,4 +1245,14 @@ test('rejection email records the acting staff member and has no staff reply-to'
   assert.equal(mail.replyTo, undefined); assert.ok(mail.text.includes('Энэ имэйлд хариу бичих шаардлагагүй'));
   const entry = h.store[0].taskHistory.find(item => item.type === 'email');
   assert.equal(entry.actor.name, 'Сараа'); assert.equal(entry.email.to, 'bold@example.mn'); assert.equal(entry.email.result, 'sent'); assert.ok(entry.email.subject.length > 0);
+});
+
+test('task detail exposes AI intake status and retry permission', () => {
+  const loan = { _id: LOAN_ID, intakeVersion: 'quick-v1', status: 'assigned', assignee: { userId: OFFICER_ID, name: 'Сараа' }, applicationData: { autoIntake: { status: 'completed_with_warnings', note: 'n', errors: [{}], generatedAt: NOW } } };
+  const mine = toTaskDetail(loan, officer, { now: NOW, perms: new Set(['loan_requests.view_assigned']) }).aiIntake;
+  assert.deepEqual({ status: mine.status, errorCount: mine.errorCount, canRetry: mine.canRetry }, { status: 'completed_with_warnings', errorCount: 1, canRetry: true });
+  const other = toTaskDetail(loan, { _id: OTHER_ID, role: 'employee', roles: ['loan_officer'] }, { now: NOW, perms: new Set(['loan_requests.view_assigned']) }).aiIntake;
+  assert.equal(other.canRetry, false);
+  assert.equal(toTaskDetail({ ...loan, status: 'approved' }, officer, { now: NOW, perms: new Set() }).aiIntake.canRetry, false);
+  assert.equal(toTaskDetail({ ...loan, intakeVersion: '' }, officer, { now: NOW, perms: new Set() }).aiIntake.canRetry, false);
 });

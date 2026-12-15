@@ -40,6 +40,7 @@ export const fetchTaskSummary = (apiUrl, params) => data(axios.get(`${base(apiUr
 export const fetchDashboardStats = apiUrl => data(axios.get(`${apiUrl || API_URL}/api/admin/dashboard-stats`, { ...auth(), timeout: 20000 }));
 export const fetchTaskDetail = (apiUrl, id) => data(axios.get(`${base(apiUrl)}/${id}`, auth()));
 export const postTaskAction = (apiUrl, id, action) => data(axios.post(`${base(apiUrl)}/${id}/actions`, action, auth()));
+export const postAiIntakeRetry = (apiUrl, id) => data(axios.post(`${apiUrl || API_URL}/api/loan-requests/${id}/intake-automation`, {}, auth()));
 export const postTaskFiles = (apiUrl, id, formData) => data(axios.post(`${base(apiUrl)}/${id}/files`, formData, auth()));
 export const postDocRequest = (apiUrl, id, body) => data(axios.post(`${base(apiUrl)}/${id}/doc-request`, body, auth()));
 export const postTaskMessage = (apiUrl, id, body) => data(axios.post(`${base(apiUrl)}/${id}/message`, body, auth()));
